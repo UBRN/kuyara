@@ -1850,3 +1850,60 @@ test('feature styles take the touch target from layout.minimumTouchTarget', () =
     .filter((file) => /\b(?:minHeight|minWidth):\s*44\b/.test(readFileSync(path.join(sourceRoot, 'features', file), 'utf8')));
   assert.deepEqual(hits, [], 'use layout.minimumTouchTarget');
 });
+
+// A virtualised list measures its rows and does not know a gap its content container puts between
+// them: while the edge of what it keeps drawn falls in one, it draws every row. `RowSpace` as the
+// list's `ItemSeparatorComponent` puts the space inside the row above it instead.
+const virtualisedLists = new Set(['FlatList', 'SectionList', 'VirtualizedList', 'FlashList']);
+// Today's ideas: a small bounded strip whose every tile is drawn in the first render.
+const listGapAllowlist = ['features/today/presentation/today-alternates.tsx'];
+
+/** Whether a virtualised list in `text` sets a gap, inline or through a style or value of its file. */
+function hasListContentGap(relativePath, text) {
+  const source = ts.createSourceFile(relativePath, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+  const values = new Map();
+  const styles = new Map();
+  const lists = [];
+  const collect = (node) => {
+    if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && node.initializer) {
+      values.set(node.name.text, node.initializer);
+    }
+    if (ts.isPropertyAssignment(node) && ts.isObjectLiteralExpression(node.initializer)) {
+      styles.set(node.name.getText(source), node.initializer);
+    }
+    if ((ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node))
+      && virtualisedLists.has(node.tagName.getText(source).split('.').at(-1))) lists.push(node);
+    ts.forEachChild(node, collect);
+  };
+  collect(source);
+  const setsGap = (node, seen = new Set()) => {
+    if (!node || seen.has(node)) return false;
+    seen.add(node);
+    if (ts.isPropertyAssignment(node) || ts.isShorthandPropertyAssignment(node)) {
+      if (/^(?:gap|rowGap|columnGap)$/.test(node.name.getText(source))) return true;
+    }
+    if (ts.isPropertyAccessExpression(node)) return setsGap(styles.get(node.name.text), seen);
+    if (ts.isIdentifier(node)) return setsGap(values.get(node.text), seen);
+    return ts.forEachChild(node, (child) => setsGap(child, seen) || undefined) ?? false;
+  };
+  return lists.some((list) => list.attributes.properties.some((attribute) =>
+    ts.isJsxAttribute(attribute) && attribute.name.getText(source) === 'contentContainerStyle'
+    && setsGap(attribute.initializer)));
+}
+
+test('no virtualised list puts a gap between its rows on its content container', () => {
+  const list = (style, rest = '') => `${rest}<FlatList contentContainerStyle={${style}} />;`;
+  assert.equal(hasListContentGap('x.tsx', list('{ gap: 1 }')), true);
+  assert.equal(hasListContentGap('x.tsx', list('[insets, styles.list]',
+    'const styles = StyleSheet.create({ list: { rowGap: 1 } });')), true);
+  assert.equal(hasListContentGap('x.tsx', list('content', 'const content = { gap: 1 };')), true);
+  assert.equal(hasListContentGap('x.tsx', list('styles.list',
+    'const styles = StyleSheet.create({ list: { flexGrow: 1 }, row: { gap: 1 } });')), false);
+
+  const hits = sourceFiles().filter((file) => file.endsWith('.tsx')
+    && hasListContentGap(file, readFileSync(path.join(sourceRoot, file), 'utf8')));
+  assert.deepEqual(hits.filter((file) => !listGapAllowlist.includes(file)), [],
+    'space the rows with ItemSeparatorComponent={RowSpace}');
+  assert.deepEqual(listGapAllowlist.filter((file) => !hits.includes(file)), [],
+    'remove these entries so the list only shrinks');
+});
