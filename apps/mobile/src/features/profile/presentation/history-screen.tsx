@@ -66,6 +66,11 @@ type HistoryRow =
   // An earlier day worn more than once: its date once, then its looks.
   | Readonly<{ kind: 'day'; key: string; dayKey: string; looks: readonly DayLook[] }>;
 
+// The space between two rows belongs to the row above it, never to a `gap` on the list's content:
+// the list does not know such a gap, and while an edge of what it keeps drawn falls in one it
+// draws every row there is.
+const rowSpace = () => <View style={styles.rowSpace} />;
+
 type HistoryBoard = Readonly<{ pieces: readonly GarmentBoardPiece[]; palette: GarmentOutfitPalette }>;
 
 // A worn day is drawn in the swatches its pieces had on outfit detail. A day recorded
@@ -291,14 +296,15 @@ export function HistoryScreen({
   return (
     <FlatList<HistoryRow>
       accessibilityLabel={copy.historyLabel}
-      contentContainerStyle={[styles.list, {
+      contentContainerStyle={{
         paddingBottom: (Platform.OS === 'ios' ? 0 : insets.bottom) + spacing['2xl'],
         paddingLeft: insets.left + spacing.lg,
         paddingRight: insets.right + spacing.lg,
-      }]}
+      }}
       contentInsetAdjustmentBehavior="automatic"
       data={rows}
       initialNumToRender={8}
+      ItemSeparatorComponent={rowSpace}
       keyExtractor={(row) => row.key}
       ListHeaderComponent={
         <Entrance waiting={!transitionLanded}>
@@ -306,6 +312,7 @@ export function HistoryScreen({
           {weekSummary ? <HistoryWeekSummary summary={weekSummary} /> : null}
         </Entrance>
       }
+      ListHeaderComponentStyle={styles.header}
       renderItem={({ item: row, index: rowIndex }) => {
         if (row.kind === 'month') {
           return (
@@ -405,7 +412,8 @@ export function HistoryScreen({
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  list: { gap: spacing.md },
+  header: { paddingBottom: spacing.md },
+  rowSpace: { height: spacing.md },
   empty: { alignItems: 'center', gap: spacing.md, paddingTop: spacing.md },
   error: { alignItems: 'flex-start', gap: spacing.md },
   centered: { textAlign: 'center' },

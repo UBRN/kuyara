@@ -15,7 +15,7 @@ import { archetypeLabel } from '@/features/recommendation/application/recommenda
 import { dateKeyDayKind } from '@/features/recommendation/domain/local-day';
 import { LocalizationContext } from '@/localization/localization-context';
 import { messages, type SupportedLanguage } from '@/localization/messages';
-import { lightTheme } from '@/theme/theme';
+import { lightTheme, spacing } from '@/theme/theme';
 import { EasierToSeeContext } from '@/theme/easier-to-see';
 import { KuyaraThemeContext } from '@/theme/theme-context';
 
@@ -218,6 +218,51 @@ test('a year of History renders only what is near the screen', async () => {
   expect(result.queryAllByTestId(/^history-entry-\d/).length).toBeLessThan(60);
   expect(result.queryByTestId('history-entry-2025-10-01')).toBeNull();
 });
+
+// The list knows its rows but not a gap its content container puts between them. While the edge of
+// what it keeps drawn fell in such a gap, it took all of History for near and drew every board.
+test('a year of History never draws in full, wherever the scroll stands', async () => {
+  const start = Date.UTC(2026, 8, 30);
+  const year = Array.from({ length: 365 }, (_, day) => record(
+    new Date(start - day * 86_400_000).toISOString().slice(0, 10), 'layered_warmth', 'casual'));
+  const result = await render(
+    <Providers language="en" list={async () => year}>
+      <HistoryRoute />
+    </Providers>,
+  );
+  await result.findByTestId('history-entry-2026-09-30');
+  const list = result.getByTestId('history-screen');
+  const { gap = 0 } = StyleSheet.flatten(list.props.contentContainerStyle);
+  const row = 170;
+  const window = { width: 390, height: 844 };
+  // Lays the content out as the screen does, one child under the other with the container's gap
+  // between them, and lets the list draw its next batch.
+  const settle = async (offset: number) => {
+    let y = 0;
+    for (const child of (list.children[0] as typeof list).children as (typeof list)[]) {
+      const height = StyleSheet.flatten(child.props.style)?.height ?? row;
+      if (child.props.onLayout) {
+        await fireEvent(child, 'layout', { nativeEvent: { layout: { x: 0, y, width: window.width, height } } });
+      }
+      y += height + gap;
+    }
+    const contentSize = { width: window.width, height: y - gap };
+    await fireEvent(list, 'contentSizeChange', contentSize.width, contentSize.height);
+    await fireEvent.scroll(list, { nativeEvent: {
+      contentOffset: { x: 0, y: offset }, contentSize, layoutMeasurement: window, zoomScale: 1 } });
+    await act(async () => { jest.advanceTimersByTime(100); });
+  };
+  jest.useFakeTimers();
+  await fireEvent(list, 'layout', { nativeEvent: { layout: { x: 0, y: 0, ...window } } });
+  const drawn: number[] = [];
+  // Steps shorter than the space between two rows, over more than one row.
+  for (let offset = 0; offset < row + spacing.md; offset += spacing.md - 1) {
+    for (let pass = 0; pass < 4; pass++) await settle(offset);
+    drawn.push(result.queryAllByTestId(/^history-entry-\d/).length);
+  }
+  jest.useRealTimers();
+  expect(Math.max(...drawn)).toBeLessThan(40);
+}, 60_000);
 
 test('an empty History shows a faded look, one sentence and a way to Today', async () => {
   const result = await render(
