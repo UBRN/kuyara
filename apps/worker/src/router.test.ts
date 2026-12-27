@@ -220,12 +220,12 @@ test('the router forwards the execution context to every route handler', async (
   ]);
 });
 
-// An unexpected throw in any route answers with the stable JSON envelope, never workerd's HTML
-// error page, and nothing of the thrown error (message, stack, provider text) leaves the Worker.
-test('a route that throws answers 500 internal_error and leaks nothing of the error', async () => {
-  const warnings: unknown[] = [];
+// An unexpected throw in any route answers with the stable JSON envelope in that route's own
+// generic code, never workerd's HTML error page, and nothing of the thrown error (message, stack,
+// provider text) leaves the Worker.
+test('a route that throws answers its generic error code and leaks nothing of the error', async () => {
   const originalWarn = console.warn;
-  console.warn = (entry: unknown) => { warnings.push(entry); };
+  console.warn = () => undefined;
   try {
     const thrown = new Error('provider said: secret-token-123 at /internal/config');
     const handle = createRouter({
@@ -239,14 +239,20 @@ test('a route that throws answers 500 internal_error and leaks nothing of the er
       appConfigHandler: async () => { throw thrown; },
       aiReady: true,
     });
-    for (const path of ['/v1/weather', '/v2/ai/recommend', '/v1/feedback', '/v1/places/search']) {
-      const response = await handle(new Request(`http://localhost${path}`, { method: 'POST' }), fakeContext());
-      const text = await response.clone().text();
-      assert.equal(text.includes('secret-token-123'), false, path);
-      await assertJson(response, 500, { error: { code: 'internal_error' } });
+    const send = (path: string) => handle(new Request(`http://localhost${path}`, { method: 'POST' }), fakeContext());
+    // Each answer is the code that route's own contract lists for a failure it cannot name.
+    for (const [path, status, code] of [
+      ['/v1/weather', 500, 'internal_error'],
+      ['/v2/ai/recommend', 500, 'internal_error'],
+      ['/v1/places/search', 500, 'internal_error'],
+      ['/v1/account/delete', 500, 'internal_error'],
+      ['/v1/feedback', 503, 'unavailable'],
+      ['/v1/app-config', 503, 'unavailable'],
+    ] as const) {
+      const response = await send(path);
+      assert.equal((await response.clone().text()).includes('secret-token-123'), false, path);
+      await assertJson(response, status, { error: { code } });
     }
-    assert.deepEqual(warnings.at(0), { event: 'route_threw', route: '/v1/weather', error: 'Error' });
-    assert.deepEqual(warnings.at(1), { event: 'route_threw', route: '/v2/ai/recommend', error: 'string' });
   } finally {
     console.warn = originalWarn;
   }

@@ -8,9 +8,11 @@ import {
   aiRecommendV1Path,
   aiRecommendV2Path,
   aiV1ErrorSchema,
+  appConfigV1ErrorSchema,
   healthV1Path,
   healthV1SuccessSchema,
   feedbackV1Path,
+  feedbackV1ErrorSchema,
   weatherV1Path,
   weatherV2Path,
   placeSearchV1Path,
@@ -41,6 +43,12 @@ type Dependencies = Readonly<{
 }>;
 
 const errorResponse = createErrorResponse<AiV1ErrorCode>(aiV1ErrorSchema);
+// The failure each route's own contract lists for what it cannot name: feedback and app config
+// have no `internal_error`, only `unavailable`.
+const unexpectedFailure: Readonly<Record<string, () => Response>> = {
+  [feedbackV1Path]: () => createErrorResponse<'unavailable'>(feedbackV1ErrorSchema)(503, 'unavailable'),
+  [appConfigV1Path]: () => createErrorResponse<'unavailable'>(appConfigV1ErrorSchema)(503, 'unavailable'),
+};
 
 export function createRouter({
   weatherHandler,
@@ -96,12 +104,13 @@ export function createRouter({
     try {
       return await route(request, ctx);
     } catch (error) {
+      const pathname = new URL(request.url).pathname;
       console.warn({
         event: 'route_threw',
-        route: new URL(request.url).pathname,
+        route: pathname,
         error: error instanceof Error ? error.name : typeof error,
       });
-      return errorResponse(500, 'internal_error');
+      return unexpectedFailure[pathname]?.() ?? errorResponse(500, 'internal_error');
     }
   };
 }
