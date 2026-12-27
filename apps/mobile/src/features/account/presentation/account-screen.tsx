@@ -34,6 +34,11 @@ export function AccountScreen({ onOpenDelete }: Readonly<{ onOpenDelete: () => v
   useErrorAnnouncement(recordsFailed ? copy.records.failed : null);
   if (session.kind !== 'signedIn') return null;
   const recordsOn = session.syncConsent === 'given';
+  // While the consent is not known yet (offline, or no answer since launch) the rows below say
+  // nothing rather than "Not included", which may be wrong.
+  const recordsValue = (included: string) => (
+    session.syncConsent === null ? undefined : recordsOn ? included : copy.account.notIncluded
+  );
 
   const sync = describeSync(session, snapshot.online, copy, session.lastSyncedAt && formatNaturalClockTime(session.lastSyncedAt, language, hour12));
   const signOutBody = recordsOn ? copy.signOutAlert.body : copy.signOutAlert.bodyWithoutRecords;
@@ -73,19 +78,19 @@ export function AccountScreen({ onOpenDelete }: Readonly<{ onOpenDelete: () => v
             glyph={({ color, size }) => <Icon color={color} name="hanger" size={size} />}
             label={copy.account.closet}
             testID="account-closet-row"
-            value={recordsOn ? copy.account.pieces(session.closetPieces) : copy.account.notIncluded}
+            value={recordsValue(copy.account.pieces(session.closetPieces))}
           />
           <NativeListRow
             glyph={({ color, size }) => <Icon color={color} name="calendar" size={size} />}
             label={copy.account.history}
             testID="account-history-row"
-            value={recordsOn ? copy.account.days(session.historyDays) : copy.account.notIncluded}
+            value={recordsValue(copy.account.days(session.historyDays))}
           />
           <NativeListRow
             glyph={({ color, size }) => <Icon color={color} name="clothing" size={size} />}
             label={copy.account.preferences}
             testID="account-preferences-row"
-            value={recordsOn ? copy.account.included : copy.account.notIncluded}
+            value={recordsValue(copy.account.included)}
           />
           <NativeListRow
             glyph={({ color, size }) => <Icon color={color} name="refresh" size={size} />}

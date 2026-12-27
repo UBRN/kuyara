@@ -238,6 +238,21 @@ describe('the Account screen records group (ADR 0041 section 10)', () => {
     }
   });
 
+  test('while the consent is not known yet the Closet, History and preferences rows show no value', async () => {
+    const { session } = accountScenarios.upToDate;
+    if (session.kind !== 'signedIn') throw new Error('upToDate is signed in');
+    const port = createInMemoryAccountScreens(
+      { ...accountScenarios.upToDate, online: false, session: { ...session, syncConsent: null } },
+      () => new Date('2026-10-04T07:05:00.000Z'),
+    );
+    const screen = await renderWith(port, <AccountScreen onOpenDelete={jest.fn()} />);
+    expect(screen.queryByText(en.account.notIncluded)).toBeNull();
+    expect(screen.queryByText(en.account.included)).toBeNull();
+    expect(screen.queryByText(en.account.pieces(session.closetPieces))).toBeNull();
+    expect(screen.queryByText(en.account.days(session.historyDays))).toBeNull();
+    expect(screen.getByTestId('account-closet-row')).toBeTruthy();
+  });
+
   test('the withdrawal confirmation names every phone, the deleted copies and what stays, and no device-only promise', () => {
     for (const body of [en.withdrawAlert.body, tr.withdrawAlert.body]) {
       expect(body).not.toMatch(/server|sunucu|cloud|bulut|Supabase|Frankfurt|USA|ABD/i);
