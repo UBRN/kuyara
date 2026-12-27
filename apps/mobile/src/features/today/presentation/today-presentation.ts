@@ -821,6 +821,10 @@ export function formatDressingDate(dayKey: string, language: SupportedLanguage):
   }).format(calendarDateUtcMidnight(dressingDayDateKey(dayKey)));
 }
 
+// A sentence about the morning can outlive the rain. A weather refresh never moves the
+// start of the outfit it was written for.
+const insightLifetimeMs = 3 * 60 * 60 * 1000;
+
 function createLoadedPresentation(
   snapshot: TodaySnapshot,
   language: SupportedLanguage,
@@ -853,6 +857,8 @@ function createLoadedPresentation(
   );
   const acceptedInsight = snapshot.recommendation.status === 'recommended'
     && snapshot.recommendation.insightLocale === language
+    && snapshot.coverageStart !== undefined
+    && now < Date.parse(snapshot.coverageStart) + insightLifetimeMs
     ? snapshot.recommendation.insightSentence
     : null;
   const dayInsight = acceptedInsight ?? deterministicDayInsight;

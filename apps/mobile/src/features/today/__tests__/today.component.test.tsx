@@ -3273,6 +3273,7 @@ function insightState(
     ...todayScreenState,
     snapshot: {
       ...todayScreenState.snapshot,
+      coverageStart: new Date(fixtureNow).toISOString(),
       weather: { ...todayScreenState.snapshot.weather, hourly },
     },
   };

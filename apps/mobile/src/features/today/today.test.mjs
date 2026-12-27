@@ -849,9 +849,10 @@ test('an AI-authored insight stays with its outfit when weather refreshes', () =
   };
   const state = {
     ...todayScreenState,
-    snapshot: { ...original, recommendation },
+    snapshot: { ...original, recommendation, coverageStart: new Date(fixtureNow).toISOString() },
   };
   const before = loadedPresentation(state);
+  assert.equal(before.dayInsight, recommendation.insightSentence);
   const after = loadedPresentation({
     ...state,
     snapshot: { ...state.snapshot, weather: {
@@ -862,6 +863,30 @@ test('an AI-authored insight stays with its outfit when weather refreshes', () =
   });
   assert.equal(after.dayInsight, before.dayInsight);
   assert.deepEqual(withoutPaletteDay(after.suggestions), withoutPaletteDay(before.suggestions));
+});
+
+test('three hours after the outfit starts, the insight looks ahead again even with fresh weather', () => {
+  const snapshot = todayScreenState.snapshot;
+  const recommendation = { ...snapshot.recommendation, insightLocale: 'en',
+    insightSentence: 'Take a jacket for the morning rain.' };
+  const weather = {
+    ...snapshot.weather,
+    fetchedAt: '2026-08-13T09:29:00.000Z',
+    hourly: Array.from({ length: 11 }, (_, index) => ({
+      ...snapshot.weather.hourly[3], condition: 'clear', precipitationProbability: 0,
+      forecastAt: new Date(Date.UTC(2026, 7, 13, index + 10)).toISOString(),
+    })),
+  };
+  const state = { ...todayScreenState, snapshot: { ...snapshot, weather, recommendation,
+    coverageStart: '2026-08-13T06:30:00.000Z', coverageEnd: '2026-08-13T16:00:00.000Z' } };
+  const expires = Date.parse('2026-08-13T09:30:00.000Z');
+  const before = loadedPresentation(state, 'en', false, expires - 1);
+  const after = loadedPresentation(state, 'en', false, expires);
+  assert.equal(before.dayInsight, recommendation.insightSentence);
+  assert.equal(after.dayInsight, messages.en.today.dayInsight.sentences.clear_day);
+  assert.deepEqual(after.suggestions, before.suggestions);
+  const undated = { ...state, snapshot: { ...snapshot, weather, recommendation } };
+  assert.equal(loadedPresentation(undated, 'en', false, expires).dayInsight, after.dayInsight);
 });
 
 test('a device location shows its locality name, and the generic copy without one', () => {
