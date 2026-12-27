@@ -18,6 +18,7 @@ export function databaseFailureOf(error: unknown): DatabaseFailure | null {
     primary === SQLITE_CORRUPT
     || primary === SQLITE_NOTADB
     || error.message.includes('database disk image is malformed')
+    || error.message.includes('malformed database schema')
     || error.message.includes('file is not a database')
   ) return 'corrupt';
   return null;

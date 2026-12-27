@@ -25,11 +25,15 @@ test('a damaged file is told apart by its result code or by SQLite own message',
   assert.equal(databaseFailureOf(statementError(779, 'database disk image is malformed')), 'corrupt');
   assert.equal(databaseFailureOf(execError('database disk image is malformed')), 'corrupt');
   assert.equal(databaseFailureOf(execError('file is not a database')), 'corrupt');
+  // A damaged schema fails the first statement, the WAL pragma, before any table is read.
+  assert.equal(databaseFailureOf(execError('malformed database schema (profile) - near "x": syntax error')), 'corrupt');
 });
 
 test('any other failure has no database classification', () => {
   assert.equal(databaseFailureOf(statementError(5, 'database is locked')), null);
   assert.equal(databaseFailureOf(execError('no such table: profile')), null);
+  // A JSON function's complaint about a value is not a damaged file.
+  assert.equal(databaseFailureOf(execError('malformed JSON')), null);
   assert.equal(databaseFailureOf('database or disk is full'), null);
   assert.equal(databaseFailureOf(undefined), null);
 });
