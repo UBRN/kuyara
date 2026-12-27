@@ -36,6 +36,11 @@ export const tr = {
     retryAction: 'Yeniden dene',
     reportAction: 'Sorun bildir',
   },
+  routeError: {
+    title: 'Bir şeyler ters gitti',
+    body: 'Bu ekran gösterilemedi. Verilerin güvende.',
+    retryAction: 'Yeniden dene',
+  },
   onboarding: {
     stepPosition: (position: number, total: number) => `${total} adımdan ${position}. adım`,
     nameTitle: 'Sana nasıl hitap edelim?',

@@ -2,6 +2,9 @@ import { Stack } from 'expo-router';
 
 import { PrimaryTabStack } from '@/navigation/primary-tab-stack';
 
+// A screen in this tab that fails to draw shows a short message with Try again in its place.
+export { RouteErrorBoundary as ErrorBoundary } from '@/navigation/route-error-boundary';
+
 // Expo Router orders a stack's routes by name length when nothing anchors it, so
 // `history` would be this stack's first route: a fresh or remounted Profile tab then
 // opens History as its root, with no way back. The anchor keeps Profile the root, under

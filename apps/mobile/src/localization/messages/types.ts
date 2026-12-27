@@ -492,6 +492,12 @@ export type AppMessages = Readonly<{
     retryAction: string;
     reportAction: string;
   }>;
+  /** A screen that failed to draw, in place of the screen or, above the providers, the app. */
+  routeError: Readonly<{
+    title: string;
+    body: string;
+    retryAction: string;
+  }>;
   onboarding: Readonly<{
     stepPosition: (position: number, total: number) => string;
     nameTitle: string;

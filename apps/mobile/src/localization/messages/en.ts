@@ -41,6 +41,11 @@ export const en = {
     retryAction: 'Try again',
     reportAction: 'Report a problem',
   },
+  routeError: {
+    title: 'Something went wrong',
+    body: 'This screen could not be shown. Your data is safe.',
+    retryAction: 'Try again',
+  },
   onboarding: {
     stepPosition: (position: number, total: number) => `Step ${position} of ${total}`,
     nameTitle: 'What should we call you?',
