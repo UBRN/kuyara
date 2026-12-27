@@ -34,7 +34,6 @@ import { SqliteRecommendationLocalDataSource } from '@/features/recommendation/d
 import { SqliteDressingDayChoiceRepository } from '@/features/recommendation/data/sqlite-dressing-day-choice-repository';
 import { SqliteDressingDayDepartureRepository } from '@/features/recommendation/data/sqlite-dressing-day-departure-repository';
 import {
-  departureDressingDayKey,
   departureIsAhead,
   type DressingDayDeparture,
 } from '@/features/recommendation/domain/dressing-day-departure';
@@ -570,33 +569,6 @@ export function RecommendationApplicationProvider({
     dressingDayChoiceFailed: choiceFailed,
     pendingDayQuestion,
     activeDeparture,
-    readDeparture: async (dayKey) => (await loadDepartureRepository()).get(localProfileId, dayKey),
-    setDeparture: async (departureAt, timeZone) => {
-      const key = departureDressingDayKey(departureAt);
-      if (!key) throw new Error('Invalid departure time or time zone.');
-      const value = await (await loadDepartureRepository()).upsert(
-        localProfileId, key, departureAt, timeZone);
-      if (key === localDay.key) {
-        setDepartureState({ key, value });
-        const generationInput = currentInput();
-        if (generationInput && pendingDayQuestion === null) {
-          await controller.refresh('explicit', { ...generationInput, departureAt });
-        }
-      }
-      return value;
-    },
-    clearDeparture: async (dayKey) => {
-      const cleared = await (await loadDepartureRepository()).clear(localProfileId, dayKey);
-      if (dayKey === localDay.key) {
-        setDepartureState({ key: dayKey, value: null });
-        const generationInput = currentInput();
-        if (generationInput && pendingDayQuestion === null) {
-          const { departureAt: _departureAt, ...nowInput } = generationInput;
-          await controller.refresh('explicit', { ...nowInput, now: now() });
-        }
-      }
-      return cleared;
-    },
     resolvedDressStyle,
     profileDressStyle: profileDefault,
     resolvedStyleAesthetics: resolvedStyles,

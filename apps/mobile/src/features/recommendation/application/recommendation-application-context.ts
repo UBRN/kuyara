@@ -42,9 +42,6 @@ export type RecommendationApplicationValue = Readonly<{
    */
   pendingDayQuestion?: 'morning' | 'evening' | null;
   activeDeparture?: DressingDayDeparture | null;
-  readDeparture?: (dayKey: string) => Promise<DressingDayDeparture | null>;
-  setDeparture?: (departureAt: string, timeZone: string) => Promise<DressingDayDeparture>;
-  clearDeparture?: (dayKey: string) => Promise<boolean>;
   resolvedDressStyle: DressStyle;
   /** The profile's own dress style, `defaultDressStyle` until the profile is ready. */
   profileDressStyle: DressStyle;
