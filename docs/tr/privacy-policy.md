@@ -19,7 +19,8 @@ metnidir.
 - kuyara'yı hesapsız kullanabilirsin; hesap isteğe bağlıdır. Hesap açmazsan profilin,
   Gardırobun ve ayarların cihazında durur. Hesap açarsan neyin hesaba gittiğini
   [Hesaplar](#hesaplar) bölümü anlatır.
-- Kullanım analitiği ve performans tanılamaları uygulamada yaptığın seçime bağlıdır.
+- Kullanım analitiği ve performans tanılamaları uygulamada yaptığın seçime bağlıdır
+  (0.1.20261029 ve önceki sürümlerde aşağıda anlatılan nadir teknik istisnalar vardır).
 - kuyara'nın geliştirildiği araç seti olan Expo'nun yaptığı iki istek, bu yanıttan önce ve
   yanıttan bağımsız olarak her açılışta gerçekleşir. Bu istekler rastgele bir kurulum kimliği
   ile uygulamaya ve cihaza dair sürüm bilgileri taşır. Güncelleme isteği, önceki açılışın
@@ -33,7 +34,8 @@ metnidir.
 
 kuyara, tanışma adımlarının sonunda bir kez kullanım, performans ve tanılama verisi
 paylaşmak isteyip istemediğini sorar (kuyara'yı bu soru orada sorulmadan önce kurduysan
-daha sonra uygulamada bir kez sorar). Reddedersen bu veriler gönderilmez ve uygulama aynı
+daha sonra uygulamada bir kez sorar). Reddedersen bu veriler gönderilmez (0.1.20261029 ve
+önceki sürümler için aşağıdaki istisnalara bak) ve uygulama aynı
 şekilde çalışır. Ayrı Expo açılış istekleri devam eder.
 Kabul edersen kuyara şunları toplar:
 
@@ -48,6 +50,10 @@ Kabul edersen kuyara şunları toplar:
   kimlik. Olayları birbirine bağlar; böylece akışlar ve özellik kullanımı anlaşılabilir.
   Reklam kimliği değildir, hiçbir donanım kimliğinden türetilmez ve profiline,
   Gardırobuna ya da herhangi bir hesaba bağlı değildir.
+- **Teknik bilgiler.** Uygulama sürümü ve derleme numarası, işletim sisteminin adı ve
+  sürümü, genel cihaz model adı (cihazına verdiğin ad değil), cihaz türü, dil ayarı,
+  uygulamanın bir simülatörde çalışıp çalışmadığı, uygulama oturumunun rastgele kimliği ve
+  analitik kitaplığının sürümü.
 
 Giyim stili ve yaş aralığı bu kimlikle birlikte gittiği için, bu veri Apple'ın App Store
 tanımlarına göre "kullanıcıyla ilişkili" sayılır. İzleme için kullanılmaz.
@@ -72,7 +78,7 @@ olsa bir konum türetilmez.
 
 Performans ve tanılama verisi, kuyara'nın tanışma adımlarının sonunda kullanım analitiği için
 sorduğu aynı onay sorusuna bağlıdır. Yalnızca kabul edersen gönderilir. Reddedersen hiçbiri
-gönderilmez. Kabul edersen kuyara şunları gönderir:
+gönderilmez; 0.1.20261029 ve önceki sürümlerin istisnaları aşağıdadır. Kabul edersen kuyara şunları gönderir:
 
 - **Performans süreleri.** Uygulamanın açılış ve ekranlar arası geçiş süreleri, ilk
   görüntülemeye ve etkileşime hazır hale gelmeye kadar geçen süreler dahil; açılış sırasında
@@ -119,8 +125,17 @@ bir sonraki açılışta başlar; böylece yanıtından önce ölçülen hiçbir
 önceki çökme raporları da atılır. Paylaşımı kapattığında paket hemen durur ve cihazında
 tuttuklarını siler; o an süren bir gönderim yine de tamamlanabilir. Telefonun kayıtlı bir dosyanın
 silinmesini reddederse içindeki kayıtlar gönderilmeden cihazında kalır; paylaşımı yeniden
-açarsan gönderilebilir. Aşağıdaki ayrı Expo
-açılış istekleri her durumda çalışır.
+açarsan gönderilebilir. Aşağıdaki ayrı Expo açılış istekleri her durumda çalışır.
+
+**0.1.20261029 ve önceki sürümler.** Bu sürümlerde Expo paketi, onay sorusunu yanıtlamadan
+önce teknik hata kayıtlarını otomatik olarak yazabilir. Kabul ettiğinde kuyara önce pakete o
+ana kadar yazılmış bütün kayıtları atlamasını söyler, bu yüzden bu kayıtlar normalde
+gönderilmez. Nadir durumlarda yanıtından önceki bir kayıt yine de gönderilebilir: daha önceki
+bir açılışa ait ve iOS'un uygulamaya ancak sen kabul ettikten sonra ilettiği bir çökme raporu;
+paylaşım kapalıyken yazılmış bir kayıt, paylaşımı yeniden açmandan kısa süre önce bir gönderim
+denemesi başarısız olduysa; ve kurulumdan sonraki ilk açılışta, uygulama kuyara başlamadan arka
+plana gönderilirse açılış süresi. Paylaşımı kapattığında paket hata kayıtlarını cihazında
+yazmaya devam edebilir, ancak paylaşım kapalıyken hiçbiri gönderilmez.
 
 Apple'ın App Store tanımlarına göre bu veri, kurulum kimliği üzerinden "kullanıcıyla
 ilişkili" sayılır. İzleme için kullanılmaz.
@@ -219,8 +234,9 @@ istektir, senin hakkında tutulan bir kayıt değildir:
   deterministik giyim gereksinimlerini ve kimlikleri, resmiyet düzeyleri, giysi türleri ve
   özellikleriyle birlikte katalog kombin seçeneklerini alır. Üç kombin seçmesi için bir
   yapay zeka sağlayıcısına yalnızca giyim tercihini, giyim stilinden türetilen resmiyet
-  sırasını, gün türünü ve seçeneklerin kimliklerini, resmiyet düzeylerini, giysi türlerini
-  ve uygun kombin kategorilerini iletebilir. Sağlayıcıya ayrıca yanıtı uygulama dilinde
+  sırasını, gün türünü, giyim gereksinimlerinden türetilen dört evet-hayır hava işaretini
+  (yağmur olasılığı, kar ya da sulu kar, soğuk gün, rüzgâr) ve seçeneklerin kimliklerini,
+  resmiyet düzeylerini, giysi türlerini ve uygun kombin kategorilerini iletebilir. Sağlayıcıya ayrıca yanıtı uygulama dilinde
   yazması söylenir. Stil özellikleri cihazında seçeneklerin sırasını etkiler, ancak yapay
   zeka sağlayıcısına gönderilmez. Sunucu bu istekte konumunu, Gardırop içeriğini, giyilen
   kombin geçmişini, fotoğraflarını, görünen adını, doğum tarihini veya cihazına ait bir

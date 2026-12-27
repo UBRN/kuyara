@@ -470,17 +470,14 @@ The App Store privacy disclosure and the privacy policy must meet these conditio
   coordinates travel only inside POST request bodies to the Worker, from
   `worker-weather-provider.ts` and `worker-place-search-data-source.ts`, never in a URL or
   query string. The Worker uses them to service the request in real time, persists none of
-  them, and no Worker log statement prints them. Cloudflare Workers Logs, enabled by
-  `observability: { enabled: true }` in `wrangler.jsonc` with default sampling, retains
-  invocation logs for three days on the current plan and describes their content as details
-  "such as the Request, Response, and related metadata"
+  them, and no Worker log statement prints them. Cloudflare Workers Logs is enabled in
+  `wrangler.jsonc` with `invocation_logs: false`, so Cloudflare's automatic per-request
+  capture, the details "such as the Request, Response, and related metadata"
   (<https://developers.cloudflare.com/workers/observability/logs/workers-logs/>, read
-  2026-09-13). The stored event fields carry no request body, so the coordinates are not
-  retained; they do carry Cloudflare's own IP-derived location fields (`request.cf` city,
-  postal code, latitude and longitude) and the client IP, which Cloudflare adds to every
-  request (field list read through the Workers observability keys API on 2026-09-28). This
-  infrastructure logging does not change the App Privacy answers: Location stays not
-  collected.
+  2026-09-13) together with the client IP and its IP-derived location fields, is off. Only the
+  Worker's own closed console log lines are kept, for three days on the current plan, and
+  none of them carries a coordinate. This infrastructure logging does not change the App
+  Privacy answers: Location stays not collected.
 
 - **EAS Observe.** Performance and diagnostic telemetry through `expo-observe` 58.1.2 is
   separate from PostHog and carries no product behaviour. Its payloads go to Expo's endpoint

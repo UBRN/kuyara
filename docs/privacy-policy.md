@@ -18,7 +18,8 @@ This policy is the notice required by KVKK Article 10 and GDPR Article 13.
 - You can use kuyara without an account; an account is optional. Without one, your profile,
   Closet and settings live on your device. If you sign in, the [Accounts](#accounts) section
   explains what goes to your account.
-- Usage analytics and performance diagnostics follow the choice you make in the app.
+- Usage analytics and performance diagnostics follow the choice you make in the app
+  (version 0.1.20261029 and earlier have rare technical exceptions, described below).
 - Two requests made by Expo, the toolkit kuyara is built with, happen every time the app
   starts, before and regardless of that answer. They carry a random installation identifier
   and version details about the app and the device. An update request can also carry the
@@ -32,8 +33,8 @@ This policy is the notice required by KVKK Article 10 and GDPR Article 13.
 
 kuyara asks once, as the last step of onboarding, whether you want to share usage,
 performance and diagnostic data (if you set kuyara up before onboarding asked it, kuyara asks
-once later in the app). If you decline, none of this data is sent, and the app works exactly
-the same. The separate Expo launch requests still
+once later in the app). If you decline, none of this data is sent (for version 0.1.20261029
+and earlier, see the exceptions below), and the app works exactly the same. The separate Expo launch requests still
 run. If you accept, kuyara collects:
 
 - **Product interaction.** Which screens open, taps such as refresh, whether a
@@ -47,6 +48,10 @@ run. If you accept, kuyara collects:
   is enabled. It links your events to each other so that funnels and feature use can be
   understood. It is not the advertising identifier, is not derived from any hardware
   identifier, and is not connected to your profile, your Closet, or any account.
+- **Technical details.** The app version and build number, the OS name and version, the
+  generic device model name (not the name you gave your device), the device type, the
+  language setting, whether the app runs in a simulator, a random identifier of the app
+  session, and the version of the analytics library.
 
 Because dress style and age range travel with the identifier, this data counts as linked
 to you under Apple's App Store definitions. It is not used for tracking.
@@ -70,7 +75,7 @@ location, not even a city, is derived from it.
 
 Performance and diagnostic data follows the same consent question kuyara asks at the end of
 onboarding for usage analytics. It is sent only if you accept. If you decline, none is
-sent. If you accept, kuyara sends:
+sent; version 0.1.20261029 and earlier have the exceptions described below. If you accept, kuyara sends:
 
 - **Performance timings.** App launch and screen-navigation timing, including time to first
   render and time to interactive, slow and frozen frame counts and the total frame delay
@@ -118,6 +123,16 @@ crash reports from before it are dropped. When you turn sharing off, the package
 once and deletes what it kept on your device; a delivery already under way can still finish.
 If your phone refuses to delete a stored file, its records stay on your device unsent, and could be
 sent if you turn sharing back on. The separate Expo launch requests below run either way.
+
+**Version 0.1.20261029 and earlier.** In these versions the Expo package may write technical
+error records before you answer the consent question. When you accept, kuyara first asks the
+package to skip every record already written, so those records are normally not delivered.
+In rare cases a record from before your answer can still be delivered: a crash report from
+an earlier launch that iOS hands to the app only after you accept; a record written while
+sharing was off, if a delivery attempt had failed shortly before you turned sharing back on;
+and, on the first launch after installing, launch timing, if the app is sent to the
+background before kuyara has started. When you turn sharing off, the package may keep
+writing error records on your device, but none are sent while sharing is off.
 
 Under Apple's App Store definitions, this data is linked to you through the per-installation
 identifier. It is not used for tracking.
@@ -214,8 +229,10 @@ calls weather and AI providers. This is a live request, not a record of you:
   deterministic clothing requirements derived from the weather, and catalog outfit options
   with their identifiers, formality, garment types and traits. It may ask an AI provider to
   pick three using only your clothing preference, a formality order derived from your dress
-  style, the day type, and the options' identifiers, formality, garment types and eligible
-  outfit categories. The provider also receives an instruction to write in the app language.
+  style, the day type, four yes-or-no weather signs derived from the clothing requirements
+  (rain possible, snow or sleet, a cold day, wind), and the options' identifiers, formality,
+  garment types and eligible outfit categories. The provider also receives an instruction to
+  write in the app language.
   Style aesthetics affect option ordering on your device but are not sent to the AI provider.
   The server receives no location, Closet contents, outfit history, photos, display name,
   birth date, or identifier for your device in this request. If you are signed in, an "Ask
