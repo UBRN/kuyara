@@ -3701,7 +3701,7 @@ test('an evening Later choice explains its departure and ready times on Today', 
 // A one-part path the app does not have reaches detail as an outfit id, never the not-found route.
 test.each([
   ['a text no outfit id is written as', 'settingz', true],
-  ['the composition form of an outfit id', 'separates:tee:jeans:-:-:shoe', false],
+  ['a text with a colon that no outfit id is written as', 'settings:foo', true],
   ['the hashed form of an outfit id', 'outfit:0123456789abcdef', false],
 ])('outfit detail opened on %s', async (_name, id, leaves) => {
   mockParams = { id };

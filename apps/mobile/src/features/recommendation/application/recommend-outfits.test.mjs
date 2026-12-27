@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 
-import { archetypeDayFromRequirements, outfitArchetypeIds } from '@kuyara/contracts';
+import { archetypeDayFromRequirements, optionIdSchema, outfitArchetypeIds } from '@kuyara/contracts';
 
 import { messages } from '@/localization/messages';
 import {
@@ -40,10 +40,14 @@ test('an outfit id is told from any other one-part path', () => {
   const stored = JSON.parse(readFileSync(new URL('../data/stored-trio-before-layer-order.json', import.meta.url), 'utf8'));
   const storedIds = JSON.stringify(stored).match(/outfit:[0-9a-f]{16}/g);
   assert.ok(outfits.length > 0 && storedIds.length > 0);
-  for (const id of [...outfits.map(outfitOptionId), ...storedIds, 'separates:a:b:-:-:c']) {
+  for (const id of [...outfits.map(outfitOptionId), ...storedIds]) {
     assert.equal(isOutfitOptionId(id), true, id);
   }
-  for (const text of ['', 'settingz', 'outfit-1', 'a:b c', `a:${'b'.repeat(32)}`]) {
+  // The other form `outfitOptionId` could write, its composition key joined by ':', is over the
+  // contract's cap even with one-letter garment types, so no outfit has ever had one.
+  assert.equal(optionIdSchema.safeParse('one_piece:catalog:a:-:-:catalog:b').success, false);
+  for (const text of ['', 'settingz', 'outfit-1', 'a:b', 'foo:bar', 'settings:foo', 'outfit:x',
+    'outfit:0123456789abcde', 'outfit:0123456789abcdef0', 'outfit:0123456789ABCDEF', 'separates:a:b:-:-:c']) {
     assert.equal(isOutfitOptionId(text), false, text);
   }
 });

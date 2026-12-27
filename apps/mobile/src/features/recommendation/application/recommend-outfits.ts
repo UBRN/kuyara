@@ -209,9 +209,12 @@ export function outfitOptionId(outfit: OutfitCandidate): string {
     : `outfit:${hashCompositionKey(candidate, 0x811c9dc5)}${hashCompositionKey(candidate, 0x9e3779b9)}`;
 }
 
-/** Whether a text has a shape `outfitOptionId` writes: parts joined by ':', or `outfit:` and a hash. */
+/**
+ * Whether a text is an id `outfitOptionId` writes. Its other branch, the composition key itself,
+ * never fits the contract's 32 characters with `catalog:` keys, so only the hash is written.
+ */
 export function isOutfitOptionId(text: string): boolean {
-  return text.includes(':') && optionIdSchema.safeParse(text).success;
+  return /^outfit:[0-9a-f]{16}$/.test(text);
 }
 
 /**
