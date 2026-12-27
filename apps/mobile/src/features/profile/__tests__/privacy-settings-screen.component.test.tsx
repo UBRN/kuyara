@@ -125,6 +125,28 @@ test('after withdrawal the kept identifier is shown to quote and can be removed'
   expect(result.onRemoveWithdrawnIdentifier).toHaveBeenCalledTimes(1);
 });
 
+test('a kept identifier that cannot be removed stays and says so', async () => {
+  const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
+  const onRemoveWithdrawnIdentifier = jest.fn(() => {
+    throw new Error('file locked');
+  });
+  const result = await renderScreen('withdrawn', {
+    onRemoveWithdrawnIdentifier,
+    withdrawnIdentifier: 'kept-identifier-1',
+  });
+  expect(result.rendered.queryByText(messages.en.analytics.removeIdentifierFailed)).toBeNull();
+
+  await act(async () => {
+    fireEvent.press(result.rendered.getByTestId('settings-privacy-remove-identifier-row'));
+  });
+
+  expect(result.rendered.getByTestId('settings-privacy-withdrawn-identifier')).toHaveTextContent('kept-identifier-1');
+  expect(result.rendered.getByText(messages.en.analytics.removeIdentifierFailed)).toBeOnTheScreen();
+  expect(result.rendered.queryByText(messages.en.analytics.withdrawnIdentifierFooter)).toBeNull();
+  expect(announce).toHaveBeenCalledWith(messages.en.analytics.removeIdentifierFailed);
+  announce.mockRestore();
+});
+
 test('the kept identifier is hidden while sharing is on and when none is kept', async () => {
   const granted = await renderScreen('granted', { withdrawnIdentifier: 'kept-identifier-1' });
   expect(granted.rendered.queryByTestId('settings-privacy-withdrawn-identifier-group')).toBeNull();

@@ -202,6 +202,7 @@ export const tr = {
     identifierFooter: 'Verilerinle ilgili bir talepte bu kimliği belirtebilirsin.',
     withdrawnIdentifierFooter: 'Paylaşım kapalı ve bu kimlik artık kullanılmıyor. Bu cihazda ve yedeklerinde durur; kuyara onu hiçbir yere göndermez. Bu kimlikle toplanan verilerin silinmesini istediğinde belirtebilirsin.',
     removeIdentifier: 'Kimliği bu telefondan kaldır',
+    removeIdentifierFailed: 'Kimlik kaldırılamadı. Yeniden dene.',
     privacyPolicyLabel: 'Gizlilik politikası',
   },
   profile: {

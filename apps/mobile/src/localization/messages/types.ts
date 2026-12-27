@@ -649,6 +649,7 @@ export type AppMessages = Readonly<{
     identifierFooter: string;
     withdrawnIdentifierFooter: string;
     removeIdentifier: string;
+    removeIdentifierFailed: string;
     privacyPolicyLabel: string;
   }>;
   profile: Readonly<{

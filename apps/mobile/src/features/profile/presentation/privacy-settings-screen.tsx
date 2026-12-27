@@ -2,6 +2,7 @@ import { use, useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, StyleSheet, View } from 'react-native';
 
 import { AppText, NativeList, NativeListRow, NativeListSection } from '@/components/ui';
+import { useErrorAnnouncement } from '@/components/ui/use-error-announcement';
 import { usePerformanceTelemetry } from '@/features/analytics/application/use-performance-telemetry';
 import { ProductAnalyticsContext } from '@/features/analytics/application/use-product-analytics';
 import type { AnalyticsConsent } from '@/features/profile/domain/profile';
@@ -17,6 +18,7 @@ export type PrivacySettingsScreenProps = Readonly<{
   onGrant: () => Promise<void>;
   onWithdraw: () => Promise<void>;
   onOpenPrivacyPolicy: () => void;
+  /** Throws when the kept identifier cannot be removed. */
   onRemoveWithdrawnIdentifier: () => void;
 }>;
 
@@ -38,6 +40,8 @@ export function PrivacySettingsScreen({
   const [isChanging, setIsChanging] = useState(false);
   const changePending = useRef(false);
   const [failedChange, setFailedChange] = useState<'grant' | 'withdraw' | null>(null);
+  const [removeFailed, setRemoveFailed] = useState(false);
+  useErrorAnnouncement(removeFailed ? messages.analytics.removeIdentifierFailed : null);
   const isGranted = consent === 'granted';
   const isApplied = (analytics?.isApplied() ?? true) && telemetry.isApplied();
   const cleanupPending = analytics?.isCleanupPending() ?? false;
@@ -80,6 +84,16 @@ export function PrivacySettingsScreen({
     } finally {
       changePending.current = false;
       setIsChanging(false);
+    }
+  };
+
+  const removeWithdrawnIdentifier = () => {
+    setRemoveFailed(false);
+    try {
+      onRemoveWithdrawnIdentifier();
+    } catch {
+      // A file that cannot be deleted stays, and so does the row that shows it.
+      setRemoveFailed(true);
     }
   };
 
@@ -149,7 +163,9 @@ export function PrivacySettingsScreen({
                 {withdrawnIdentifier}
               </AppText>
               <AppText colorRole="textSecondary" variant="caption">
-                {messages.analytics.withdrawnIdentifierFooter}
+                {removeFailed
+                  ? messages.analytics.removeIdentifierFailed
+                  : messages.analytics.withdrawnIdentifierFooter}
               </AppText>
             </View>
           }
@@ -160,7 +176,7 @@ export function PrivacySettingsScreen({
           />
           <NativeListRow
             label={messages.analytics.removeIdentifier}
-            onPress={onRemoveWithdrawnIdentifier}
+            onPress={removeWithdrawnIdentifier}
             testID="settings-privacy-remove-identifier-row"
           />
         </NativeListSection>

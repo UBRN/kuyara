@@ -40,12 +40,8 @@ function ReadyPrivacySettingsRoute() {
         identifier={consent.getIdentifier()}
         withdrawnIdentifier={withdrawn.identifier}
         onRemoveWithdrawnIdentifier={() => {
-          try {
-            consent.removeWithdrawnIdentifier();
-            setWithdrawn((current) => ({ ...current, identifier: null }));
-          } catch {
-            // A file that cannot be deleted stays, and so does the row that shows it.
-          }
+          consent.removeWithdrawnIdentifier();
+          setWithdrawn((current) => ({ ...current, identifier: null }));
         }}
         onGrant={async () => {
           await consent.grant('settings_privacy');
