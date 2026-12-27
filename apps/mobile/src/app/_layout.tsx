@@ -67,10 +67,6 @@ import { openKuyaraDatabaseSync } from '@/infrastructure/sqlite/expo-sqlite-data
 import { StatusBarStack } from '@/navigation/status-bar-stack';
 import { useKuyaraTheme } from '@/theme/theme-context';
 
-// A failure to draw anything below, the providers included, shows a short message with Try
-// again instead of closing the app.
-export { RouteErrorBoundary as ErrorBoundary } from '@/navigation/route-error-boundary';
-
 // The one start mark every "since launch" duration is measured from, taken here once, ahead of
 // the Observe configuration and the first render (`recommendation.first_shown` reads it).
 processClock.mark();

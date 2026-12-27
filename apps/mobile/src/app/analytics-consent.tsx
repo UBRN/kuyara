@@ -7,6 +7,9 @@ import { useScreenViewed } from '@/features/analytics/application/use-screen-vie
 import { AnalyticsConsentScreen } from '@/features/analytics/presentation/analytics-consent-screen';
 import { useHoldOffIncomingLinks } from '@/navigation/incoming-link-hold';
 
+// A failure to draw this route shows a short message with Try again in its place.
+export { RouteErrorBoundary as ErrorBoundary } from '@/navigation/route-error-boundary';
+
 export default function AnalyticsConsentRoute() {
   const consent = useAnalyticsConsent();
   const isFocused = useRef(false);

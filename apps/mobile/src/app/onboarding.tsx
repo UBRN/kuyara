@@ -14,6 +14,9 @@ import { OnboardingScreen } from '@/features/profile/presentation/onboarding-scr
 import { LocationSelectionControls } from '@/features/weather/presentation/location-selection-controls';
 import { useHoldOffIncomingLinks } from '@/navigation/incoming-link-hold';
 
+// A failure to draw this route shows a short message with Try again in its place.
+export { RouteErrorBoundary as ErrorBoundary } from '@/navigation/route-error-boundary';
+
 export default function OnboardingRoute() {
   const { completeOnboarding, state } = useProfileApplication();
   const { answerSetupDay } = useRecommendationApplication();

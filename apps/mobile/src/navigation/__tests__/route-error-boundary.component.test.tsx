@@ -56,20 +56,3 @@ test('a screen that fails to draw inside a tab shows a short message, and Try ag
   });
   expect(screen.getByText('drawn')).toBeOnTheScreen();
 });
-
-test('above every provider the message still draws, in the device language and theme', async () => {
-  await renderRouter(
-    {
-      _layout: { default: () => <Drawn />, ErrorBoundary: RouteErrorBoundary },
-      index: () => null,
-    },
-    { initialUrl: '/' },
-  );
-
-  expect(screen.getByText(messages.en.routeError.title)).toBeOnTheScreen();
-  failing = false;
-  await act(async () => {
-    fireEvent.press(screen.getByTestId('route-error-retry'));
-  });
-  expect(screen.getByText('drawn')).toBeOnTheScreen();
-});
