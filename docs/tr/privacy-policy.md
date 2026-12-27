@@ -51,7 +51,7 @@ Kabul edersen kuyara şunları toplar:
   Reklam kimliği değildir, hiçbir donanım kimliğinden türetilmez ve profiline,
   Gardırobuna ya da herhangi bir hesaba bağlı değildir.
 - **Teknik bilgiler.** Uygulama sürümü ve derleme numarası, işletim sisteminin adı ve
-  sürümü, genel cihaz model adı (cihazına verdiğin ad değil), cihaz türü, dil ayarı,
+  sürümü, genel cihaz model adı (cihazına verdiğin ad değil), cihaz türü, dil ve bölge ayarı,
   uygulamanın bir simülatörde çalışıp çalışmadığı, uygulama oturumunun rastgele kimliği ve
   analitik kitaplığının sürümü.
 
@@ -118,7 +118,9 @@ Observe bu verileri 90 gün saklar.
 
 **Performans ve tanılamaya asla girmeyenler:** konumun, koordinatların veya şehrin;
 Gardırop içeriği veya fotoğrafları; adın veya yazdığın herhangi bir şey; profil tercihlerin;
-yapay zeka istemleri veya yanıtları; analitik kimliği veya uygulamanın yerel profil kimliği.
+yapay zeka istemleri veya yanıtları; uygulamanın yerel profil kimliği. Observe kayıtları
+analitik kimliğini asla taşımaz; PostHog'a giden ele alınmamış JavaScript hata raporları ise
+her analitik olayı gibi bu kimlikle gider.
 
 Sen kabul edene kadar Expo paketi hiçbir şey saklamaz ve göndermez. Kabul ettiğinde toplama
 bir sonraki açılışta başlar; böylece yanıtından önce ölçülen hiçbir şey gönderilmez, ondan
@@ -128,14 +130,15 @@ silinmesini reddederse içindeki kayıtlar gönderilmeden cihazında kalır; pay
 açarsan gönderilebilir. Aşağıdaki ayrı Expo açılış istekleri her durumda çalışır.
 
 **0.1.20261029 ve önceki sürümler.** Bu sürümlerde Expo paketi, onay sorusunu yanıtlamadan
-önce teknik hata kayıtlarını otomatik olarak yazabilir. Kabul ettiğinde kuyara önce pakete o
+önce teknik hata kayıtlarını ve açılış sürelerini cihazına yazabilir. Kabul ettiğinde kuyara önce pakete o
 ana kadar yazılmış bütün kayıtları atlamasını söyler, bu yüzden bu kayıtlar normalde
 gönderilmez. Nadir durumlarda yanıtından önceki bir kayıt yine de gönderilebilir: daha önceki
 bir açılışa ait ve iOS'un uygulamaya ancak sen kabul ettikten sonra ilettiği bir çökme raporu;
 paylaşım kapalıyken yazılmış bir kayıt, paylaşımı yeniden açmandan kısa süre önce bir gönderim
 denemesi başarısız olduysa; ve kurulumdan sonraki ilk açılışta, uygulama kuyara başlamadan arka
-plana gönderilirse açılış süresi. Paylaşımı kapattığında paket hata kayıtlarını cihazında
-yazmaya devam edebilir, ancak paylaşım kapalıyken hiçbiri gönderilmez.
+plana gönderilirse açılış süresi. Paylaşımı kapattığında paket göndermeyi durdurur, ama
+yazdıklarını tutar ve cihazında hata kaydı yazmaya devam edebilir; o an süren bir gönderime
+ait kayıt yine de gönderilebilir. Paylaşımı yeniden açmak gönderimi aynı oturumda başlatır.
 
 Apple'ın App Store tanımlarına göre bu veri, kurulum kimliği üzerinden "kullanıcıyla
 ilişkili" sayılır. İzleme için kullanılmaz.
@@ -181,7 +184,7 @@ O anda uygulama gönderilmeyi bekleyen kayıtları, paylaşımın kapatıldığ�
 notla birlikte son bir kez gönderir; ardından ne kullanım analitiği ne de performans ve
 tanılama kaydı gönderir, hâlâ kuyrukta kalan kayıtlar atılır. Expo paketi yukarıda anlatıldığı
 gibi kaydı durdurur ve tuttuklarını siler; paylaşımı yeniden açarsan bir sonraki açılışta
-yeniden başlar. Uygulama analitik kimliğini de kullanmayı
+yeniden başlar (0.1.20261029 ve önceki sürümler yukarıdaki notta anlatıldığı gibi davranır). Uygulama analitik kimliğini de kullanmayı
 bırakır; böylece o ana kadar toplanan olaylar sonrasında toplananlarla ilişkilendirilemez.
 Paylaşımı yeniden açmak yeni bir analitik
 kimliği oluşturur. Silinmesini yine de isteyebilmen için uygulamanın güncel sürümü eski
@@ -208,7 +211,7 @@ silinmesini istersen:
 kuyara talebi PostHog'a iletir ve sonucu sana bildirir; ancak profilsiz olayların erken
 silinebileceğini garanti edemez. Her durumda olaylar 12 ay sonra silinir.
 
-Tanılama verisi ve iki Expo açılış isteği, uygulamanın göstermediği ayrı bir kimlik taşır.
+Observe tanılama verisi ve iki Expo açılış isteği, uygulamanın göstermediği ayrı bir kimlik taşır.
 Bu yüzden kuyara şu anda bu verinin kimlikle silinmesini talep edemez. Expo'nun yöntemi kesinleştiğinde bu bölüm
 güncellenecektir.
 
@@ -236,7 +239,7 @@ istektir, senin hakkında tutulan bir kayıt değildir:
   yapay zeka sağlayıcısına yalnızca giyim tercihini, giyim stilinden türetilen resmiyet
   sırasını, gün türünü, giyim gereksinimlerinden türetilen dört evet-hayır hava işaretini
   (yağmur olasılığı, kar ya da sulu kar, soğuk gün, rüzgâr) ve seçeneklerin kimliklerini,
-  resmiyet düzeylerini, giysi türlerini ve uygun kombin kategorilerini iletebilir. Sağlayıcıya ayrıca yanıtı uygulama dilinde
+  resmiyet düzeylerini, giysi türlerini ve kombindeki yerlerini ve uygun kombin kategorilerini iletebilir. Sağlayıcıya ayrıca yanıtı uygulama dilinde
   yazması söylenir. Stil özellikleri cihazında seçeneklerin sırasını etkiler, ancak yapay
   zeka sağlayıcısına gönderilmez. Sunucu bu istekte konumunu, Gardırop içeriğini, giyilen
   kombin geçmişini, fotoğraflarını, görünen adını, doğum tarihini veya cihazına ait bir

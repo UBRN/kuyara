@@ -474,9 +474,10 @@ The App Store privacy disclosure and the privacy policy must meet these conditio
   `wrangler.jsonc` with `invocation_logs: false`, so Cloudflare's automatic per-request
   capture, the details "such as the Request, Response, and related metadata"
   (<https://developers.cloudflare.com/workers/observability/logs/workers-logs/>, read
-  2026-09-13) together with the client IP and its IP-derived location fields, is off. Only the
-  Worker's own closed console log lines are kept, for three days on the current plan, and
-  none of them carries a coordinate. This infrastructure logging does not change the App
+  2026-09-13) together with the client IP and its IP-derived location fields, is off. What is kept,
+  for three days on the current plan, is the Worker's own closed console log lines and any
+  uncaught exception Cloudflare records; no Worker code path prints a coordinate or a request
+  body. This infrastructure logging does not change the App
   Privacy answers: Location stays not collected.
 
 - **EAS Observe.** Performance and diagnostic telemetry through `expo-observe` 58.1.2 is
