@@ -1,4 +1,4 @@
-import { AppState, type AppStateStatus } from 'react-native';
+import { AppState } from 'react-native';
 import { type PropsWithChildren, use, useEffect, useMemo, useRef } from 'react';
 
 import { ErrorEpisodeTracker } from '@/features/analytics/application/error-episode-tracker';
@@ -64,7 +64,7 @@ export function ProductAnalyticsProvider({
     }),
     [analytics, trackers, resolvedWithdrawnIdentifierStore],
   );
-  const appState = useRef<AppStateStatus>(AppState.currentState);
+  const appState = useRef<string | null | undefined>(AppState.currentState);
   const sessionId = useRef<string | null>(null);
 
   useEffect(() => {

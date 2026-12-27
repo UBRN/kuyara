@@ -187,9 +187,9 @@ test('wardrobe routes remain thin, virtualized, and free of SQLite or SQL access
   const executableRoute = ts.transpileModule(routeComposition, {
     compilerOptions: { jsx: ts.JsxEmit.Preserve, removeComments: true, target: ts.ScriptTarget.ESNext },
   }).outputText;
-  assert.match(executableRoute, /navigation\.addListener\('beforeRemove', \(event\) => \{/);
-  assert.match(executableRoute, /if \(allowExitRef\.current \|\| \(!isDirty && !isSaving\)\) \{\s*return;/);
-  assert.match(executableRoute, /event\.preventDefault\(\);\s*if \(isSaving\)\s*return;\s*confirmDiscard\(\(\) => \{\s*allowExitRef\.current = true;\s*navigation\.dispatch\(event\.data\.action\);/);
+  assert.match(executableRoute, /usePreventRemove\(!exitAllowed && \(isDirty \|\| isSaving\), \(\{ repeat \}\) => \{/);
+  assert.match(executableRoute, /if \(isSaving\)\s*return;\s*confirmDiscard\(\(\) => \{\s*setExitAllowed\(true\);\s*repeat\(\);/);
+  assert.match(executableRoute, /setExitAllowed\(true\);\s*disablePrevention\(\);\s*router\.dismissTo\(/);
   assert.match(executableRoute, /title: copy\.discardTitle/);
   // The type picker sits inside the form rather than on a route of its own, so it is the
   // one that reads the catalogue and filters it by clothing preference; the route

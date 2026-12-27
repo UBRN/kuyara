@@ -1,4 +1,5 @@
 import { render } from '@testing-library/react-native';
+import { DefaultTheme, ThemeProvider } from 'expo-router/react-navigation';
 import type { ReactNode } from 'react';
 
 const mockScreens: Record<string, unknown>[] = [];
@@ -21,7 +22,7 @@ import ProfileStack from '@/app/(tabs)/(profile)/_layout';
 test.each(['wardrobe/new', 'wardrobe/[id]'])(
   'the Closet piece form %s is presented full screen from the bottom',
   async (name) => {
-    await render(<ProfileStack />);
+    await render(<ThemeProvider value={DefaultTheme}><ProfileStack /></ThemeProvider>);
     expect(mockScreens).toContainEqual({
       name,
       options: expect.objectContaining({ headerShown: true, presentation: 'fullScreenModal' }),

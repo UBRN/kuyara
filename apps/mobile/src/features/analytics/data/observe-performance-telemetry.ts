@@ -2,16 +2,22 @@
 // above this file depends on the `PerformanceTelemetry` port, exactly as product analytics
 // depends on `ProductAnalytics` rather than on PostHog.
 //
-// Verified against the installed `expo-observe@57.0.24` and `expo-app-metrics@57.0.21`:
+// Verified against the installed `expo-observe@58.1.2` and `expo-app-metrics@58.1.2`:
 //
 // - `configure()` is a full replacement the native side persists in its own UserDefaults
 //   suite, and `shouldDispatch()` reads that persisted value at dispatch time, so calling
 //   it again with a new `dispatchingEnabled` takes effect in the same session. Re-calling
 //   it with the same `integrations` is safe: the router integration's `enable()` only sets
 //   a boolean, and the provider only throws when the integration is *toggled* after mount.
-// - There is no `errorHandlingEnabled` option in this version. The global `ErrorUtils`
-//   handler is installed unconditionally when `expo-app-metrics` is first imported, so
-//   unhandled JS errors are recorded from that moment; only dispatch is consent-gated.
+// - `errorHandlingEnabled` is left at its default. Unhandled JS errors are recorded from the
+//   first import of `expo-app-metrics`; only dispatch is consent-gated.
+// - The library has its own consent, which it reads as granted while Info.plist carries none,
+//   and then it stores rows and later sends crash reports from before the answer. The config
+//   plugin in app.json starts every install at `not-granted`. The stored answer reaches Observe
+//   at launch and a withdrawal revokes at once: while not granted it stores nothing, and a revoke
+//   deletes what it kept. A grant inside the session reaches Observe only at the next launch,
+//   because a grant makes it save the current launch's startup metrics, measured before the
+//   answer. `dispatchingEnabled` stays as a second gate. Network traces are opt-in and off.
 // - Both packages call `requireNativeModule` at module scope, which throws wherever the
 //   native module is absent (web, a build without the module). The require below is guarded
 //   so importing this adapter is always safe and telemetry simply goes silent.
@@ -74,6 +80,16 @@ function apply(configuration: ObserveConfiguration): void {
   applied = configuration;
 }
 
+async function handConsent(granted: boolean): Promise<void> {
+  try {
+    await observe?.Observe.setConsent(granted ? 'granted' : 'not-granted');
+  } catch {
+    // Safe: only Android rejects, when it cannot save the value; a revoke still stops collection
+    // and deletes the stored data, the answer stays stored in SQLite and the next launch hands it
+    // again, and `dispatchingEnabled` still gates delivery.
+  }
+}
+
 // A debug build dispatches nothing in normal operation. The flag exists so one verification
 // run can reach the dashboard, and it is off unless the environment sets it explicitly.
 function dispatchInDebugRequested(): boolean {
@@ -91,6 +107,7 @@ export function configureObserveTelemetry(
   }>,
 ): void {
   if (input.readConsent) readStoredConsent = input.readConsent;
+  void handConsent(input.dispatchingEnabled);
   try {
     apply({
       dispatchingEnabled: input.dispatchingEnabled,
@@ -136,16 +153,19 @@ export const observePerformanceTelemetry: PerformanceTelemetry = {
   },
   setDispatching(enabled: boolean) {
     const change = ++dispatchChange;
-    if (applied?.dispatchingEnabled === enabled) return Promise.resolve();
     const configuration = {
       dispatchingEnabled: enabled,
       environment: applied?.environment ?? (__DEV__ ? 'development' : 'production'),
       dispatchInDebug: applied?.dispatchInDebug ?? dispatchInDebugRequested(),
     };
     if (!enabled) {
-      apply(configuration);
-      return Promise.resolve();
+      // Every withdrawal asks Observe, even when delivery is already off, so a revoke Observe
+      // could not save is asked for again.
+      const revoke = handConsent(false);
+      if (applied?.dispatchingEnabled !== false) apply(configuration);
+      return revoke;
     }
+    if (applied?.dispatchingEnabled === enabled) return Promise.resolve();
     // A failed cursor flush must leave delivery disabled. A later withdrawal cancels
     // an in-flight grant so it cannot re-enable dispatch after consent changes.
     return (observe?.Observe.dispatchEvents() ?? Promise.resolve())

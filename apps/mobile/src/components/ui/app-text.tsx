@@ -1,5 +1,5 @@
 import { forwardRef, use } from 'react';
-import { Platform, StyleSheet, Text, type TextProps } from 'react-native';
+import { Platform, StyleSheet, Text, type TextInstance, type TextProps } from 'react-native';
 
 import { resolveAppTextStyle } from '@/components/ui/primitive-contracts';
 import { useTextScaling } from '@/components/ui/use-text-scaling';
@@ -20,7 +20,7 @@ export type AppTextProps = TextProps & {
   fitSingleLine?: boolean;
 };
 
-export const AppText = forwardRef<Text, AppTextProps>(function AppText(
+export const AppText = forwardRef<TextInstance, AppTextProps>(function AppText(
   {
     allowFontScaling = true,
     children,

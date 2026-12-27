@@ -1,5 +1,5 @@
 import { Link } from 'expo-router';
-import { FlatList, StyleSheet, View, type ViewStyle } from 'react-native';
+import { FlatList, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { AppText, Entrance, Icon, PressScale, Surface, useTextScaling } from '@/components/ui';
 import { GarmentBoard, measureGarmentBoardHeight, useGarmentCut } from '@/garment-art';
@@ -111,7 +111,7 @@ function OutfitTile({
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
       // A zoom source keeps only an object style, as the link below does.
-      style={StyleSheet.flatten<ViewStyle>([
+      style={StyleSheet.flatten<StyleProp<ViewStyle>>([
         styles.alternateStage,
         { backgroundColor: theme.colors.garmentGround, height: stageHeight, width },
         row ? null : strongEdge,
@@ -140,7 +140,7 @@ function OutfitTile({
       pressedStyle={{ opacity: theme.interaction.pressedOpacity }}
       // `role` outranks the link's own, so the card still reads as a button.
       role="button"
-      style={StyleSheet.flatten<ViewStyle>(row ? [styles.alternateRow, strongEdge] : { width })}
+      style={StyleSheet.flatten<StyleProp<ViewStyle>>(row ? [styles.alternateRow, strongEdge] : { width })}
       testID={`${testID}-${suggestion.id}`}>
       {outfitDetailLink ? <Link.AppleZoom>{stage}</Link.AppleZoom> : stage}
       <View style={[styles.alternateTitleRow, row && styles.alternateRowTitle]}>

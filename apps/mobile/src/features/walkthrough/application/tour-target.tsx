@@ -3,6 +3,7 @@ import {
   StyleSheet,
   useWindowDimensions,
   View,
+  type ViewInstance,
   type LayoutChangeEvent,
   type StyleProp,
   type ViewStyle,
@@ -22,7 +23,7 @@ import type { TourTargetId } from '@/features/walkthrough/domain/walkthrough-ste
 // A view that is being unmounted never calls back; the tour must not wait on it forever.
 const MEASURE_TIMEOUT_MS = 500;
 
-function measureInWindow(view: View | null): Promise<TourRect | null> {
+function measureInWindow(view: ViewInstance | null): Promise<TourRect | null> {
   return new Promise((resolve) => {
     if (!view) {
       resolve(null);
@@ -71,7 +72,7 @@ export function TourTarget({
 }: TourTargetProps) {
   const registry = use(TourTargetsContext);
   const sheet = use(TourSheetContext);
-  const view = useRef<View>(null);
+  const view = useRef<ViewInstance>(null);
   const latest = useRef({ activate, label, name, reveal, scrollBy, sheet });
   useEffect(() => {
     latest.current = { activate, label, name, reveal, scrollBy, sheet };
@@ -138,7 +139,7 @@ export function TourSheetScope({ children }: Readonly<{ children: ReactNode }>) 
   const { height: windowHeight, width: windowWidth } = useWindowDimensions();
   // Read without requiring a provider, so the sheet renders alone as it did before the tour.
   const bottom = use(SafeAreaInsetsContext)?.bottom ?? 0;
-  const view = useRef<View>(null);
+  const view = useRef<ViewInstance>(null);
   const [frame, setFrame] = useState<TourRect | null>(null);
   const [close, setClose] = useState<TourRect | null>(null);
   const top = frame ? Math.max(0, windowHeight - SHEET_EDGE - bottom - (frame.y + frame.height)) : null;

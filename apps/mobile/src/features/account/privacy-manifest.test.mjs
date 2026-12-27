@@ -47,3 +47,11 @@ test('the analytics and diagnostics types stay as they were', () => {
     'NSPrivacyCollectedDataTypeDeviceID',
   ]);
 });
+
+// Observe reads its own consent as granted while Info.plist carries none, and then it stores
+// rows before the person has answered. The config plugin writes `not-granted` for every install;
+// the Observe adapter hands Observe each answer at runtime (ADR 0033 section 7).
+test('Observe starts every install without consent', () => {
+  const entry = appJson.expo.plugins.find((plugin) => (Array.isArray(plugin) ? plugin[0] : plugin) === 'expo-observe');
+  assert.deepEqual(entry, ['expo-observe', { consent: 'not-granted' }]);
+});

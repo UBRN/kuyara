@@ -6,6 +6,7 @@ import {
   StyleSheet,
   useWindowDimensions,
   View,
+  type ViewInstance,
 } from 'react-native';
 import Animated, { useAnimatedRef, useScrollOffset } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -229,10 +230,10 @@ export function OutfitDetailScreen({
   const pendingChoice = useRef<(() => void) | null>(null);
   // Where VoiceOver lands once a piece or a finishing touch has gone: its empty place, or the
   // line that counts what was taken off.
-  const emptyTargets = useRef(new Map<RemovableSlot, View>());
-  const removedTarget = useRef<View>(null);
+  const emptyTargets = useRef(new Map<RemovableSlot, ViewInstance>());
+  const removedTarget = useRef<ViewInstance>(null);
   // After Put back, VoiceOver lands on the first finishing touch that came back.
-  const accessoryTargets = useRef(new Map<AccessoryOutfitSlot, View>());
+  const accessoryTargets = useRef(new Map<AccessoryOutfitSlot, ViewInstance>());
   const focusPutBack = useRef<AccessoryOutfitSlot | null>(null);
   const spokenRemoval = useRef<RemovableSlot | null>(null);
   const focusRemoved = useRef(false);
@@ -241,7 +242,7 @@ export function OutfitDetailScreen({
   // After the first change, replaced rows and sentences fade in; nothing fades on opening.
   const [everChanged, setEverChanged] = useState(false);
   const [shownChangedFrom, setShownChangedFrom] = useState<string | null>(null);
-  const boardRef = useRef<View>(null);
+  const boardRef = useRef<ViewInstance>(null);
   const insets = useSafeAreaInsets();
   // The stack's measured header height: the navigation bar's bottom edge in window points.
   const headerHeight = use(HeaderHeightContext);

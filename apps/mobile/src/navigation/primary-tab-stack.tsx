@@ -1,13 +1,12 @@
-import { Stack } from 'expo-router';
 import type { ReactNode } from 'react';
+
+import { StatusBarStack } from '@/navigation/status-bar-stack';
 
 /** A primary tab's stack; `children` declares a route's options the push itself needs. */
 export function PrimaryTabStack({ children }: Readonly<{ children?: ReactNode }> = {}) {
   return (
-    <Stack
+    <StatusBarStack
       screenOptions={{
-        animation: 'default',
-        headerShown: false,
         // iOS 26 resolves the default `automatic` scroll edge effect to nothing over this
         // stack's scroll views, so a large-title route let its content pass under the
         // status bar and the header unchanged. `hard` is the cut-and-divider style the
@@ -21,6 +20,6 @@ export function PrimaryTabStack({ children }: Readonly<{ children?: ReactNode }>
         },
       }}>
       {children}
-    </Stack>
+    </StatusBarStack>
   );
 }

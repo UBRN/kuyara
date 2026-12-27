@@ -195,6 +195,7 @@ beforeEach(() => {
   Dimensions.set({ window: { ...originalDimensions, width: 390, fontScale: 1 } });
 });
 afterEach(() => {
+  jest.useRealTimers();
   dateNowSpy.mockRestore();
   Dimensions.set({ window: originalDimensions });
   mockFocused = true;
@@ -1283,6 +1284,8 @@ test('the hero board rises into a stage that stays still', async () => {
 // The first-run runway covers Today while the outfit lands behind it; the rise waits until
 // the runway has left, so the arrival is the thing people see.
 test('the hero board holds its rise while the first-run runway covers it, then rises', async () => {
+  // On the real clock a busy machine can outlast the wait for the runway to leave.
+  jest.useFakeTimers();
   const withRunway = (showFirstGenerationOverlay: boolean) => ({
     state: { status: 'ready', snapshot: null, isRefreshing: false, lastFailure: null, phase: null,
       exhausted: false, showFirstGenerationOverlay },
@@ -1467,6 +1470,8 @@ test('the hero rise waits for the launch curtain to start lifting', async () => 
 // wait unseen, and they arrive in reading order once it leaves. With no runway they are
 // drawn at rest, as they always are.
 test('the words around the stage wait under the first-run runway and arrive once it leaves', async () => {
+  // On the real clock a busy machine can outlast the wait for the runway to leave.
+  jest.useFakeTimers();
   const withRunway = (showFirstGenerationOverlay: boolean) => ({
     state: { status: 'ready', snapshot: null, isRefreshing: false, lastFailure: null, phase: null,
       exhausted: false, showFirstGenerationOverlay },

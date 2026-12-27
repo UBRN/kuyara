@@ -24,7 +24,7 @@ export class ExpoFileWithdrawnIdentifierStore implements WithdrawnIdentifierStor
       idempotent: true,
       intermediates: true,
     });
-    this.file().write(identifier);
+    this.file().writeSync(identifier);
   }
 
   clear(): void {

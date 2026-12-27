@@ -1,5 +1,5 @@
 import type { Ref } from 'react';
-import { Platform, StyleSheet, type AccessibilityRole, type LayoutChangeEvent, type View } from 'react-native';
+import { Platform, StyleSheet, type AccessibilityRole, type LayoutChangeEvent, type ViewInstance } from 'react-native';
 
 import { AppText, PressScale } from '@/components/ui';
 import { GarmentSlotGlyph } from '@/garment-art';
@@ -42,7 +42,7 @@ export type WardrobeCategoryChipProps = Readonly<{
   accessibilityLabel?: string;
   onLayout?: (event: LayoutChangeEvent) => void;
   /** For moving VoiceOver's focus to the chip. */
-  ref?: Ref<View>;
+  ref?: Ref<ViewInstance>;
   testID?: string;
 }>;
 

@@ -54,7 +54,7 @@ export class ExpoFileRecommendationPreviewDataSource implements RecommendationLo
 
   private write(value: PreviewFile): void {
     new Directory(Paths.document, ...directorySegments).create({ idempotent: true, intermediates: true });
-    this.file().write(JSON.stringify(value));
+    this.file().writeSync(JSON.stringify(value));
   }
 
   private serialized<T>(operation: () => Promise<T>): Promise<T> {

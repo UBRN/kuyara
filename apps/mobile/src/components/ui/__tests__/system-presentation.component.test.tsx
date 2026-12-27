@@ -52,7 +52,7 @@ test('an alert that fails to present releases its hold, and an alert needs a but
 test('a share sheet, or any system sheet the app waits for, holds the screen until it settles', async () => {
   let close: () => void = () => undefined;
   jest.spyOn(Share, 'share').mockImplementation(() => new Promise((resolve) => {
-    close = () => resolve({ action: Share.dismissedAction });
+    close = () => resolve({ action: Share.dismissedAction, activityType: undefined });
   }));
   const view = await render(<HeldProbe />);
 

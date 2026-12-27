@@ -43,7 +43,7 @@ Run Expo Doctor from `apps/mobile`:
 pnpm dlx expo-doctor@latest
 ```
 
-CI runs the same command on every push to `main` and every pull request.
+CI runs Expo Doctor, pinned to an exact version in `ci.yml`, on every push to `main` and every pull request.
 
 CI also guards the dependency and secret surface. `.github/dependabot.yml` proposes weekly
 npm updates for the whole pnpm workspace (configured at the root only), grouped into one development and one
@@ -55,7 +55,7 @@ and React majors are excluded because `npx expo install --check` owns those vers
 known high or critical vulnerability. On the repository itself Dependabot alerts,
 Dependabot security updates, secret scanning with push protection and CodeQL default setup
 (JavaScript and TypeScript, weekly) are switched on; all four are free for a public
-repository and none can deploy or spend. Branch rulesets are deliberately not set up yet.
+repository and none can deploy or spend. A branch ruleset blocks deleting or force-pushing `main`.
 
 `.github/workflows/secret-scan.yml` runs gitleaks 8.30.1 over the pushed or proposed
 commits on every push to `main` and every pull request, and over the whole history when
@@ -236,7 +236,7 @@ The profile migration and data-source tests use Node 24's built-in in-memory SQL
 
 Production still opens Expo SQLite on device. The Node adapter is test infrastructure only and must not become an application persistence implementation.
 
-Migration tests verify empty-database application through schema 19, upgrades from frozen build 14 schema 16, re-entry and schema equality against frozen build 15 schema 19 and build 16 schema 22, an upgrade from frozen build 17 schema 23, an upgrade from frozen build 18 schema 25 and from frozen build 19 schema 27, each with a row in every table (the build 19 one also with over-long Closet names that migration 29 shortens, as does the upgrade from version 28 and its rollback test), a hash lock on every released migration's source, an optional replay of a copied device database (`KUYARA_DEVICE_DB_FIXTURE`, any user version from 19 up to the one before the latest), row preservation across existing tables, constraints, and rollback without data deletion or version advancement. Profile tests cover notification and analytics defaults, persistence, mapping, and preference propagation alongside the profile lifecycle.
+Migration tests verify that an empty database applies every migration, upgrades from frozen build 14 schema 16, re-entry and schema equality against frozen build 15 schema 19 and build 16 schema 22, an upgrade from frozen build 17 schema 23, an upgrade from frozen build 18 schema 25 and from frozen build 19 schema 27, each with a row in every table (the build 19 one also with over-long Closet names that migration 29 shortens, as does the upgrade from version 28 and its rollback test), an upgrade from frozen build 20 schema 29, a hash lock on every released migration's source, an optional replay of a copied device database (`KUYARA_DEVICE_DB_FIXTURE`, any user version from 19 up to the one before the latest), row preservation across existing tables, constraints, and rollback without data deletion or version advancement. Profile tests cover notification and analytics defaults, persistence, mapping, and preference propagation alongside the profile lifecycle.
 
 Wardrobe persistence tests execute the production migrations through the current schema while covering the version 3 wardrobe contract: foreign-key/category/enum constraints, version 2 row preservation, rollback, UUID creation, profile isolation, explicit domain-record mapping, active list/get behavior, taxonomy and nullable-override round trips, lifecycle preservation, atomic soft deletion, missing/deleted write behavior, relative photo-path validation, bound parameters, and sanitized repository errors. Deleted rows must disappear from default reads while remaining available only through the explicit include-deleted operation.
 

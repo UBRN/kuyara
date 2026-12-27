@@ -223,7 +223,7 @@ export const tr = {
     wantedLabel: 'İstekler',
     historyLabel: 'Geçmiş',
     historyIntro: 'Giymeyi seçtiğin kombinler.',
-    historyEmptyBody: 'Bugün ekranında “Bugün bunu giydim” dediğin kombinler burada gün gün birikir.',
+    historyEmptyBody: 'Bugün’de kombine dokun, “Bugün bunu giydim” de. Giydiklerin burada gün gün birikir.',
     historyEmptyAction: 'Bugün’e git',
     historyLoadError: 'Geçmiş yüklenemedi. Kaydettiğin hiçbir şey kaybolmadı.',
     historyRetryAction: 'Yeniden dene',

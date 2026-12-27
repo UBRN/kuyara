@@ -1,7 +1,7 @@
 import { act, fireEvent, render, within } from '@testing-library/react-native';
 import { useEffect, type PropsWithChildren } from 'react';
 import { AccessibilityInfo, StyleSheet, Text } from 'react-native';
-import { State } from 'react-native-gesture-handler';
+import { State, type LegacyPanGesture } from 'react-native-gesture-handler';
 import { fireGestureHandler, getByGestureTestId } from 'react-native-gesture-handler/jest-utils';
 import * as Reanimated from 'react-native-reanimated';
 
@@ -163,7 +163,7 @@ test('the swipe hint records itself as its motion starts, never when cancelled i
     // A grab during the wait takes the piece: the hint neither plays nor records.
     await result.rerender(board('footwear'));
     await act(async () => {
-      getByGestureTestId('garment-swap-board-pan').handlers.onStart?.({ translationX: 0, velocityX: 0 } as never);
+      (getByGestureTestId('garment-swap-board-pan') as LegacyPanGesture).handlers.onStart?.({ translationX: 0, velocityX: 0 } as never);
     });
     await wait(duration);
     expect(onSwipeHintShown).not.toHaveBeenCalled();
@@ -245,7 +245,7 @@ test('a drag that outlives a focus change does not step the newly enlarged piece
   const candidates = { footwear, one_piece: dresses };
   const result = await render(<GarmentSwapBoard {...boardProps({ onStep, candidates })} />, { wrapper: LightTheme });
   await result.rerender(<GarmentSwapBoard {...boardProps({ onStep, candidates, focusedSlot: 'footwear' })} />);
-  const pan = () => getByGestureTestId('garment-swap-board-pan').handlers;
+  const pan = () => (getByGestureTestId('garment-swap-board-pan') as LegacyPanGesture).handlers;
   const move = (translationX: number) => ({ translationX, velocityX: -600 });
   await act(async () => {
     pan().onStart?.(move(0) as never);
@@ -265,7 +265,7 @@ test('a drag without its own start does not reuse the last drag\'s slot', async 
   const onStep = jest.fn();
   const result = await render(<GarmentSwapBoard {...boardProps({ onStep })} />, { wrapper: LightTheme });
   await result.rerender(<GarmentSwapBoard {...boardProps({ onStep, focusedSlot: 'footwear' })} />);
-  const pan = () => getByGestureTestId('garment-swap-board-pan').handlers;
+  const pan = () => (getByGestureTestId('garment-swap-board-pan') as LegacyPanGesture).handlers;
   await act(async () => {
     pan().onStart?.({ translationX: 0, velocityX: 0 } as never);
     pan().onUpdate?.({ translationX: -10, velocityX: 0 } as never);
@@ -401,7 +401,7 @@ test('a swipe ticks once each time it crosses half a step toward a candidate', a
   try {
     const result = await render(<GarmentSwapBoard {...boardProps()} />, { wrapper: LightTheme });
     await result.rerender(<GarmentSwapBoard {...boardProps({ focusedSlot: 'footwear' })} />);
-    const pan = () => getByGestureTestId('garment-swap-board-pan').handlers;
+    const pan = () => (getByGestureTestId('garment-swap-board-pan') as LegacyPanGesture).handlers;
     const move = (translationX: number) => ({ translationX, velocityX: 0 });
     // One drag in one act: the test mock rebuilds shared values on every render.
     const drag = async (path: readonly number[]) => act(async () => {

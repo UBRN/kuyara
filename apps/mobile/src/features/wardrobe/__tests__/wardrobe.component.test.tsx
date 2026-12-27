@@ -102,11 +102,11 @@ function linkPressEvent() {
     },
   };
 }
-jest.mock('expo-router/build/global-state/routing', () => ({
-  ...jest.requireActual('expo-router/build/global-state/routing'),
-  linkTo: (...args: unknown[]) => mockLinkTo(...args),
+jest.mock('expo-router/build/global-state/useRouterActions', () => ({
+  useRouterActions: () => ({ linkTo: (...args: unknown[]) => mockLinkTo(...args) }),
 }));
 
+jest.mock('@/components/ui/use-transition-landed', () => ({ useTransitionLanded: () => true }));
 jest.mock('expo-router', () => {
   const React = jest.requireActual('react') as typeof import('react');
   const { Pressable, View } = jest.requireActual('react-native') as typeof import('react-native');
@@ -144,13 +144,8 @@ jest.mock('expo-router', () => {
     useFocusEffect: (effect: () => void | (() => void)) => {
     mockFocusEffects.push(effect);
   },
-  useNavigation: () => ({
-    addListener: () => () => undefined,
-    dispatch: () => undefined,
-    getState: () => ({ index: 0 }),
-    setOptions: () => undefined,
-  }),
   useIsFocused: () => true,
+  usePreventRemove: () => () => undefined,
   useLocalSearchParams: () => mockSearchParams,
   useRouter: () => ({
     back: (...args: unknown[]) => mockBack(...args),
@@ -574,7 +569,7 @@ test('the toolbar pair names where the piece goes and Cancel leaves through the 
   );
   expect(edit.getByTestId(SAVE)).toHaveProp('accessibilityLabel', messages.en.wardrobe.saveAction);
 
-  // The route wires Cancel to a pop, which the `beforeRemove` guard confirms when dirty.
+  // The route wires Cancel to a pop, which the `usePreventRemove` guard confirms when dirty.
   mockBack = jest.fn();
   const route = await render(
     <TestProviders>

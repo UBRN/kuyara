@@ -470,30 +470,33 @@ The App Store privacy disclosure and the privacy policy must meet these conditio
   coordinates travel only inside POST request bodies to the Worker, from
   `worker-weather-provider.ts` and `worker-place-search-data-source.ts`, never in a URL or
   query string. The Worker uses them to service the request in real time, persists none of
-  them, and no Worker log statement prints them. Cloudflare Workers Logs, enabled by
-  `observability: { enabled: true }` in `wrangler.jsonc` with default sampling, retains
-  invocation logs for three days on the current plan and describes their content as details
-  "such as the Request, Response, and related metadata"
+  them, and no Worker log statement prints them. Cloudflare Workers Logs is enabled in
+  `wrangler.jsonc` with `invocation_logs: false`, so Cloudflare's automatic per-request
+  capture, the details "such as the Request, Response, and related metadata"
   (<https://developers.cloudflare.com/workers/observability/logs/workers-logs/>, read
-  2026-09-13). The stored event fields carry no request body, so the coordinates are not
-  retained; they do carry Cloudflare's own IP-derived location fields (`request.cf` city,
-  postal code, latitude and longitude) and the client IP, which Cloudflare adds to every
-  request (field list read through the Workers observability keys API on 2026-09-28). This
-  infrastructure logging does not change the App Privacy answers: Location stays not
-  collected.
+  2026-09-13) together with the client IP and its IP-derived location fields, is off. What is kept,
+  for three days on the current plan, is the Worker's own closed console log lines and any
+  uncaught exception Cloudflare records; no Worker code path prints a coordinate or a request
+  body. This infrastructure logging does not change the App
+  Privacy answers: Location stays not collected.
 
-- **EAS Observe.** Performance and diagnostic telemetry through `expo-observe` 57.0.24 is
+- **EAS Observe.** Performance and diagnostic telemetry through `expo-observe` 58.1.2 is
   separate from PostHog and carries no product behaviour. Its payloads go to Expo's endpoint
   `https://o.expo.dev/<project-id>/v1/{metrics,logs}` as OpenTelemetry over HTTP. Dispatch
   follows the same consent answer: `granted` dispatches, `withdrawn` and `undecided` do not,
   and a debug build dispatches only behind an environment flag that is off by default.
-  Because `Observe.configure()` is a full replacement the native layer persists and reads at
-  dispatch time, withdrawal takes effect in the same session rather than at the next launch;
-  metrics already written to the on-device store before the change are marked as sent
-  without being dispatched, so nothing recorded before withdrawal is delivered afterwards.
+  Withdrawal takes effect in the same session: the adapter revokes Observe's own consent,
+  which deletes the on-device store and the dispatch cursors, and `Observe.configure()`, a
+  full replacement the native layer reads at dispatch time, disables delivery; nothing
+  recorded before withdrawal is delivered afterwards, apart from a request already sent and
+  rows in a store file the device refused to delete (the package does not check every
+  deletion on iOS or Android), which a later grant could send.
   The three user-defined events carry closed enums and integer durations only, and every
   route and query parameter is filtered, which also replaces the resolved URL with
-  `urlHidden`. Their attributes, in `domain/performance-telemetry-events.ts`:
+  `urlHidden`. A link that opens the app keeps a parameter only with a value from the closed
+  set, or of the id pattern, that its route reads (`navigation/incoming-link.ts`); every other
+  parameter and the fragment are removed before the router reads the link, so a navigation
+  metric names a route pattern or a fixed path and no text a link brought. Their attributes, in `domain/performance-telemetry-events.ts`:
   `recommendation.generated` has `duration_ms`, `outcome`, `generation_mode`,
   `tier_attempted`, `on_device_availability`, `option_count` and `failure_kind`;
   `weather.refreshed` has `duration_ms` (the refresh attempt), `outcome` and the closed
@@ -509,11 +512,24 @@ The App Store privacy disclosure and the privacy policy must meet these conditio
   `EASClientID.uuid()` in `expo-eas-client`, stored in
   `UserDefaults.standard` under `expo.eas-client-id`), OS name and version, device model
   name and identifier, language tag, app identifier, version, build number, update id,
-  channel and runtime version, and the host of the slowest network request in the launch
-  window (`expo.network.requests.slowestHost`, from `expo-app-metrics`
-  `ios/Utils/MetricParamsBuilder.swift`). That rollup has no off switch in this version.
-  Neither package ships a `PrivacyInfo.xcprivacy`, so the app's own privacy manifest and
-  questionnaire must cover this collection. Expo's pricing page lists 90 days of data
+  channel and runtime version, and a launch-window network rollup (`expo.network.*`, from
+  `expo-app-metrics` `ios/Utils/MetricParamsBuilder.swift`): connected, connection type,
+  expensive and constrained flags, request count, failures, bytes and total duration, and for
+  the slowest request its host, duration, status code, time to first byte and bytes, plus
+  throughput. That rollup has no off switch in this version. The time-to-interactive metric can
+  also carry battery level and charging state, Low Power Mode and thermal state
+  (`expo.device.*`), launch metrics carry slow and frozen frame counts and the total frame
+  delay (`expo.frameRate.*`), a low-memory warning records memory use, available memory and
+  the warning count (`ios/Memory/MemoryMonitoring.swift`), moving to the background records
+  a session's duration, and metrics and logs carry a session id
+  (`ios/Session.swift`, `ios/OpenTelemetry.swift`).
+  `expo-observe` declares five collected data types in its own `PrivacyInfo.xcprivacy`, each
+  not linked and not tracking: Crash Data, Performance Data and Other Diagnostic Data for App
+  Functionality, Device ID for App Functionality and Analytics, and Product Interaction for
+  Analytics. `expo-app-metrics` and `expo-eas-client` declare only the `UserDefaults` read. The
+  app's own privacy manifest and questionnaire cover all five and declare each linked, for the
+  reason below; Product Interaction is already there for PostHog (section 1).
+  Expo's pricing page lists 90 days of data
   retention for Observe on every plan (<https://expo.dev/pricing>); the Observe
   configuration documentation states no IP handling and no data-collection inventory, so
   those two stay open items with Expo.
@@ -543,17 +559,15 @@ The App Store privacy disclosure and the privacy policy must meet these conditio
   for app functionality by Observe and the update check and for analytics by Insights.
   (`NSPrivacyCollectedDataType` and `NSPrivacyCollectedDataTypePurposes`, read 2026-09-13.)
 
-  `NSPrivacyAccessedAPITypes` is deliberately not extended for the `UserDefaults` read
+  `app.json` adds no `NSPrivacyAccessedAPITypes` entry for the `UserDefaults` read
   behind `expo.eas_client.id`. Apple states that "if you use the API in your third-party
   SDK's code, then you need to report the API in your third-party SDK's privacy manifest
   file", and that a third-party SDK "can't rely on the privacy manifest files for apps that
-  link the third-party SDK" (Describing use of required reason API, read 2026-09-13). The
-  app's own code does not touch `UserDefaults`; `expo-eas-client`, `expo-observe` and
-  `expo-app-metrics` ship no manifest, while four other linked Expo pods (`expo-constants`,
-  `expo-task-manager`, `expo-notifications`, `expo-system-ui`) already declare
-  `NSPrivacyAccessedAPICategoryUserDefaults` with reason `CA92.1`. The missing manifests are
-  an upstream gap to raise with Expo before submission, not something the app manifest can
-  close.
+  link the third-party SDK" (Describing use of required reason API, read 2026-09-13).
+  `expo-eas-client`, `expo-observe` and `expo-app-metrics` declare that read with reason
+  `CA92.1` in their own manifests. The app's own `UserDefaults` use, the Siri card's shown
+  outfit (`apps/mobile/native/siri-intents/OutfitSummary.swift`), falls under the same
+  reason in the manifest Expo prebuild generates for the app.
 
   `device.model.name` is not a user-chosen name on either platform: iOS reads
   `UIDevice.current.model`, the generic model string, with a simulator suffix, so a session
@@ -564,20 +578,23 @@ The App Store privacy disclosure and the privacy policy must meet these conditio
   industrial design name, never the user-settable device name
   (`expo-app-metrics/android/src/main/java/expo/modules/appmetrics/AppMetadataProvider.kt`).
 
-  `dispatchingEnabled` gates delivery, not recording. The app's own `logEvent` and
-  `reportError` calls are gated on consent. The package can still record unhandled errors
-  before consent. On a grant, the adapter awaits `Observe.dispatchEvents()` while dispatch
-  is disabled, advancing the metric and log cursors past those records before enabling
-  delivery. This closes same-session replay of rows already recorded before the grant.
-  Three native limits remain: dispatch defaults to enabled before JavaScript configures it;
-  a MetricKit crash row from an earlier launch can arrive after the grant and cross the
-  cursor then; and the in-memory wait that follows a failed send is checked before the disabled
-  dispatch advances a cursor, so after a withdrawal and a re-grant in the same process while
-  Observe is waiting to retry a failed send, rows written while sharing was off can be sent
-  when the wait ends. The adapter's discard cannot clear that wait, and `dispatchEvents()`
-  resolves in every case, so JavaScript cannot tell. The package offers no iOS clearing API: `clearStoredEntries` is an
-  empty no-op there (`expo-app-metrics/ios/AppMetricsModule.swift`). These are upstream
-  gaps alongside the missing privacy manifests.
+  Observe has its own consent, which it reads as granted while `Info.plist` carries none
+  (`expo-app-metrics/ios/ObserveConsent.swift`). The `expo-observe` config plugin in
+  `app.json` sets `consent` to `not-granted`, so every install starts without it, and the
+  adapter calls `Observe.setConsent` with the stored answer at launch and with a revoke on
+  every withdrawal. Only Android can fail to save the value; a revoke then still stops
+  collection and deletes the stored data in that process, and the next launch revokes again
+  from the stored answer, so the failure never blocks a withdrawal or a decline. A grant given inside a
+  session reaches Observe only at the next launch, because a grant makes the package save the
+  current launch's startup metrics, which were measured before the answer
+  (`AppMetrics.setConsent`). While not granted the package stores nothing and sends nothing;
+  a revoke stops collection and deletes the Observe data on the device, keeping only the
+  install identifier, though a request already sent can still complete and a file iOS
+  refuses to delete stays (the package only logs that, and Android reports it as a rejected
+  call the adapter does not surface); a grant records its
+  time, and MetricKit crash reports from before it are dropped
+  (`ios/MetricKitSubscriber.swift`). `dispatchingEnabled` stays as a second gate on delivery,
+  and the app's own `logEvent` and `reportError` calls are gated on consent too.
 
   Linkage follows section 5: these rows are declared **linked to the user**, on the same
   reasoning that made the analytics identifier linked. Tracking stays "no": the identifier
@@ -587,7 +604,7 @@ The App Store privacy disclosure and the privacy policy must meet these conditio
   Errors kuyara reports itself reach Observe only as a code and coarse attributes, never
   with the caught error's own message. The package's automatic unhandled-error and MetricKit
   crash records carry `exception.type`, `exception.message` and `exception.stacktrace`.
-  `expo-app-metrics` 57.0.18 registers a MetricKit subscriber in
+  `expo-app-metrics` 58.1.2 registers a MetricKit subscriber in
   `ios/MetricKitSubscriber.swift`: `didReceive(_ payloads: [MXDiagnosticPayload])` turns
   each `crashDiagnostics` entry into a `CrashReport`, then `persistCrashReport` calls
   `storeCrashReportIfNew(sessionId:payload:log:)` to persist a log row.
@@ -687,12 +704,12 @@ Expo:
 - EAS Observe configuration, read 2026-09-13: <https://docs.expo.dev/eas/observe/configuration/>
 - EAS Observe client ID, read 2026-09-15: <https://docs.expo.dev/eas/observe/reference/client-id/>
 - EAS Insights App usage, read 2026-09-15: <https://docs.expo.dev/eas-insights/app-usage/>
-- Source: `expo-observe@57.0.21` (`ios/OpenTelemetry.swift`, `ios/Observability.swift`,
-  `ios/ObserveModule.swift`, `src/types.ts`), `expo-app-metrics@57.0.18`
+- Source: `expo-observe@58.1.2` (`ios/OpenTelemetry.swift`, `ios/Observability.swift`,
+  `ios/ObserveModule.swift`, `src/types.ts`), `expo-app-metrics@58.1.2`
   (`ios/Utils/MetricParamsBuilder.swift`, `src/installErrorHandler.ts`,
-  `ios/MetricKitSubscriber.swift`, `ios/CrashReporting/CrashReport.swift`,
+  `ios/MetricKitSubscriber.swift`, `ios/ObserveConsent.swift`, `ios/CrashReporting/CrashReport.swift`,
   `ios/LogEvents/ErrorReport.swift`) and
-  `expo-eas-client@57.0.4` (`ios/EASClient/EASClientID.swift`), as installed in this
+  `expo-eas-client@58.0.2` (`ios/EASClient/EASClientID.swift`), as installed in this
   repository
 - Source, read 2026-09-15: `expo-insights@57.0.18` (`ios/InsightsModule.swift`,
   `ios/Insights.swift`, `android/src/main/java/expo/modules/insights/ExpoInsightsModule.kt`,

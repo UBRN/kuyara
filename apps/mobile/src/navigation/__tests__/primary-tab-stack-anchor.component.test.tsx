@@ -22,7 +22,7 @@ async function renderApp(initialUrl = '/') {
   // RNTL 14 renders asynchronously; `renderRouter` hands back its pending render.
   await renderRouter(
     {
-      '(tabs)/_layout': () => <Tabs />,
+      '(tabs)/_layout': () => <Tabs><Tabs.Screen name="(today)" /><Tabs.Screen name="weather" /><Tabs.Screen name="(profile)" /></Tabs>,
       '(tabs)/(today)/_layout': todayStackLayout,
       '(tabs)/(today)/index': leaf('Today root'),
       '(tabs)/(today)/[id]': leaf('Outfit detail'),

@@ -22,7 +22,7 @@ export function writeOutfitSummary(summary: OutfitSummary): void {
     const container = Paths.appleSharedContainers[appGroup];
     if (!container) return;
     const temporary = new File(container, temporaryName);
-    temporary.write(JSON.stringify(summary));
+    temporary.writeSync(JSON.stringify(summary));
     temporary.moveSync(new File(container, fileName), { overwrite: true });
   } catch {
     // The card shows the previous summary until its window ends, then the stale state.

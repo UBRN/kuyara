@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ComponentProps, type ReactNode, type RefObject } from 'react';
-import { StyleSheet, View, type LayoutChangeEvent } from 'react-native';
+import { StyleSheet, View, type ViewInstance, type LayoutChangeEvent } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
@@ -103,7 +103,7 @@ function RunwayFrame({
   heading: ReactNode;
   board: (size: Size) => ReactNode;
   text: ReactNode;
-  stageRef: RefObject<View | null>;
+  stageRef: RefObject<ViewInstance | null>;
   /** The heading and the text group leave together when the runway hands over to Today. */
   textStyle: ComponentProps<typeof Animated.View>['style'];
 }>) {
@@ -150,7 +150,7 @@ function FadingField({ color }: Readonly<{ color: string }>) {
 
 /** Today's stage, which the runway's field and outfit hand over to when the wait completes. */
 export type RunwayHandoffTarget = Readonly<{
-  node: View;
+  node: ViewInstance;
   color: string;
   radius: number;
 }>;
@@ -218,8 +218,8 @@ export function FirstGenerationRunway({
   // must never cancel the hide and leave the runway over Today.
   const dressingRef = useRef(dressing);
   const [handoff, setHandoff] = useState<Handoff | null>(null);
-  const layerRef = useRef<View>(null);
-  const stageAreaRef = useRef<View>(null);
+  const layerRef = useRef<ViewInstance>(null);
+  const stageAreaRef = useRef<ViewInstance>(null);
   const skipped = useRef(false);
   // Read when the wait completes, so a timer started earlier hands over to today's values.
   const onPlate = theme.isDark;

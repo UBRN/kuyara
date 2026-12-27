@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react';
-import { AccessibilityInfo, findNodeHandle, type View } from 'react-native';
+import { AccessibilityInfo, findNodeHandle, type ViewInstance } from 'react-native';
 import { Gesture } from 'react-native-gesture-handler';
 import { makeMutable, useSharedValue, withSpring, withTiming, type SharedValue } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
@@ -156,7 +156,7 @@ export function useSwapGesture({
 
   // Done, VoiceOver's escape or a tap on the enlarged piece or the empty stage hands
   // VoiceOver's focus back to the piece that opened the strip, whose element stays.
-  const pieceTargets = useRef(new Map<OutfitSlot, View>());
+  const pieceTargets = useRef(new Map<OutfitSlot, ViewInstance>());
   const [focusReturn, setFocusReturn] = useState<OutfitSlot | null>(null);
   // The focus a tap last asked for. The owner's answer arrives a render later, and a quick
   // second tap reaches handlers built before it, so a tap reads the request, not the prop.

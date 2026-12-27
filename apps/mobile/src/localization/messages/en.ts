@@ -229,7 +229,7 @@ export const en = {
     wantedLabel: 'Wanted',
     historyLabel: 'History',
     historyIntro: 'Outfits you wore.',
-    historyEmptyBody: 'The outfits you mark “Wore this today” on Today gather here, day by day.',
+    historyEmptyBody: 'Tap the outfit on Today, then “Wore this today”. What you wear gathers here, day by day.',
     historyEmptyAction: 'Go to Today',
     historyLoadError: 'History could not be loaded. Nothing you saved is lost.',
     historyRetryAction: 'Try again',
@@ -689,7 +689,7 @@ export const en = {
       cold: 'This outfit doesn’t allow for the cold now.',
     },
     coolSpell: (time) => `Take a light layer for the cool spell around ${time}.`,
-    laterReady: ({ departure, ready }) => `Your outfit for ${departure} will be ready at ${ready}`,
+    laterReady: ({ departure, ready }) => `Your outfit for ${departure} has been ready since ${ready}`,
     otherOptionsHeading: 'Alternative outfits',
     moreIdeas: {
       heading: 'More ideas',

@@ -18,7 +18,7 @@ export function countLaunchedSession(): number {
       idempotent: true,
       intermediates: true,
     });
-    file.write(String(index));
+    file.writeSync(String(index));
     return index;
   } catch {
     return 1;

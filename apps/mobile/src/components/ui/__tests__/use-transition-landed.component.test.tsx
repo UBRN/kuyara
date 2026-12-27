@@ -19,8 +19,10 @@ jest.mock('expo-router', () => ({
         mockNavigation.listeners = mockNavigation.listeners.filter((each) => each !== listener);
       };
     },
-    getState: () => ({ index: mockNavigation.index }),
   }),
+}));
+jest.mock('expo-router/react-navigation', () => ({
+  useNavigationState: (select: (state: { index: number }) => unknown) => select({ index: mockNavigation.index }),
 }));
 
 function PushedContent() {

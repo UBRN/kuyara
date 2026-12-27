@@ -1,5 +1,5 @@
 import { use, useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
-import { RefreshControl, StyleSheet, View } from 'react-native';
+import { RefreshControl, StyleSheet, View, type ViewInstance } from 'react-native';
 import Animated, { useAnimatedRef, useScrollOffset } from 'react-native-reanimated';
 import type { DressStyle } from '@kuyara/contracts';
 
@@ -384,7 +384,7 @@ function TodayScreenContent({
   }, [reasking, scrollRef]);
 
   // The runway reads the drawn stage when its wait completes.
-  const stageView = useRef<View>(null);
+  const stageView = useRef<ViewInstance>(null);
   const loadedStageColor = presentation.kind === 'loaded' ? theme.atmosphere[presentation.atmosphere] : null;
   useEffect(() => {
     stageTargetRef.current = stageView.current && loadedStageColor

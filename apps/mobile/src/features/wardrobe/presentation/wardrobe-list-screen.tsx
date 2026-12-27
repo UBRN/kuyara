@@ -5,13 +5,14 @@ import {
   FlatList,
   Platform,
   ScrollView,
+  type ScrollViewInstance,
   StyleSheet,
   View,
   useWindowDimensions,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { AppText, Button, Entrance, Icon, Surface, useTextScaling } from '@/components/ui';
+import { AppText, Button, Entrance, Icon, RowSpace, Surface, useTextScaling } from '@/components/ui';
 import { GarmentDrawing, GarmentTileArtwork } from '@/garment-art';
 import { EmptyStateArt } from '@/components/ui/empty-state-art';
 import { useErrorAnnouncement } from '@/components/ui/use-error-announcement';
@@ -238,7 +239,7 @@ export function WardrobeListScreen({
   const { width: windowWidth } = useWindowDimensions();
   const copy = messages.wardrobe;
   const listRef = useRef<FlatList<ClosetRow>>(null);
-  const stripRef = useRef<ScrollView>(null);
+  const stripRef = useRef<ScrollViewInstance>(null);
   const tabOffsets = useRef<Partial<Record<StructuralCategory, number>>>({});
   const revealHandled = useRef(false);
   // Read once, at the mount the add flow returned to. Later it must not change: a tile
@@ -469,6 +470,7 @@ export function WardrobeListScreen({
       contentContainerStyle={[contentInsets, styles.listContent]}
       contentInsetAdjustmentBehavior="automatic"
       data={rows}
+      ItemSeparatorComponent={RowSpace}
       key={numColumns}
       keyExtractor={(row) =>
         row.kind === 'section' ? `section-${row.entryState}` : row.key
@@ -650,7 +652,6 @@ const styles = StyleSheet.create({
   },
   listContent: {
     flexGrow: 1,
-    gap: GRID_GAP,
   },
   centered: {
     alignItems: 'center',
@@ -682,6 +683,7 @@ const styles = StyleSheet.create({
     // The strip sits 4 below the large title and 12 above the page.
     gap: spacing.md,
     marginTop: spacing.xs,
+    paddingBottom: spacing.md,
   },
   // The strip bleeds off the right edge, so more categories visibly exist.
   stripBleed: {
@@ -698,7 +700,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: spacing.sm,
   },
-  // 24 between the Owned and Wanted sections: the list's 12 gap plus this 12.
+  // 24 between the Owned and Wanted sections: the list's 12 `RowSpace` plus this 12.
   sectionAfterOwned: {
     marginTop: spacing.md,
   },

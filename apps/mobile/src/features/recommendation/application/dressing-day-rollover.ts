@@ -40,7 +40,7 @@ export type DressingDayRollover = Readonly<{
 export function createDressingDayRollover<T extends Day>({
   initialAppState, readDay, adoptDay, retryChoiceRead, untilNextDay, turnedInFront,
 }: Readonly<{
-  initialAppState: string;
+  initialAppState: string | null | undefined;
   readDay: () => T;
   adoptDay: (day: T) => void;
   retryChoiceRead: () => void;

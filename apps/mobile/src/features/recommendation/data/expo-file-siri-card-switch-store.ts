@@ -31,7 +31,7 @@ export class ExpoFileSiriCardSwitchStore implements SiriCardSwitchStore {
   async write(stored: StoredSiriCardSwitch): Promise<void> {
     try {
       new Directory(Paths.document, ...directorySegments).create({ idempotent: true, intermediates: true });
-      this.file().write(JSON.stringify(stored));
+      this.file().writeSync(JSON.stringify(stored));
     } catch {
       // The previous answer stays; the next check writes again.
     }

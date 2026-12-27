@@ -4,6 +4,7 @@ import {
   AppState,
   Pressable,
   ScrollView,
+  type ScrollViewInstance,
   StyleSheet,
   View,
   type LayoutChangeEvent,
@@ -64,7 +65,7 @@ export function AccountIntroPager({ initialPage }: Readonly<{ initialPage?: Acco
   const copy = useMessages().account.signIn;
   const pages = useMemo(() => copy.pages(accountIntroLimits), [copy]);
   const theme = useKuyaraTheme();
-  const scroll = useRef<ScrollView>(null);
+  const scroll = useRef<ScrollViewInstance>(null);
   const [width, setWidth] = useState(0);
   const [page, setPage] = useState(() => Math.max(0, accountIntroPageIds.indexOf(initialPage ?? 'closet')));
   // The page shown when the width last changed. The pages take that width only in the render

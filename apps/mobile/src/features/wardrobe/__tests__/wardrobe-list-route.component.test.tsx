@@ -32,9 +32,8 @@ const mockUseFocusEffect = jest.fn((effect: FocusEffect) => {
 });
 
 const mockLinkTo = jest.fn();
-jest.mock('expo-router/build/global-state/routing', () => ({
-  ...jest.requireActual('expo-router/build/global-state/routing'),
-  linkTo: (...args: unknown[]) => mockLinkTo(...args),
+jest.mock('expo-router/build/global-state/useRouterActions', () => ({
+  useRouterActions: () => ({ linkTo: (...args: unknown[]) => mockLinkTo(...args) }),
 }));
 
 jest.mock('expo-router', () => {

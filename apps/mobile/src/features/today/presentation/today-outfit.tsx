@@ -1,6 +1,6 @@
 import type { RefObject } from 'react';
 import { Link, type Href } from 'expo-router';
-import { StyleSheet, View, type ViewStyle } from 'react-native';
+import { StyleSheet, View, type StyleProp, type ViewInstance, type ViewStyle } from 'react-native';
 
 import { AppText, Crossfade, PressScale, useBandWidth, useScreenGutters } from '@/components/ui';
 import { GarmentBoard, measureGarmentBoardHeight, useGarmentCut } from '@/garment-art';
@@ -62,7 +62,7 @@ export function TodayOutfit({
   scrollBy: (dy: number) => void;
   stageAccessibilityLabel: string;
   stageColor: string;
-  stageRef: RefObject<View | null>;
+  stageRef: RefObject<ViewInstance | null>;
   updating: boolean;
 }>) {
   const theme = useKuyaraTheme();
@@ -77,7 +77,7 @@ export function TodayOutfit({
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
       // A zoom source keeps only an object style, as the link below does.
-      style={StyleSheet.flatten<ViewStyle>([
+      style={StyleSheet.flatten<StyleProp<ViewStyle>>([
         styles.stage,
         {
           backgroundColor: stageColor,

@@ -24,6 +24,7 @@ import type { AnalyticsConsent } from '@/features/profile/domain/profile';
 jest.mock('expo-observe', () => {
   const Observe = {
     configure: jest.fn(),
+    setConsent: jest.fn().mockResolvedValue(undefined),
     dispatchEvents: jest.fn().mockResolvedValue(undefined),
     logEvent: jest.fn(),
     reportError: jest.fn(),
@@ -59,7 +60,7 @@ function launchStartingIn(initial: string) {
 
 const mockObserve = (
   jest.requireMock('expo-observe') as {
-    Observe: Record<'configure' | 'dispatchEvents' | 'logEvent' | 'reportError' | 'markInteractive', jest.Mock>;
+    Observe: Record<'configure' | 'setConsent' | 'dispatchEvents' | 'logEvent' | 'reportError' | 'markInteractive', jest.Mock>;
   }
 ).Observe;
 
@@ -204,6 +205,53 @@ describe('the Observe adapter and consent', () => {
     emitBoth();
     expect(mockObserve.logEvent).toHaveBeenCalledTimes(1);
     expect(mockObserve.reportError).toHaveBeenCalledTimes(1);
+  });
+
+  // Observe's own consent is granted while unset, and then it stores rows and later sends crash
+  // reports from before the answer. The config plugin starts every install at `not-granted`.
+  // The adapter hands Observe the stored answer at launch and a revoke on withdrawal. A grant
+  // inside the session reaches Observe only at the next launch, because Observe saves the
+  // current launch's startup metrics, measured before the answer, when it is granted.
+  it('hands Observe the stored answer at launch', () => {
+    configureObserveTelemetry({ dispatchingEnabled: false, readConsent });
+    expect(mockObserve.setConsent).toHaveBeenLastCalledWith('not-granted');
+
+    storedConsent = 'granted';
+    configureObserveTelemetry({ dispatchingEnabled: true, readConsent });
+    expect(mockObserve.setConsent).toHaveBeenLastCalledWith('granted');
+  });
+
+  it('revokes Observe consent on withdrawal, and leaves a grant in the session to the next launch', async () => {
+    storedConsent = 'granted';
+    configureObserveTelemetry({ dispatchingEnabled: true, readConsent });
+    mockObserve.setConsent.mockClear();
+
+    storedConsent = 'withdrawn';
+    await observePerformanceTelemetry.setDispatching(false);
+    expect(mockObserve.setConsent).toHaveBeenCalledWith('not-granted');
+
+    mockObserve.setConsent.mockClear();
+    storedConsent = 'granted';
+    await observePerformanceTelemetry.setDispatching(true);
+    expect(mockObserve.setConsent).not.toHaveBeenCalled();
+  });
+
+  // Only Android can fail to save a revoke, and even then it stops collection and deletes the
+  // stored data in this process; the next launch revokes again from the stored answer. A failure
+  // must not block the withdrawal or the decline that would store that answer.
+  it('completes the withdrawal when Observe cannot save the revoke, and asks again next time', async () => {
+    storedConsent = 'granted';
+    configureObserveTelemetry({ dispatchingEnabled: true, readConsent });
+    mockObserve.setConsent.mockRejectedValueOnce(new Error('consent not saved'));
+
+    storedConsent = 'withdrawn';
+    await expect(observePerformanceTelemetry.setDispatching(false)).resolves.toBeUndefined();
+    emitBoth();
+    expectNothingRecorded();
+
+    mockObserve.setConsent.mockClear();
+    await observePerformanceTelemetry.setDispatching(false);
+    expect(mockObserve.setConsent).toHaveBeenCalledWith('not-granted');
   });
 
   it('stored withdrawal gates JS emission even when native reconfiguration fails', () => {

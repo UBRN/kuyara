@@ -1,5 +1,5 @@
 import type { Ref, RefObject } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, View, type ViewInstance } from 'react-native';
 
 import { AppText, Button, Entrance, Icon, useTextScaling } from '@/components/ui';
 import { GarmentTileArtwork, type useGarmentRoles } from '@/garment-art';
@@ -42,7 +42,7 @@ export function OutfitDetailRecap({
 }: Readonly<{
   accessories: DetailSuggestion['accessories'];
   /** Each finishing touch's words by slot, so focus can land on one put back. */
-  accessoryTargets?: RefObject<Map<AccessoryOutfitSlot, View>>;
+  accessoryTargets?: RefObject<Map<AccessoryOutfitSlot, ViewInstance>>;
   addedAccessorySlots?: readonly AccessoryOutfitSlot[];
   copy: TodayCopy;
   everChanged: boolean;
@@ -55,7 +55,7 @@ export function OutfitDetailRecap({
   /** How many of kuyara's finishing touches are off: the closing line's count. */
   removedCount?: number;
   /** The closing line's words, where VoiceOver lands once a finishing touch is taken off. */
-  removedTarget?: Ref<View>;
+  removedTarget?: Ref<ViewInstance>;
   /** Where the outfit was chosen, one plain sentence. */
   source: string | null;
   stageColor: string;

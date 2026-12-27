@@ -111,7 +111,7 @@ export function NativeDatePicker({
       />
     );
     return standalone ? (
-      <swiftUI.Host colorScheme={colorScheme} style={{ height: WHEEL_HEIGHT }}>
+      <swiftUI.Host alignment="center" colorScheme={colorScheme} style={{ height: WHEEL_HEIGHT }}>
         {picker}
       </swiftUI.Host>
     ) : picker;
@@ -124,7 +124,9 @@ export function NativeDatePicker({
           displayedComponents="date"
           initialDate={calendarDateUtcMidnight(shown).toISOString()}
           // Compose reports the date it opens on as soon as it is drawn; that is not a choice.
+          // It reports null while a typed date is incomplete, which is no choice either.
           onDateSelected={(date) => {
+            if (date === null) return;
             const picked = composeCalendarDate(date);
             if (picked !== shown) onChange(picked);
           }}

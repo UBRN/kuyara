@@ -1,6 +1,6 @@
 import { Stack } from 'expo-router';
 import { useRef, useState, type Ref } from 'react';
-import { Platform, StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View, type ViewInstance } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 import { AppText, Icon } from '@/components/ui';
@@ -42,7 +42,7 @@ type ShareProps = Readonly<{
  */
 export function OutfitShareAction(props: ShareProps) {
   const { messages } = useLocalization();
-  const cardRef = useRef<View>(null);
+  const cardRef = useRef<ViewInstance>(null);
   const [capturing, setCapturing] = useState(false);
   if (Platform.OS !== 'ios') return null;
 
@@ -84,7 +84,7 @@ export function OutfitShareCard({
   palette,
   onLayout,
   ref,
-}: ShareProps & Readonly<{ onLayout?: () => void; ref?: Ref<View> }>) {
+}: ShareProps & Readonly<{ onLayout?: () => void; ref?: Ref<ViewInstance> }>) {
   const theme = useKuyaraTheme();
   const { messages } = useLocalization();
   const easierToSee = useEasierToSee();

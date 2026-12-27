@@ -1,5 +1,5 @@
 import type { RefObject } from 'react';
-import { AccessibilityInfo, StyleSheet, View } from 'react-native';
+import { AccessibilityInfo, StyleSheet, View, type ViewInstance } from 'react-native';
 
 import type { GarmentTypeId } from '@/features/catalog/domain/garment-taxonomy';
 import type { OutfitSlot } from '@/features/recommendation/domain/outfit-composition';
@@ -37,7 +37,7 @@ export function SwapPieceTarget({
   /** The whole Take off sentence, when the reader may take this piece off. */
   takeOffLabel: string | null;
   /** Where each piece's element is kept, so a settle can hand VoiceOver's focus back to it. */
-  targets: RefObject<Map<OutfitSlot, View>>;
+  targets: RefObject<Map<OutfitSlot, ViewInstance>>;
   onStep: (slot: OutfitSlot, direction: 1 | -1) => void;
   onTakeOff?: (slot: OutfitSlot) => void;
   onFocusChange: (slot: OutfitSlot | null) => void;

@@ -1,5 +1,5 @@
 import type { RefObject } from 'react';
-import type { View } from 'react-native';
+import type { ViewInstance } from 'react-native';
 import { File, Paths } from 'expo-file-system';
 
 import { shareContent } from '@/components/ui/system-presentation';
@@ -13,7 +13,7 @@ import { shareContent } from '@/components/ui/system-presentation';
  * bundle running on a binary without that module only fails the share, never the launch.
  */
 export async function shareSnapshot(
-  view: RefObject<View | null>,
+  view: RefObject<ViewInstance | null>,
   { fileName, message }: Readonly<{ fileName: string; message: string }>,
 ): Promise<void> {
   let path: string | null = null;

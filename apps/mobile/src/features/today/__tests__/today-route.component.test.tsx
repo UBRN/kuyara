@@ -139,6 +139,12 @@ const mockPush = jest.fn();
 const mockBack = jest.fn();
 let mockParams: { id?: string; day?: string; from?: string; colors?: string } = {};
 
+// Today's cards are the library's own links, which navigate through the router's `linkTo`.
+const mockLinkTo = jest.fn();
+jest.mock('expo-router/build/global-state/useRouterActions', () => ({
+  useRouterActions: () => ({ linkTo: (...args: unknown[]) => mockLinkTo(...args) }),
+}));
+
 const mockStackScreen = jest.fn();
 const mockDispatch = jest.fn();
 const mockNavigationListeners = new Map<string, (event: { data: { closing: boolean } }) => void>();
@@ -3684,7 +3690,7 @@ test('an evening Later choice explains its departure and ready times on Today', 
       </Providers>,
     );
     expect(view.getByTestId('today-later-ready')).toHaveTextContent(
-      'Your outfit for 22:00 will be ready at 21:00');
+      'Your outfit for 22:00 has been ready since 21:00');
   } finally {
     jest.useRealTimers();
   }
@@ -3941,9 +3947,21 @@ test('a quick double tap on an outfit opens one detail, not two stacked on each 
     </Providers>,
   );
 
-  await fireEvent.press(result.getByTestId('today-archetype'));
-  await fireEvent.press(result.getByTestId('today-archetype'));
+  // A link skips a press its handler prevented; the default event of `fireEvent` never records one.
+  const press = () => fireEvent.press(result.getByTestId('today-archetype'), {
+    defaultPrevented: false,
+    preventDefault(this: { defaultPrevented: boolean }) {
+      this.defaultPrevented = true;
+    },
+  });
+  mockLinkTo.mockClear();
+  // Both taps fall inside the guard's window, however slow the machine is.
+  const clock = jest.spyOn(Date, 'now').mockReturnValue(Date.now());
+  await press();
+  await press();
+  clock.mockRestore();
 
+  expect(mockLinkTo).toHaveBeenCalledTimes(1);
   expect(mockPush.mock.calls.filter(([href]) => typeof href === 'object' && href.pathname === '/[id]'))
     .toHaveLength(0);
 });

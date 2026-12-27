@@ -86,7 +86,7 @@ test('the evening Later note uses the saved choice times in both languages', () 
   };
   const now = Date.parse('2026-08-13T15:30:00.000Z');
   assert.equal(eveningLaterReadyLine(departure, now, 'en', false),
-    'Your outfit for 19:00 will be ready at 18:00');
+    'Your outfit for 19:00 has been ready since 18:00');
   assert.equal(eveningLaterReadyLine(departure, now, 'tr', false),
     '19:00 için kombinin saat 18:00 itibarıyla hazır');
   assert.equal(eveningLaterReadyLine({ ...departure,
@@ -101,12 +101,12 @@ test('the evening Later note stays until a departure past midnight, and a small-
     updatedAt: '2026-08-13T19:30:00.000Z',
   };
   assert.equal(eveningLaterReadyLine(departure, Date.parse('2026-08-13T21:10:00.000Z'), 'en', false),
-    'Your outfit for 00:30 will be ready at 22:30');
+    'Your outfit for 00:30 has been ready since 22:30');
   assert.equal(eveningLaterReadyLine(departure, Date.parse('2026-08-13T21:30:00.000Z'), 'en', false), null);
   const smallHours = { ...departure, departureAt: '2026-08-13T22:00:00.000Z',
     createdAt: '2026-08-13T21:10:00.000Z', updatedAt: '2026-08-13T21:10:00.000Z' };
   assert.equal(eveningLaterReadyLine(smallHours, Date.parse('2026-08-13T21:20:00.000Z'), 'en', false),
-    'Your outfit for 01:00 will be ready at 00:10');
+    'Your outfit for 01:00 has been ready since 00:10');
 });
 
 function loadedPresentation(

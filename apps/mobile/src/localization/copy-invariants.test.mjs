@@ -179,6 +179,13 @@ test('the morning notification is "Sabah özeti" and "Morning summary" in every 
   assert.deepEqual(offenders('tr', /brifing|Günaydın/i), []);
 });
 
+test('an empty History sends the reader to the outfit on Today, whose detail holds the button', () => {
+  const body = (language) => languageLiterals(APP_MESSAGES[language], language)
+    .find(({ key }) => key === 'historyEmptyBody').text;
+  assert.match(body('tr'), /^Bugün’de kombine dokun, “Bugün bunu giydim” de\./);
+  assert.match(body('en'), /^Tap the outfit on Today, then “Wore this today”\./);
+});
+
 test('the native permission files read the way the copy rules say, with the same prompts in both languages', () => {
   assert.deepEqual(
     nativeLiterals('tr').map(({ key }) => key),

@@ -74,7 +74,7 @@ export function NativeMenu({
 
   if (swiftUI) {
     return (
-      <swiftUI.Host colorScheme={colorScheme} style={{ height, width }}>
+      <swiftUI.Host alignment="center" colorScheme={colorScheme} style={{ height, width }}>
         <swiftUI.Menu
           label={<swiftUI.RNHostView>{trigger()}</swiftUI.RNHostView>}
           modifiers={[tint(theme.colors.brandPrimary)]}>

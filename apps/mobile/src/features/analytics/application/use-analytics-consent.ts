@@ -109,12 +109,8 @@ export function useAnalyticsConsent(): AnalyticsConsentControls {
       // A new identifier starts, so the earlier one is no longer the one to quote. A file that
       // cannot be deleted never blocks the grant; the next withdrawal replaces it.
       try { withdrawnIdentifiers.clear(); } catch { /* The grant continues. */ }
-      // Observe recorded the unanswered period without sending it. The discard moves its stored
-      // rows past the send cursor, and it runs before the answer is stored: if the app is killed
-      // right after the write, the next launch reads `granted` and enables delivery.
-      // Limit: the native dispatch checks an in-memory retry wait before it moves the cursor, so
-      // after a failed send, a withdrawal and a re-grant in this same process while Observe
-      // waits to retry, this does nothing and those rows are sent when the wait ends.
+      // Observe's own consent keeps it from storing anything before the answer; the discard moves
+      // any stored row past the send cursor as a second guard, before the answer is stored.
       await telemetry.discardPending();
       await updateAnalyticsConsent('granted');
       try {

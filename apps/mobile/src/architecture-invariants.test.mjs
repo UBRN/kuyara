@@ -1699,6 +1699,39 @@ test('the font scale setter, file uri builder, file system fake and source walk 
   assert.deepEqual(copies, []);
 });
 
+// The router's own default on iOS 26 is a transparent header in the system font, which screens
+// without an adjusting scroll view would slide under. The app's headers keep the theme's.
+test('the root layout keeps the themed header on iOS 26', () => {
+  const source = readFileSync(path.join(sourceRoot, 'app/_layout.tsx'), 'utf8');
+  assert.match(source, /^enableLegacyHeaderAppearance\(\);$/m);
+});
+
+// A SwiftUI `Host` larger than its content puts it at the top leading corner unless told
+// otherwise, which moves a 44 pt glass button or a colour well off its own centre. A list host
+// measures the viewport and has no spare room, and the universal `Host` has no such prop.
+test('every fixed-size SwiftUI Host centres its content', () => {
+  const hits = [];
+  for (const file of sourceFiles().filter((name) => name.startsWith('components/ui/'))) {
+    const source = readFileSync(path.join(sourceRoot, file), 'utf8');
+    const destructured = /\bconst \{[^}]*\bHost\b[^}]*\} = swiftUI;/.test(source);
+    for (const [tag, name] of source.matchAll(/<(swiftUI\.Host|Host)\b[^>]*>/g)) {
+      if (name === 'Host' && !destructured) continue;
+      if (!/useViewportSizeMeasurement|alignment="center"/.test(tag)) hits.push(`${file}: ${tag.replace(/\s+/g, ' ')}`);
+    }
+  }
+  assert.deepEqual(hits, [], 'pass alignment="center"');
+});
+
+// `File.write` returns a promise, so a call left unawaited hides its failure and lets the next
+// step run before the text is on disk. Every store writes with `writeSync`.
+test('files are written with writeSync, never an unawaited File.write', () => {
+  const hits = sourceFiles().filter((file) => {
+    const source = readFileSync(path.join(sourceRoot, file), 'utf8');
+    return /['"]expo-file-system['"]/.test(source) && /(?<!\bthis)\.write\(/.test(source);
+  });
+  assert.deepEqual(hits, [], 'use File.writeSync');
+});
+
 // The Closet's per-state lists, category summaries and default category are derived once, in
 // wardrobe/application/closet-categories.ts; screens never filter records by entry state.
 test('records are split by entry state only by the closet categories owner', () => {
@@ -1816,4 +1849,61 @@ test('feature styles take the touch target from layout.minimumTouchTarget', () =
   const hits = sourceFiles(path.join(sourceRoot, 'features'))
     .filter((file) => /\b(?:minHeight|minWidth):\s*44\b/.test(readFileSync(path.join(sourceRoot, 'features', file), 'utf8')));
   assert.deepEqual(hits, [], 'use layout.minimumTouchTarget');
+});
+
+// A virtualised list measures its rows and does not know a gap its content container puts between
+// them: while the edge of what it keeps drawn falls in one, it draws every row. `RowSpace` as the
+// list's `ItemSeparatorComponent` puts the space inside the row above it instead.
+const virtualisedLists = new Set(['FlatList', 'SectionList', 'VirtualizedList', 'FlashList']);
+// Today's ideas: a small bounded strip whose every tile is drawn in the first render.
+const listGapAllowlist = ['features/today/presentation/today-alternates.tsx'];
+
+/** Whether a virtualised list in `text` sets a gap, inline or through a style or value of its file. */
+function hasListContentGap(relativePath, text) {
+  const source = ts.createSourceFile(relativePath, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+  const values = new Map();
+  const styles = new Map();
+  const lists = [];
+  const collect = (node) => {
+    if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && node.initializer) {
+      values.set(node.name.text, node.initializer);
+    }
+    if (ts.isPropertyAssignment(node) && ts.isObjectLiteralExpression(node.initializer)) {
+      styles.set(node.name.getText(source), node.initializer);
+    }
+    if ((ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node))
+      && virtualisedLists.has(node.tagName.getText(source).split('.').at(-1))) lists.push(node);
+    ts.forEachChild(node, collect);
+  };
+  collect(source);
+  const setsGap = (node, seen = new Set()) => {
+    if (!node || seen.has(node)) return false;
+    seen.add(node);
+    if (ts.isPropertyAssignment(node) || ts.isShorthandPropertyAssignment(node)) {
+      if (/^(?:gap|rowGap|columnGap)$/.test(node.name.getText(source))) return true;
+    }
+    if (ts.isPropertyAccessExpression(node)) return setsGap(styles.get(node.name.text), seen);
+    if (ts.isIdentifier(node)) return setsGap(values.get(node.text), seen);
+    return ts.forEachChild(node, (child) => setsGap(child, seen) || undefined) ?? false;
+  };
+  return lists.some((list) => list.attributes.properties.some((attribute) =>
+    ts.isJsxAttribute(attribute) && attribute.name.getText(source) === 'contentContainerStyle'
+    && setsGap(attribute.initializer)));
+}
+
+test('no virtualised list puts a gap between its rows on its content container', () => {
+  const list = (style, rest = '') => `${rest}<FlatList contentContainerStyle={${style}} />;`;
+  assert.equal(hasListContentGap('x.tsx', list('{ gap: 1 }')), true);
+  assert.equal(hasListContentGap('x.tsx', list('[insets, styles.list]',
+    'const styles = StyleSheet.create({ list: { rowGap: 1 } });')), true);
+  assert.equal(hasListContentGap('x.tsx', list('content', 'const content = { gap: 1 };')), true);
+  assert.equal(hasListContentGap('x.tsx', list('styles.list',
+    'const styles = StyleSheet.create({ list: { flexGrow: 1 }, row: { gap: 1 } });')), false);
+
+  const hits = sourceFiles().filter((file) => file.endsWith('.tsx')
+    && hasListContentGap(file, readFileSync(path.join(sourceRoot, file), 'utf8')));
+  assert.deepEqual(hits.filter((file) => !listGapAllowlist.includes(file)), [],
+    'space the rows with ItemSeparatorComponent={RowSpace}');
+  assert.deepEqual(listGapAllowlist.filter((file) => !hits.includes(file)), [],
+    'remove these entries so the list only shrinks');
 });

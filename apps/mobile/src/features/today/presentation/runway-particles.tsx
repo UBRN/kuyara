@@ -98,8 +98,11 @@ function RunwayParticle({
 
   const { phase, sway } = particle;
   const animatedStyle = useMemo(() => {
-    const value = kind === 'mote' ? progress : Animated.modulo(Animated.add(progress, phase), 1);
-    const travel = (from: number, to: number) => value.interpolate({ inputRange: [0, 1], outputRange: [from, to] });
+    const looped = kind === 'mote' ? null : Animated.modulo(Animated.add(progress, phase), 1);
+    const travel = (from: number, to: number) => {
+      const range = { inputRange: [0, 1], outputRange: [from, to] };
+      return looped ? looped.interpolate(range) : progress.interpolate(range);
+    };
     switch (kind) {
       case 'rain':
         return { transform: [{ translateX: travel(0, -RAIN_DRIFT * height) }, { translateY: travel(-EDGE, height + EDGE) }] };

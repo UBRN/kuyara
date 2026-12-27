@@ -249,7 +249,7 @@ if native validation disagrees.
 
 **Keep hand-placing boards.** The status quo. Rejected because it does not survive
 contact with the composer: it produces one outfit's coordinates, and the composer emits
-five shapes of slot list from a 41-type catalogue.
+five shapes of slot list from a 46-type outfit catalogue.
 
 ## Out of scope
 

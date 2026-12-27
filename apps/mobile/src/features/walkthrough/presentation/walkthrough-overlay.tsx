@@ -7,6 +7,7 @@ import {
   StyleSheet,
   useWindowDimensions,
   View,
+  type ViewInstance,
   type LayoutChangeEvent,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -139,8 +140,8 @@ export function WalkthroughOverlay({
   if (running && !layerOn) setLayerOn(true);
   const [frame, setFrame] = useState<Frame | null>(null);
   const [heights, setHeights] = useState<Heights | null>(null);
-  const liveProxy = useRef<View>(null);
-  const continueButton = useRef<View>(null);
+  const liveProxy = useRef<ViewInstance>(null);
+  const continueButton = useRef<ViewInstance>(null);
 
   const chrome: ChromeGeometry = {
     platform: Platform.OS === 'android' ? 'android' : 'ios',
@@ -301,7 +302,7 @@ export function WalkthroughOverlay({
   useEffect(() => {
     if (!announcement || !shownStep) return undefined;
     AccessibilityInfo.announceForAccessibility(announcement);
-    const target: RefObject<View | null> = shownStep.live ? liveProxy : continueButton;
+    const target: RefObject<ViewInstance | null> = shownStep.live ? liveProxy : continueButton;
     const timer = setTimeout(() => {
       const node = findNodeHandle(target.current);
       if (node) AccessibilityInfo.setAccessibilityFocus(node);
@@ -473,7 +474,7 @@ type BubbleCardProps = Readonly<{
   tight: boolean;
   prominent?: boolean;
   onButton?: () => void;
-  buttonRef?: RefObject<View | null>;
+  buttonRef?: RefObject<ViewInstance | null>;
   /** An unseen copy laid out for its height: it carries no test IDs. */
   measuring?: boolean;
   tail?: Readonly<{ side: 'up' | 'down'; left: number }>;

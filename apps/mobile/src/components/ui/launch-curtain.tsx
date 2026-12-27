@@ -1,4 +1,3 @@
-import { StatusBar } from 'expo-status-bar';
 import {
   type ComponentType,
   createContext,
@@ -13,7 +12,6 @@ import {
 import { Appearance, AppState, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, {
   Easing,
-  type SharedValue,
   useAnimatedProps,
   useAnimatedReaction,
   useDerivedValue,
@@ -50,6 +48,19 @@ export const LaunchRevealContext = createContext<LaunchReveal>(revealed);
 export function useLaunchReveal(): LaunchReveal {
   return use(LaunchRevealContext);
 }
+
+/**
+ * The status bar style a launch layer on screen asks for, or `null` when none is: the resting
+ * curtain is the native splash in the system appearance, so the bar follows the system there,
+ * reads light while Calm Current covers the screen, and is the app theme's once it lifts.
+ */
+export const LaunchStatusBarContext = createContext<'light' | 'dark' | null>(null);
+
+const curtainStatusBar = (scheme: Scheme, covered: boolean, lifting: boolean): 'light' | 'dark' | null => {
+  if (covered) return 'light';
+  if (lifting) return null;
+  return scheme === 'dark' ? 'light' : 'dark';
+};
 
 /**
  * Which open of the process the person is in, for what is asked once per open: the cold
@@ -188,6 +199,7 @@ export type LaunchCurtainProps = PropsWithChildren<{
 export function LaunchCurtain({ children, cold, onFirstFrame, readiness, seen }: LaunchCurtainProps) {
   const [scheme] = useState(systemScheme);
   const [reveal, setReveal] = useState<LaunchReveal>(cold ? { revealing: false, done: false } : revealed);
+  const [covered, setCovered] = useState(false);
   const [drawn, setDrawn] = useState(false);
   const [late, setLate] = useState(false);
   // The launch moves once the JavaScript thread is idle and the UI thread then draws steady
@@ -309,12 +321,17 @@ export function LaunchCurtain({ children, cold, onFirstFrame, readiness, seen }:
   return (
     <>
       <LaunchRevealContext value={reveal}>
-        <LaunchOpenContext value={returns}>{children}</LaunchOpenContext>
+        <LaunchStatusBarContext value={!reveal.done
+          ? curtainStatusBar(scheme, covered, reveal.revealing)
+          : returning?.playing ? curtainStatusBar(returning.scheme, covered, returnLifted) : null}>
+          <LaunchOpenContext value={returns}>{children}</LaunchOpenContext>
+        </LaunchStatusBarContext>
       </LaunchRevealContext>
       {reveal.done ? null : (
         <CurtainLayer
           blocking={!reveal.revealing}
           motion={motion}
+          onCovered={setCovered}
           onGone={gone}
           onLayout={reportDrawn}
           onLifting={lifting}
@@ -329,6 +346,7 @@ export function LaunchCurtain({ children, cold, onFirstFrame, readiness, seen }:
             appears
             blocking={returning.playing && !returnLifted}
             motion={returning.playing ? 'return' : null}
+            onCovered={setCovered}
             onGone={returnGone}
             onLayout={ignoreLayout}
             onLifting={returnLifting}
@@ -351,12 +369,14 @@ type CurtainLayerProps = Readonly<{
   onLayout: () => void;
   /** The curtain starts to lift: the dive or the veil has arrived, or the layer withdraws. */
   onLifting: () => void;
+  /** Calm Current now covers the screen, or no longer does. */
+  onCovered: (covered: boolean) => void;
   /** The layer has faded away. */
   onGone: () => void;
   scheme: Scheme;
 }>;
 
-function CurtainLayer({ appears = false, blocking, motion, onGone, onLayout, onLifting, scheme }: CurtainLayerProps) {
+function CurtainLayer({ appears = false, blocking, motion, onCovered, onGone, onLayout, onLifting, scheme }: CurtainLayerProps) {
   const { height, width } = useWindowDimensions();
   const breath = useSharedValue(0);
   const dive = useSharedValue(0);
@@ -433,6 +453,10 @@ function CurtainLayer({ appears = false, blocking, motion, onGone, onLayout, onL
     if (arrived) return lift.get();
     return short ? veil.get() : 0;
   });
+  // The status bar returns to the app's own once the curtain is more than half gone.
+  useAnimatedReaction(() => curtainOpacity.get() >= 0.5, (now, was) => {
+    if (now !== was) scheduleOnRN(onCovered, now);
+  });
   const curtainProps = useAnimatedProps(() => ({ opacity: curtainOpacity.get() }));
   const groundProps = useAnimatedProps(() => {
     const arrived = short ? veil.get() >= 1 : dive.get() >= 1;
@@ -489,19 +513,6 @@ function CurtainLayer({ appears = false, blocking, motion, onGone, onLayout, onL
           </AnimatedG>
         </AnimatedG>
       </Svg>
-      <CurtainStatusBar covered={curtainOpacity} />
     </View>
   );
-}
-
-/**
- * Over Calm Current the status bar reads light; it returns to the app's own once the
- * curtain is more than half gone. Mounted after the shell's, its style wins while it lasts.
- */
-function CurtainStatusBar({ covered }: Readonly<{ covered: SharedValue<number> }>) {
-  const [light, setLight] = useState(false);
-  useAnimatedReaction(() => covered.get() >= 0.5, (now, was) => {
-    if (now !== was) scheduleOnRN(setLight, now);
-  });
-  return light ? <StatusBar style="light" /> : null;
 }

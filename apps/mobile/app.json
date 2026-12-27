@@ -161,6 +161,7 @@
         {
           "locationAlwaysAndWhenInUsePermission": false,
           "locationAlwaysPermission": false,
+          "locationFullAccuracyPermission": false,
           "locationWhenInUsePermission": "kuyara uses your approximate location to find the weather for your outfit suggestions while you use the app.",
           "motionUsagePermission": "kuyara uses motion data to help estimate your approximate location for the weather while you use the app.",
           "isIosBackgroundLocationEnabled": false,
@@ -179,8 +180,13 @@
       ],
       "expo-font",
       "expo-web-browser",
+      [
+        "expo-observe",
+        {
+          "consent": "not-granted"
+        }
+      ],
       "posthog-react-native/expo",
-      "./plugins/with-ios-scene-lifecycle.js",
       "./plugins/with-siri-intents.js",
       "expo-apple-authentication",
       [

@@ -2,7 +2,7 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { FlatList, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { AppText, Button, Entrance, Screen, useTextScaling } from '@/components/ui';
+import { AppText, Button, Entrance, RowSpace, Screen, useTextScaling } from '@/components/ui';
 import {
   GarmentBoard,
   type GarmentBoardPiece,
@@ -291,14 +291,15 @@ export function HistoryScreen({
   return (
     <FlatList<HistoryRow>
       accessibilityLabel={copy.historyLabel}
-      contentContainerStyle={[styles.list, {
+      contentContainerStyle={{
         paddingBottom: (Platform.OS === 'ios' ? 0 : insets.bottom) + spacing['2xl'],
         paddingLeft: insets.left + spacing.lg,
         paddingRight: insets.right + spacing.lg,
-      }]}
+      }}
       contentInsetAdjustmentBehavior="automatic"
       data={rows}
       initialNumToRender={8}
+      ItemSeparatorComponent={RowSpace}
       keyExtractor={(row) => row.key}
       ListHeaderComponent={
         <Entrance waiting={!transitionLanded}>
@@ -306,6 +307,7 @@ export function HistoryScreen({
           {weekSummary ? <HistoryWeekSummary summary={weekSummary} /> : null}
         </Entrance>
       }
+      ListHeaderComponentStyle={styles.header}
       renderItem={({ item: row, index: rowIndex }) => {
         if (row.kind === 'month') {
           return (
@@ -405,7 +407,7 @@ export function HistoryScreen({
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  list: { gap: spacing.md },
+  header: { paddingBottom: spacing.md },
   empty: { alignItems: 'center', gap: spacing.md, paddingTop: spacing.md },
   error: { alignItems: 'flex-start', gap: spacing.md },
   centered: { textAlign: 'center' },

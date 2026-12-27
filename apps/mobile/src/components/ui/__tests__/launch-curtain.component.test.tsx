@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
-import { useState } from 'react';
+import { use, useState } from 'react';
 import { Appearance, AppState, type AppStateStatus, Dimensions, processColor, Text } from 'react-native';
 import * as Reanimated from 'react-native-reanimated';
 import * as Worklets from 'react-native-worklets';
@@ -13,6 +13,7 @@ import {
   LaunchCurtain,
   type LaunchReadiness,
   LaunchScreenReadyContext,
+  LaunchStatusBarContext,
   RETURN_AWAY_MS,
   useLaunchOpen,
   useLaunchReveal,
@@ -207,6 +208,52 @@ test('a cold launch dives, lifts the curtain when the dive ends, and leaves when
   await end(normal);
   expect(probe()).toBe('revealing done');
   expect(screen.queryByTestId('launch-curtain', hidden)).toBeNull();
+});
+
+// The resting curtain is the native splash, drawn in the system appearance and not the app's,
+// so the status bar follows the system while it rests and reads light once Calm Current covers
+// the screen; after the launch the app's own theme decides again.
+function StatusProbe() {
+  return <Text testID="status">{use(LaunchStatusBarContext) ?? 'app'}</Text>;
+}
+test.each([['dark', 'light'], ['light', 'dark']] as const)(
+  'under a %s system the resting curtain asks for a %s status bar, whatever the app theme',
+  async (system, style) => {
+    jest.spyOn(Appearance, 'getColorScheme').mockReturnValue(system);
+    await render(
+      <LaunchCurtain cold onFirstFrame={jest.fn()} readiness="pending" seen>
+        <StatusProbe />
+      </LaunchCurtain>,
+    );
+    await drawFirstFrame();
+    expect(screen.getByTestId('status').props.children).toBe(style);
+  },
+);
+
+test('once the curtain lifts, the status bar is the app theme\'s again', async () => {
+  jest.spyOn(Appearance, 'getColorScheme').mockReturnValue('light');
+  const statusCurtain = (readiness: LaunchReadiness) => (
+    <LaunchCurtain cold onFirstFrame={jest.fn()} readiness={readiness} seen>
+      <StatusProbe />
+    </LaunchCurtain>
+  );
+  const result = await render(statusCurtain('pending'));
+  await drawFirstFrame();
+  expect(screen.getByTestId('status').props.children).toBe('dark');
+  await result.rerender(statusCurtain('ready'));
+  await nextFrame();
+  await end(launch);
+  expect(screen.getByTestId('status').props.children).toBe('app');
+});
+
+test('a launch that is not cold leaves the status bar to the app theme', async () => {
+  jest.spyOn(Appearance, 'getColorScheme').mockReturnValue('dark');
+  await render(
+    <LaunchCurtain cold={false} onFirstFrame={jest.fn()} readiness="ready" seen>
+      <StatusProbe />
+    </LaunchCurtain>,
+  );
+  expect(screen.getByTestId('status').props.children).toBe('app');
 });
 
 test('the opaque layer takes touches until the curtain lifts, then lets them through', async () => {
@@ -491,6 +538,27 @@ test('a return whose system appearance changed while away plays a layer drawn in
   await end(launch);
   await end(normal);
   expect(screen.queryByTestId('launch-curtain', hidden)).toBeNull();
+});
+
+test('a return names the status bar from the appearance it plays in, and leaves it to the app before and after', async () => {
+  const scheme = jest.spyOn(Appearance, 'getColorScheme').mockReturnValue('light');
+  const statusReturn = (
+    <LaunchCurtain cold={false} onFirstFrame={jest.fn()} readiness="ready" seen>
+      <StatusProbe />
+    </LaunchCurtain>
+  );
+  await render(statusReturn);
+  await moveApp('background');
+  expect(screen.getByTestId('status').props.children).toBe('app');
+  scheme.mockReturnValue('dark');
+  await advance(RETURN_AWAY_MS);
+  await moveApp('active');
+  await nextFrame();
+  expect(screen.getByTestId('status').props.children).toBe('light');
+  await end(launch);
+  expect(screen.getByTestId('status').props.children).toBe('app');
+  await end(normal);
+  expect(screen.getByTestId('status').props.children).toBe('app');
 });
 
 // While it is opaque, nothing under the layer can be pressed unseen: it blocks touches before
