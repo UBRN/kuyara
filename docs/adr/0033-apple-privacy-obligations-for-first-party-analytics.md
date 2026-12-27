@@ -512,8 +512,9 @@ The App Store privacy disclosure and the privacy policy must meet these conditio
   channel and runtime version, and the host of the slowest network request in the launch
   window (`expo.network.requests.slowestHost`, from `expo-app-metrics`
   `ios/Utils/MetricParamsBuilder.swift`). That rollup has no off switch in this version.
-  Neither package ships a `PrivacyInfo.xcprivacy`, so the app's own privacy manifest and
-  questionnaire must cover this collection. Expo's pricing page lists 90 days of data
+  Their `PrivacyInfo.xcprivacy` files declare only the `UserDefaults` read and no collected
+  data type, so the app's own privacy manifest and questionnaire must cover this collection.
+  Expo's pricing page lists 90 days of data
   retention for Observe on every plan (<https://expo.dev/pricing>); the Observe
   configuration documentation states no IP handling and no data-collection inventory, so
   those two stay open items with Expo.
@@ -543,17 +544,15 @@ The App Store privacy disclosure and the privacy policy must meet these conditio
   for app functionality by Observe and the update check and for analytics by Insights.
   (`NSPrivacyCollectedDataType` and `NSPrivacyCollectedDataTypePurposes`, read 2026-09-13.)
 
-  `NSPrivacyAccessedAPITypes` is deliberately not extended for the `UserDefaults` read
+  `app.json` adds no `NSPrivacyAccessedAPITypes` entry for the `UserDefaults` read
   behind `expo.eas_client.id`. Apple states that "if you use the API in your third-party
   SDK's code, then you need to report the API in your third-party SDK's privacy manifest
   file", and that a third-party SDK "can't rely on the privacy manifest files for apps that
-  link the third-party SDK" (Describing use of required reason API, read 2026-09-13). The
-  app's own code does not touch `UserDefaults`; `expo-eas-client`, `expo-observe` and
-  `expo-app-metrics` ship no manifest, while four other linked Expo pods (`expo-constants`,
-  `expo-task-manager`, `expo-notifications`, `expo-system-ui`) already declare
-  `NSPrivacyAccessedAPICategoryUserDefaults` with reason `CA92.1`. The missing manifests are
-  an upstream gap to raise with Expo before submission, not something the app manifest can
-  close.
+  link the third-party SDK" (Describing use of required reason API, read 2026-09-13).
+  `expo-eas-client`, `expo-observe` and `expo-app-metrics` declare that read with reason
+  `CA92.1` in their own manifests. The app's own `UserDefaults` use, the Siri card's shown
+  outfit (`apps/mobile/native/siri-intents/OutfitSummary.swift`), falls under the same
+  reason in the manifest Expo prebuild generates for the app.
 
   `device.model.name` is not a user-chosen name on either platform: iOS reads
   `UIDevice.current.model`, the generic model string, with a simulator suffix, so a session
@@ -577,7 +576,7 @@ The App Store privacy disclosure and the privacy policy must meet these conditio
   when the wait ends. The adapter's discard cannot clear that wait, and `dispatchEvents()`
   resolves in every case, so JavaScript cannot tell. The package offers no iOS clearing API: `clearStoredEntries` is an
   empty no-op there (`expo-app-metrics/ios/AppMetricsModule.swift`). These are upstream
-  gaps alongside the missing privacy manifests.
+  gaps.
 
   Linkage follows section 5: these rows are declared **linked to the user**, on the same
   reasoning that made the analytics identifier linked. Tracking stays "no": the identifier

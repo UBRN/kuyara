@@ -44,9 +44,9 @@ including `c417795`.
 
 ## Ownership
 
-Every commit in this repository is authored by the maintainer; there are no third-party
-contributions, no `Co-authored-by` trailers, and no outside pull requests. That is what
-made the relicensing possible without contributor consent. See
+Every commit made before the change was authored by the maintainer: there were no
+third-party contributions, no `Co-authored-by` trailers, and no outside pull requests. That
+is what made the relicensing possible without contributor consent. See
 [ADR 0024](docs/adr/0024-relicensing-to-polyform-noncommercial.md).
 
 ## Third-party artwork
