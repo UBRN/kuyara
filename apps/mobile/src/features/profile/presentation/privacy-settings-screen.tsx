@@ -40,7 +40,10 @@ export function PrivacySettingsScreen({
   const [isChanging, setIsChanging] = useState(false);
   const changePending = useRef(false);
   const [failedChange, setFailedChange] = useState<'grant' | 'withdraw' | null>(null);
-  const [removeFailed, setRemoveFailed] = useState(false);
+  // Held for the identifier that could not be removed, so a later identifier, kept after sharing
+  // is turned on and off again, starts without the old failure.
+  const [removeFailedFor, setRemoveFailedFor] = useState<string | null>(null);
+  const removeFailed = withdrawnIdentifier !== null && removeFailedFor === withdrawnIdentifier;
   useErrorAnnouncement(removeFailed ? messages.analytics.removeIdentifierFailed : null);
   const isGranted = consent === 'granted';
   const isApplied = (analytics?.isApplied() ?? true) && telemetry.isApplied();
@@ -88,12 +91,12 @@ export function PrivacySettingsScreen({
   };
 
   const removeWithdrawnIdentifier = () => {
-    setRemoveFailed(false);
+    setRemoveFailedFor(null);
     try {
       onRemoveWithdrawnIdentifier();
     } catch {
       // A file that cannot be deleted stays, and so does the row that shows it.
-      setRemoveFailed(true);
+      setRemoveFailedFor(withdrawnIdentifier);
     }
   };
 
