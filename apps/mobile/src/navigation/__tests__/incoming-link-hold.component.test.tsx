@@ -1,9 +1,9 @@
-import { act, screen } from '@testing-library/react-native';
+import { act, cleanup, screen } from '@testing-library/react-native';
 import { router } from 'expo-router';
 
 import AnalyticsConsentRoute from '@/app/analytics-consent';
 import OnboardingRoute from '@/app/onboarding';
-import { deliverLink, openLink } from '@/navigation/__tests__/app-route-tree';
+import { deliverLink, openLink, reopen } from '@/navigation/__tests__/app-route-tree';
 
 jest.mock('@/features/analytics/application/analytics-consent-trigger', () => ({
   useAnalyticsConsentTrigger: () => ({
@@ -72,6 +72,18 @@ test('a link opens its page once the consent sheet is answered', async () => {
   await deliverLink('kuyara:///profile');
 
   expect(screen).toHavePathname('/profile');
+});
+
+// iOS keeps the last link, and a router built again in this process reads it.
+test('a dropped link does not open later in a router built again', async () => {
+  await openLink('/', { routes: { 'analytics-consent': AnalyticsConsentRoute } });
+  await act(async () => router.push({ pathname: '/analytics-consent', params: { presentation: 'one' } }));
+  await deliverLink('kuyara:///wardrobe/new?phrase=etek');
+  await cleanup();
+
+  await reopen();
+
+  expect(screen).toHavePathname('/');
 });
 
 // A second setup screen over the first one starts again at step 1, without the answers.

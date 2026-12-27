@@ -7,7 +7,6 @@ import { Text } from 'react-native';
 import * as profileStackLayout from '@/app/(tabs)/(profile)/_layout';
 import * as todayStackLayout from '@/app/(tabs)/(today)/_layout';
 import * as weatherStackLayout from '@/app/(tabs)/weather/_layout';
-import * as nativeIntent from '@/app/+native-intent';
 import NotFoundRoute from '@/app/+not-found';
 
 // Every screen file under `src/app`; `incoming-link.test.mjs` compares it with the
@@ -36,8 +35,10 @@ const screenFiles = [
   'onboarding',
 ] as const;
 
-let launchLink: string;
+// The system's record of the last link, warm ones included, as iOS keeps it.
+let launchLink: string | null;
 let receiveLink: (event: Readonly<{ url: string }>) => void;
+let nativeIntent: typeof import('@/app/+native-intent');
 
 // The two ways the system hands the router a link: the launch link and the listener, which the
 // testing library's own stand-in drops.
@@ -45,6 +46,7 @@ jest.doMock('expo-linking', () => ({
   ...jest.requireActual<typeof import('expo-linking')>('expo-linking'),
   __esModule: true,
   getLinkingURL: () => launchLink,
+  clearInitialURL: () => { launchLink = null; },
   addEventListener: (_type: 'url', listener: typeof receiveLink) => {
     receiveLink = listener;
     return { remove() {} };
@@ -64,6 +66,8 @@ type OpenOptions = Readonly<{
  */
 export async function openLink(url: string, { setupFinished = true, routes = {} }: OpenOptions = {}) {
   launchLink = url;
+  // Required here, after the stand-in below is in place, so the intake reads it too.
+  nativeIntent = jest.requireActual('@/app/+native-intent');
   const screens = Object.fromEntries(screenFiles.map((file) => [file, () => <Text>{file}</Text>]));
   return renderRouter(
     {
@@ -88,8 +92,15 @@ export async function openLink(url: string, { setupFinished = true, routes = {} 
   );
 }
 
+/** Builds the router again in the same process: it reads what the system still keeps. */
+export async function reopen() {
+  // Without a kept link the router starts at its root, as it does on a phone.
+  return openLink(launchLink ?? '/');
+}
+
 /** Hands the running app `url` through the router's own link listener. */
 export async function deliverLink(url: string) {
+  launchLink = url;
   await act(async () => receiveLink({ url }));
 }
 
