@@ -1,10 +1,11 @@
-import { router, Tabs, useLocalSearchParams } from 'expo-router';
+import { router, Tabs, useLocalSearchParams, type Href } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
 import { act, screen } from '@testing-library/react-native';
 import type { PropsWithChildren } from 'react';
 import { Text } from 'react-native';
 
 import * as profileStackLayout from '@/app/(tabs)/(profile)/_layout';
+import * as nativeIntent from '@/app/+native-intent';
 import WardrobeNewRoute from '@/app/(tabs)/(profile)/wardrobe/new';
 import { WARDROBE_NAME_MAX_LENGTH } from '@/features/wardrobe/domain/wardrobe-name';
 import { LocalizationContext } from '@/localization/localization-context';
@@ -17,8 +18,8 @@ jest.mock('@/features/wardrobe/application/use-visible-closet-categories', () =>
     jest.requireActual('@/features/catalog/domain/garment-taxonomy').structuralCategories,
 }));
 
-// The real add route under the real router, with a stand-in form that shows the phrase it
-// was handed and the phrase still left in the route.
+// The real add route and link intake under the real router, with a stand-in form that shows the
+// phrase it was handed and the arrival number still left in the route.
 jest.mock('@/features/wardrobe/presentation/wardrobe-item-routes', () => {
   const { Text: MockText } = jest.requireActual<typeof import('react-native')>('react-native');
   const { useLocalSearchParams: useParams } = jest.requireActual<typeof import('expo-router')>('expo-router');
@@ -27,10 +28,10 @@ jest.mock('@/features/wardrobe/presentation/wardrobe-item-routes', () => {
       initialPhrase?: string;
       initialPhraseArrival?: number;
     }) => {
-      const { phrase } = useParams<{ phrase?: string }>();
+      const { arrival } = useParams<{ arrival?: string }>();
       return (
         <>
-          <MockText>{`Form ${initialPhrase ?? '-'} route ${phrase ?? '-'}`}</MockText>
+          <MockText>{`Form ${initialPhrase ?? '-'} route ${arrival ?? '-'}`}</MockText>
           <MockText>{`Arrival ${initialPhraseArrival ?? '-'}`}</MockText>
         </>
       );
@@ -54,6 +55,7 @@ function Closet() {
 async function renderNew(initialUrl: string) {
   await renderRouter(
     {
+      '+native-intent': nativeIntent,
       '(tabs)/_layout': () => <Tabs><Tabs.Screen name="(profile)" /></Tabs>,
       '(tabs)/(profile)/_layout': profileStackLayout,
       '(tabs)/(profile)/profile': () => <Text>Profile root</Text>,
@@ -63,6 +65,11 @@ async function renderNew(initialUrl: string) {
     },
     { initialUrl, wrapper: Providers },
   );
+}
+
+// A link that reaches the running app passes the same intake before the router.
+async function openWhileRunning(path: string) {
+  await act(async () => router.navigate(nativeIntent.redirectSystemPath({ path, initial: false }) as Href));
 }
 
 it('the add route hands its phrase to the form once and drops it from the route', async () => {
@@ -93,17 +100,26 @@ it('a second phrase that reaches the open add route reaches the form too', async
   await renderNew('/wardrobe/new?phrase=gomlek');
   expect(await screen.findByText('Form gomlek route -')).toBeOnTheScreen();
 
-  await act(async () => router.navigate('/wardrobe/new?phrase=kazak'));
+  await openWhileRunning('/wardrobe/new?phrase=kazak');
 
   expect(await screen.findByText('Form kazak route -')).toBeOnTheScreen();
 });
 
 it('the same phrase reaching the open add route again counts as a new arrival', async () => {
   await renderNew('/wardrobe/new?phrase=gomlek');
-  expect(await screen.findByText('Arrival 1')).toBeOnTheScreen();
+  const first = (await screen.findByText(/^Arrival \d+$/)).props.children;
 
-  await act(async () => router.navigate('/wardrobe/new?phrase=gomlek'));
+  await openWhileRunning('/wardrobe/new?phrase=gomlek');
 
-  expect(await screen.findByText('Arrival 2')).toBeOnTheScreen();
+  expect((await screen.findByText(/^Arrival \d+$/)).props.children).not.toBe(first);
   expect(screen.getByText('Form gomlek route -')).toBeOnTheScreen();
+});
+
+it('a phrase the form took is gone: the add route opened later by hand starts empty', async () => {
+  await renderNew('/wardrobe/new?phrase=gomlek');
+  expect(await screen.findByText('Form gomlek route -')).toBeOnTheScreen();
+  await act(async () => router.back());
+
+  await act(async () => router.push('/wardrobe/new'));
+  expect(await screen.findByText('Form - route -')).toBeOnTheScreen();
 });

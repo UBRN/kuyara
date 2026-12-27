@@ -482,7 +482,7 @@ The App Store privacy disclosure and the privacy policy must meet these conditio
   infrastructure logging does not change the App Privacy answers: Location stays not
   collected.
 
-- **EAS Observe.** Performance and diagnostic telemetry through `expo-observe` 57.0.24 is
+- **EAS Observe.** Performance and diagnostic telemetry through `expo-observe` 58.1.2 is
   separate from PostHog and carries no product behaviour. Its payloads go to Expo's endpoint
   `https://o.expo.dev/<project-id>/v1/{metrics,logs}` as OpenTelemetry over HTTP. Dispatch
   follows the same consent answer: `granted` dispatches, `withdrawn` and `undecided` do not,
@@ -493,7 +493,9 @@ The App Store privacy disclosure and the privacy policy must meet these conditio
   without being dispatched, so nothing recorded before withdrawal is delivered afterwards.
   The three user-defined events carry closed enums and integer durations only, and every
   route and query parameter is filtered, which also replaces the resolved URL with
-  `urlHidden`. Their attributes, in `domain/performance-telemetry-events.ts`:
+  `urlHidden`. A link that opens the app keeps only the parameters on that list; every other
+  parameter and the fragment are removed before the router reads the link, so a navigation
+  metric names a route pattern or a fixed path and no text a link brought. Their attributes, in `domain/performance-telemetry-events.ts`:
   `recommendation.generated` has `duration_ms`, `outcome`, `generation_mode`,
   `tier_attempted`, `on_device_availability`, `option_count` and `failure_kind`;
   `weather.refreshed` has `duration_ms` (the refresh attempt), `outcome` and the closed

@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react';
 import { usePresentationHold } from '@/components/ui/presentation-hold';
 import { resolveVisibleCategory } from '@/features/wardrobe/application/closet-categories';
 import { useVisibleClosetCategories } from '@/features/wardrobe/application/use-visible-closet-categories';
+import { forgetClosetPhrase, heldClosetPhrase } from '@/features/wardrobe/application/closet-phrase-arrivals';
 import {
   parseStructuralCategoryParam,
   parseWardrobeEntryStateParam,
@@ -18,34 +19,31 @@ export default function WardrobeNewRoute() {
   // `filter` files a piece added as wanted instead of silently defaulting to owned;
   // `category` is the Closet category the user added from (O9), so the type chooser opens
   // on it. An absent or unrecognised value leaves the form's own default in place.
-  const { category, filter, phrase } = useLocalSearchParams<{
+  const { arrival, category, filter } = useLocalSearchParams<{
+    arrival?: string | string[];
     category?: string;
     filter?: string;
-    phrase?: string | string[];
   }>();
-  // ADR 0042: Siri's Closet add arrives with `phrase`. The route hands each arriving phrase to
-  // the form, cut to the longest name the form takes, and drops it from its params, so it stays
-  // in no URL, history entry or later render. A link that repeats the parameter arrives as a
-  // list and hands the form no phrase.
-  const arrivedPhrase = typeof phrase === 'string' ? phrase : undefined;
-  // Each arrival is counted, so the same words arriving again still reach the form.
-  const [arrival, setArrival] = useState(
-    arrivedPhrase === undefined ? undefined : { phrase: shortenWardrobeName(arrivedPhrase), count: 1 },
-  );
+  // ADR 0042: Siri's Closet add arrives as a number, and its phrase waits outside the router
+  // under it. The route hands each arriving phrase to the form, cut to the longest
+  // name the form takes, then drops the number and the waiting phrase. Every arrival has its own
+  // number, so the same words arriving again still reach the form.
+  const [arrived, setArrived] = useState(() => heldClosetPhrase(arrival));
   // A link that reaches the add route already open updates its params instead of mounting it.
-  const [seenPhrase, setSeenPhrase] = useState(arrivedPhrase);
-  if (arrivedPhrase !== seenPhrase) {
-    setSeenPhrase(arrivedPhrase);
-    if (arrivedPhrase !== undefined) {
-      setArrival({ phrase: shortenWardrobeName(arrivedPhrase), count: (arrival?.count ?? 0) + 1 });
-    }
+  const [seenArrival, setSeenArrival] = useState(arrival);
+  if (arrival !== seenArrival) {
+    setSeenArrival(arrival);
+    const held = heldClosetPhrase(arrival);
+    if (held !== null) setArrived(held);
   }
   // The screen's own navigation, not the global router: a cold-start deep link mounts this
   // screen before the root navigator reports ready, and the router refuses until then.
   const navigation = useNavigation<NativeStackNavigationProp<ParamListBase>>();
   useEffect(() => {
-    if (phrase !== undefined) navigation.setParams({ phrase: undefined });
-  }, [navigation, phrase]);
+    if (arrival === undefined) return;
+    forgetClosetPhrase(arrival);
+    navigation.setParams({ arrival: undefined });
+  }, [arrival, navigation]);
   const messages = useMessages();
   const categories = useVisibleClosetCategories();
   // The form is presented over the tab as a full-screen modal (the Profile stack's layout).
@@ -70,8 +68,8 @@ export default function WardrobeNewRoute() {
       <WardrobeNewItemRoute
         defaultCategory={resolveVisibleCategory(categories, parseStructuralCategoryParam(category))}
         defaultEntryState={parseWardrobeEntryStateParam(filter)}
-        initialPhrase={arrival?.phrase}
-        initialPhraseArrival={arrival?.count}
+        initialPhrase={arrived ? shortenWardrobeName(arrived.phrase) : undefined}
+        initialPhraseArrival={arrived?.arrival}
       />
     </>
   );

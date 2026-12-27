@@ -3955,8 +3955,11 @@ test('a quick double tap on an outfit opens one detail, not two stacked on each 
     },
   });
   mockLinkTo.mockClear();
+  // Both taps fall inside the guard's window, however slow the machine is.
+  const clock = jest.spyOn(Date, 'now').mockReturnValue(Date.now());
   await press();
   await press();
+  clock.mockRestore();
 
   expect(mockLinkTo).toHaveBeenCalledTimes(1);
   expect(mockPush.mock.calls.filter(([href]) => typeof href === 'object' && href.pathname === '/[id]'))
