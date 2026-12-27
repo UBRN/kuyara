@@ -556,6 +556,7 @@ test('a return names the status bar from the appearance it plays in, and leaves 
   await nextFrame();
   expect(screen.getByTestId('status').props.children).toBe('light');
   await end(launch);
+  expect(screen.getByTestId('status').props.children).toBe('app');
   await end(normal);
   expect(screen.getByTestId('status').props.children).toBe('app');
 });
