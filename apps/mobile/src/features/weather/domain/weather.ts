@@ -277,19 +277,20 @@ export function activeLocationSnapshot(
 const keptDeviceCellDistanceE2 = 5;
 
 /**
- * Whether the weather screen may draw `snapshot` for `activeLocation`: the active place's own
- * snapshot, or the last valid one while the device location moved into a neighbouring cell
- * (within 0.05 degrees on each axis, in the same zone) and that cell's weather has not
- * landed. Both ends are the device's own position then, so the data stays the best known
- * reading, shown stale. A manual place never borrows another place's data, because it would
- * be shown under that place's name, and a far device cell is another city.
+ * Weather and outfits can stay on screen across neighbouring device cells (within 0.05
+ * degrees on each axis, in the same zone). Weather is stale until the new reading lands.
+ * Outfits stay anchored to the cell they were chosen for. Only device keys encode cells.
  */
 export function showsSnapshotForLocation(
-  snapshot: Pick<WeatherSnapshot, 'locationKey' | 'timeZone'>,
-  activeLocation: ActiveLocation | null,
+  snapshot: Readonly<{ locationKey: string; timeZone?: string }>,
+  activeLocation: Readonly<{ locationKey: string; timeZone?: string; source?: ActiveLocation['source'] }> | null,
 ): boolean {
-  if (isSameWeatherLocation(snapshot, activeLocation)) return true;
-  if (activeLocation?.source !== 'device' || snapshot.timeZone !== activeLocation.timeZone) return false;
+  if (!activeLocation || (snapshot.timeZone !== undefined && snapshot.timeZone !== activeLocation.timeZone)) {
+    return false;
+  }
+  if (snapshot.locationKey === activeLocation.locationKey) return true;
+  // An older outfit without a saved zone can still be shown at its original key.
+  if (snapshot.timeZone === undefined || activeLocation.source === 'manual') return false;
   const kept = parseDeviceLocationKey(snapshot.locationKey);
   const active = parseDeviceLocationKey(activeLocation.locationKey);
   return kept !== null && active !== null

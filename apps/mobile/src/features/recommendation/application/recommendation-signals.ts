@@ -11,6 +11,7 @@ export function signalsOfInput(input: RecommendationApplicationInput): Recommend
   return {
     weatherSnapshotId: input.snapshot.id,
     locationKey: input.snapshot.locationKey,
+    timeZone: input.snapshot.timeZone,
     clothingPreference: input.clothingPreference,
     dressStyle: input.dressStyle ?? defaultDressStyle,
     styleAesthetics: input.styleAesthetics,
@@ -24,6 +25,7 @@ export function signalsOfSnapshot(snapshot: RecommendationSnapshot): Recommendat
   return {
     weatherSnapshotId: snapshot.weatherSnapshotId,
     locationKey: snapshot.locationKey,
+    timeZone: snapshot.timeZone,
     clothingPreference: snapshot.clothingPreference,
     dressStyle: snapshot.dressStyle,
     styleAesthetics: snapshot.styleAesthetics,

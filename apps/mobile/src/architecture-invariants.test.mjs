@@ -1352,7 +1352,6 @@ test('a screen that reads its scroll offset hands the scroll ref to every Screen
 const todayRouteDomainImports = Object.freeze({
   'app/(tabs)/(today)/index.tsx': [
     '@/features/weather/domain/wardrobe-day',
-    '@/features/weather/domain/weather',
   ],
   'app/(tabs)/(today)/[id].tsx': [],
 });

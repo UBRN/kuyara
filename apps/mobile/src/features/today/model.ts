@@ -4,11 +4,12 @@ import type {
   OutfitRecommendationResult,
   RecommendedOutfit,
 } from '@/features/recommendation/application/recommend-outfits';
-import type {
-  ActiveLocation,
-  DailyWeather,
-  WeatherConditionCode,
-  WeatherSnapshot,
+import {
+  showsSnapshotForLocation,
+  type ActiveLocation,
+  type DailyWeather,
+  type WeatherConditionCode,
+  type WeatherSnapshot,
 } from '@/features/weather/domain/weather';
 
 export type TodayFreshness = 'fresh' | 'stale';
@@ -66,9 +67,9 @@ export function unavailableTodayState(
 
 /** Keep a previous place's saved outfit available without presenting it at the active place. */
 export function activeLocationRecommendation(
-  snapshot: Readonly<{ locationKey: string; recommendation: OutfitRecommendationResult }> | null,
+  snapshot: Readonly<{ locationKey: string; timeZone?: string; recommendation: OutfitRecommendationResult }> | null,
   activeLocation: ActiveLocation | null,
 ): OutfitRecommendationResult | null {
-  return snapshot !== null && snapshot.locationKey === activeLocation?.locationKey
+  return snapshot !== null && showsSnapshotForLocation(snapshot, activeLocation)
     ? snapshot.recommendation : null;
 }

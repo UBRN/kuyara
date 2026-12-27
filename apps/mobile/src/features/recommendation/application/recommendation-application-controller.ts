@@ -20,6 +20,7 @@ import {
 } from '@/features/analytics/domain/performance-telemetry-events';
 import type { CaptureAnalyticsEvent } from '@/features/analytics/domain/product-analytics';
 import { garmentCatalogVersion } from '@/features/catalog/domain/garment-catalog';
+import { showsSnapshotForLocation } from '@/features/weather/domain/weather';
 import {
   composeOutfitPool,
   outfitOptionId,
@@ -64,6 +65,7 @@ export type RecommendationRefreshTrigger =
 export type RecommendationSignals = Readonly<{
   weatherSnapshotId: string;
   locationKey: string;
+  timeZone?: string;
   clothingPreference: string;
   dressStyle: DressStyle;
   styleAesthetics?: readonly StyleAesthetic[];
@@ -84,7 +86,7 @@ export function recommendationRefreshTrigger(
   if (previous.catalogVersion !== current.catalogVersion) {
     return 'first-recommendation';
   }
-  if (previous.locationKey !== current.locationKey) {
+  if (!showsSnapshotForLocation(previous, current)) {
     return 'active-location-changed';
   }
   if (previous.clothingPreference !== current.clothingPreference) {

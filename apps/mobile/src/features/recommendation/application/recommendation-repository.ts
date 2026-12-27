@@ -11,6 +11,7 @@ export type RecommendationSnapshot = Readonly<{
   localProfileId: string;
   weatherSnapshotId: string;
   locationKey: string;
+  timeZone?: string;
   clothingPreference: ClothingPreference;
   dressStyle: DressStyle;
   styleAesthetics?: readonly StyleAesthetic[];

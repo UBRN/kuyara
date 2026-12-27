@@ -12,6 +12,7 @@ import {
   coverageLevels,
   dayKindSchema,
   dressStyleSchema,
+  ianaTimeZoneSchema,
   styleAestheticSchema,
   styleAestheticsLimit,
   layerRoles,
@@ -65,6 +66,7 @@ export const recommendationContextSchema = z.strictObject({
   // The dressing-day key: a bare local date, or that date plus `:evening` for the hours
   // from 18:00 through 04:00. A row written before the evening window still parses.
   localDayKey: dressingDayKeySchema.optional(),
+  timeZone: ianaTimeZoneSchema.optional(),
   paletteWeather: z.strictObject({
     temperatureC: z.number().finite(),
     condition: z.enum(weatherConditionCodes),
@@ -195,6 +197,7 @@ export function createRecommendationContextWithPool(
     dayVariant: input.dayVariant,
     dayKind: input.dayKind,
     localDayKey,
+    timeZone: input.snapshot.timeZone,
     paletteWeather: {
       temperatureC: reading.temperatureCelsius,
       condition: reading.condition,

@@ -63,6 +63,7 @@ function mapRecord(record: RecommendationSnapshotRecord, localDayKey?: string): 
       localProfileId: record.localProfileId,
       weatherSnapshotId: record.weatherSnapshotId,
       locationKey: record.locationKey,
+      timeZone: 'timeZone' in context ? context.timeZone : undefined,
       clothingPreference: context.clothingPreference,
       dressStyle: 'dressStyle' in context ? context.dressStyle ?? defaultDressStyle : defaultDressStyle,
       styleAesthetics: 'styleAesthetics' in context ? context.styleAesthetics ?? [] : [],
