@@ -3,6 +3,8 @@ import test from 'node:test';
 
 import { reaskForDressingDay } from './reask-for-dressing-day.ts';
 
+process.env.TZ = 'UTC';
+
 function harness() {
   const calls = [];
   const refreshes = [];
@@ -34,8 +36,8 @@ function harness() {
   };
 }
 
-// The device runs in UTC here (the package script pins TZ). 20:00 UTC is evening on the
-// device but 16:00 in New York, where the same instant is still the day period.
+// The device is pinned to UTC: the keys below are read off its clock. 20:00 UTC is evening on
+// the device but 16:00 in New York, where the same instant is still the day period.
 test('a Later departure is keyed by the device dressing day, not the place time zone', async () => {
   const { calls, refreshes, dependencies } = harness();
 
