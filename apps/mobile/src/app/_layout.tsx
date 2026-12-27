@@ -32,7 +32,7 @@ import { PerformanceTelemetryContext } from '@/features/analytics/application/us
 import { ProcessClockContext } from '@/features/analytics/application/use-process-clock';
 import { analyticsConsentState } from '@/features/analytics/domain/analytics-consent-state';
 import { readAnalyticsConsentSync } from '@/features/analytics/data/analytics-consent-sync-source';
-import { createProductAnalytics } from '@/features/analytics/data/create-product-analytics';
+import { productAnalyticsForProcess } from '@/features/analytics/data/create-product-analytics';
 import { createLaunchSession, useLaunchSessionIndex } from '@/features/analytics/application/launch-session';
 import { countLaunchedSession } from '@/features/analytics/data/expo-file-session-counter';
 import { launchVisibility } from '@/features/analytics/data/launch-visibility';
@@ -169,7 +169,7 @@ function ReadyApplicationShell({
   const [analytics] = useState(() => {
     // The loaded profile is the stored answer: it also covers a launch read that failed.
     analyticsConsentState.set(profile.analyticsConsent);
-    return createProductAnalytics(__DEV__, profile.analyticsConsent, launchSeen);
+    return productAnalyticsForProcess(__DEV__, profile.analyticsConsent, launchSeen);
   });
   const pathname = usePathname();
   const sessionIndex = useLaunchSessionIndex(launchSession);
