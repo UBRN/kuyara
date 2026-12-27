@@ -49,7 +49,7 @@ export class ExpoFileAiRegenerationBudget implements AiRegenerationBudget {
         idempotent: true,
         intermediates: true,
       });
-      this.file().write(JSON.stringify({ dayKey, count: count + 1 }));
+      this.file().writeSync(JSON.stringify({ dayKey, count: count + 1 }));
       return true;
     } catch {
       return false;
@@ -60,7 +60,7 @@ export class ExpoFileAiRegenerationBudget implements AiRegenerationBudget {
     const count = await this.countFor(dayKey);
     if (count === null || count === 0) return;
     try {
-      this.file().write(JSON.stringify({ dayKey, count: count - 1 }));
+      this.file().writeSync(JSON.stringify({ dayKey, count: count - 1 }));
     } catch {
       // Not given back: the slot stays spent, as it was before the release.
     }

@@ -1,5 +1,5 @@
-import { useNavigation, useRouter } from 'expo-router';
-import { use, useCallback, useEffect, useRef, useState } from 'react';
+import { usePreventRemove, useRouter } from 'expo-router';
+import { use, useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet } from 'react-native';
 
 import { AppText, Button, Screen, Surface } from '@/components/ui';
@@ -47,11 +47,10 @@ export function useWardrobeExitGuard(
   /** A save or delete is being written: the form stays until it settles, as Cancel does. */
   isSaving = false,
 ) {
-  const navigation = useNavigation();
   const router = useRouter();
   const copy = useMessages().wardrobe;
   const theme = useKuyaraTheme();
-  const allowExitRef = useRef(false);
+  const [exitAllowed, setExitAllowed] = useState(false);
 
   const confirmDiscard = useCallback(
     (leave: () => void) => {
@@ -70,25 +69,16 @@ export function useWardrobeExitGuard(
     [confirmation, copy, theme.colorScheme],
   );
 
-  useEffect(
-    () =>
-      navigation.addListener('beforeRemove', (event) => {
-        if (allowExitRef.current || (!isDirty && !isSaving)) {
-          return;
-        }
-
-        event.preventDefault();
-        if (isSaving) return;
-        confirmDiscard(() => {
-          allowExitRef.current = true;
-          navigation.dispatch(event.data.action);
-        });
-      }),
-    [confirmDiscard, isDirty, isSaving, navigation],
-  );
+  const disablePrevention = usePreventRemove(!exitAllowed && (isDirty || isSaving), ({ repeat }) => {
+    if (isSaving) return;
+    confirmDiscard(() => {
+      setExitAllowed(true);
+      repeat();
+    });
+  });
 
   return {
-    // The toolbar's Cancel pops the form; `beforeRemove` above confirms a dirty one.
+    // The toolbar's Cancel pops the form; `usePreventRemove` above confirms a dirty one.
     cancel: () => router.back(),
     // The Closet reads its category, the section to reveal and the tile it should let
     // arrive from the route, so an exit that finished something says where. It pops back
@@ -96,7 +86,8 @@ export function useWardrobeExitGuard(
     // Closet stacks on the first; a deep-linked form has none beneath it, and `dismissTo`
     // then replaces the form with one. A cancelled edit pops and keeps the list untouched.
     returnToList: (params?: Readonly<Record<string, string>>) => {
-      allowExitRef.current = true;
+      setExitAllowed(true);
+      disablePrevention();
       router.dismissTo({ params, pathname: '/wardrobe' });
     },
   };

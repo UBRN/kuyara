@@ -2,6 +2,7 @@ import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ScrollView,
+  type ScrollViewInstance,
   StyleSheet,
   useWindowDimensions,
   View,
@@ -73,7 +74,7 @@ export function HourlyRail({ columns, drawIn = false, waiting = false }: HourlyR
   }, []);
   // The rail opens on "Now": coming back to the screen, or a change in which hour leads the
   // rail, scrolls it back to the start. A refresh that keeps the same hours leaves it alone.
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
   const scrollToNow = useCallback(() => {
     scrollRef.current?.scrollTo({ x: 0, animated: false });
   }, []);

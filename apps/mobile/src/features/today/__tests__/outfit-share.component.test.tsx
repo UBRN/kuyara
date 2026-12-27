@@ -68,7 +68,7 @@ beforeEach(() => {
   mockCopies.length = 0;
   mockCapture.mockReset();
   mockRelease.mockReset();
-  jest.spyOn(Share, 'share').mockResolvedValue({ action: Share.sharedAction });
+  jest.spyOn(Share, 'share').mockResolvedValue({ action: Share.sharedAction, activityType: undefined });
 });
 afterEach(() => jest.restoreAllMocks());
 

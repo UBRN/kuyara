@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 
 /** Whether an `AppState` value means the app is on screen. */
-export function inForeground(state: string) {
+export function inForeground(state: string | null | undefined) {
   return state !== 'background' && state !== 'inactive';
 }
 

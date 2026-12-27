@@ -50,7 +50,7 @@ export class ExpoFileFirstUseStore implements FirstUseStore {
       idempotent: true,
       intermediates: true,
     });
-    this.file().write(JSON.stringify([...used].sort()));
+    this.file().writeSync(JSON.stringify([...used].sort()));
   }
 
   async clear(): Promise<void> {

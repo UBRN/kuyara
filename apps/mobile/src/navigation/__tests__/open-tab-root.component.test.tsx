@@ -25,7 +25,7 @@ function ProbedTabs() {
   useEffect(() => {
     probe.openTabRoot = openTabRoot;
   }, [openTabRoot]);
-  return <Tabs />;
+  return <Tabs><Tabs.Screen name="(today)" /><Tabs.Screen name="weather" /><Tabs.Screen name="(profile)" /></Tabs>;
 }
 
 type RouteState = Readonly<{ name: string; state?: { routes: readonly RouteState[] } }>;
@@ -40,7 +40,7 @@ function stackRoutes(state: { routes: readonly RouteState[] } | undefined, name:
 }
 
 async function renderApp(initialUrl: string) {
-  const result = renderRouter(
+  const result = await renderRouter(
     {
       '(tabs)/_layout': ProbedTabs,
       '(tabs)/(today)/_layout': todayStackLayout,
@@ -56,8 +56,6 @@ async function renderApp(initialUrl: string) {
     },
     { initialUrl },
   );
-  // The render result is itself awaitable, so it is wrapped rather than returned.
-  await result;
   return {
     stack: (name: string) => stackRoutes(result.getRouterState(), name),
     pathname: () => result.getPathname(),

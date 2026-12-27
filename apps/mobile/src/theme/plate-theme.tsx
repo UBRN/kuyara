@@ -1,5 +1,5 @@
 import type { PropsWithChildren } from 'react';
-import { View, type ViewProps } from 'react-native';
+import { View, type ViewInstance, type ViewProps } from 'react-native';
 
 import { plateTheme } from './theme';
 import { KuyaraThemeContext, useKuyaraTheme } from './theme-context';
@@ -11,7 +11,7 @@ export function OnPlate({ color, children }: PropsWithChildren<{ color: string }
 }
 
 /** A view painted in the garment plate `color`, whose content stands on it. */
-export function PlateView({ color, style, ...props }: ViewProps & Readonly<{ color: string; ref?: React.Ref<View> }>) {
+export function PlateView({ color, style, ...props }: ViewProps & Readonly<{ color: string; ref?: React.Ref<ViewInstance> }>) {
   return (
     <OnPlate color={color}>
       <View {...props} style={[style, { backgroundColor: color }]} />

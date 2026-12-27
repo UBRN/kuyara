@@ -6,7 +6,7 @@
 
 export type LaunchAppState = Readonly<{
   /** The app state the process started in. */
-  initial: string | null;
+  initial: string | null | undefined;
   onChange: (listener: (state: string) => void) => () => void;
 }>;
 

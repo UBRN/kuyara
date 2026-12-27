@@ -1,6 +1,6 @@
 import { useNavigation } from 'expo-router';
 import type { NativeStackNavigationProp } from 'expo-router/native-stack';
-import type { ParamListBase } from 'expo-router/react-navigation';
+import { useNavigationState, type ParamListBase } from 'expo-router/react-navigation';
 import { useEffect, useState } from 'react';
 
 import { PUSH_WINDOW_MS } from './use-single-push';
@@ -15,7 +15,9 @@ import { PUSH_WINDOW_MS } from './use-single-push';
  */
 export function useTransitionLanded(): boolean {
   const navigation = useNavigation<NativeStackNavigationProp<ParamListBase>>();
-  const [landed, setLanded] = useState(() => navigation.getState()?.index === 0);
+  // Read through the hook: `getState()` in a render still answers for the screen below a push.
+  const opensStack = useNavigationState((state) => state.index === 0);
+  const [landed, setLanded] = useState(opensStack);
 
   useEffect(() => {
     if (landed) return;

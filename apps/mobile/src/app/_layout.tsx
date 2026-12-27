@@ -1,5 +1,5 @@
 import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router/react-navigation';
-import { router, Stack, usePathname } from 'expo-router';
+import { enableLegacyHeaderAppearance, router, Stack, usePathname } from 'expo-router';
 import Constants from 'expo-constants';
 import * as Device from 'expo-device';
 import * as SplashScreen from 'expo-splash-screen';
@@ -80,6 +80,10 @@ analyticsConsentState.set(readAnalyticsConsentSync(openKuyaraDatabaseSync));
 configureObserveTelemetry({
   dispatchingEnabled: telemetryDispatchingEnabled(analyticsConsentState.current()),
 });
+
+// Before any stack mounts: pushed screens keep the themed bar and its title font instead of the
+// router's transparent iOS 26 default.
+enableLegacyHeaderAppearance();
 
 // A session is one app process the person has seen. A foreground launch is counted here, once,
 // before the first render; one iOS started in the background for the weather-alert task is

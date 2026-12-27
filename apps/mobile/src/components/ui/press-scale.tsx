@@ -5,7 +5,7 @@ import {
   type PressableProps,
   type PressableStateCallbackType,
   type StyleProp,
-  type View,
+  type ViewInstance,
   type ViewStyle,
 } from 'react-native';
 import Animated, {
@@ -30,7 +30,7 @@ type PressScaleProps = PressableProps & Readonly<{
    */
   pressedStyle?: StyleProp<ViewStyle>;
   /** Reaches the pressable, for moving VoiceOver's focus to it. */
-  ref?: Ref<View>;
+  ref?: Ref<ViewInstance>;
 }>;
 
 /**

@@ -78,6 +78,7 @@ export function GlassButton(props: GlassButtonProps) {
     const height = glassButtonSize(fontScale);
     return (
       <Host
+        alignment="center"
         colorScheme={theme.isDark ? 'dark' : 'light'}
         style={{ height, width: height }}>
         <SwiftUIButton
@@ -112,7 +113,7 @@ export function GlassButton(props: GlassButtonProps) {
 
     if (props.kind === 'chevron') {
       return (
-        <Host colorScheme={theme.isDark ? 'dark' : 'light'} style={{ height, width: height }}>
+        <Host alignment="center" colorScheme={theme.isDark ? 'dark' : 'light'} style={{ height, width: height }}>
           <SwiftUIButton modifiers={[...modifiers, buttonBorderShape('circle')]} onPress={onPress} testID={testID}>
             <Image systemName={props.direction === 'previous' ? 'chevron.left' : 'chevron.right'} />
           </SwiftUIButton>
@@ -124,6 +125,7 @@ export function GlassButton(props: GlassButtonProps) {
     // `back` takes its width from the label it draws.
     return props.kind === 'close' ? (
       <Host
+        alignment="center"
         colorScheme={theme.isDark ? 'dark' : 'light'}
         style={{ height, width: height }}>
         {/* Without an explicit image the system picks the close label itself, and inside this
@@ -138,6 +140,7 @@ export function GlassButton(props: GlassButtonProps) {
       </Host>
     ) : (
       <Host
+        alignment="center"
         colorScheme={theme.isDark ? 'dark' : 'light'}
         matchContents={{ horizontal: true }}
         style={[styles.back, { height }]}>

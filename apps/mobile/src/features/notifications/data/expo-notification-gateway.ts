@@ -100,6 +100,8 @@ export class ExpoNotificationGateway implements NotificationGateway {
       if (Platform.OS === 'android' && !this.weatherAlertChannelReady) {
         await Notifications.setNotificationChannelAsync(weatherAlertChannelId, {
           name: getMessages(getDeviceLocale()).notifications.title,
+          // The rule skips the module that declares the enum: no line of its build starts with `export`.
+          // eslint-disable-next-line import/namespace
           importance: Notifications.AndroidImportance.DEFAULT,
           sound: null,
         });

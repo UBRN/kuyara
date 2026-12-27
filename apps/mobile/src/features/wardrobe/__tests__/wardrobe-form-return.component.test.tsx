@@ -105,7 +105,7 @@ function Form() {
 async function renderApp(initialUrl: string) {
   await renderRouter(
     {
-      '(tabs)/_layout': () => <Tabs />,
+      '(tabs)/_layout': () => <Tabs><Tabs.Screen name="(profile)" /></Tabs>,
       '(tabs)/(profile)/_layout': profileStackLayout,
       '(tabs)/(profile)/profile': () => <Text>Profile root</Text>,
       '(tabs)/(profile)/wardrobe/index': Closet,
@@ -166,6 +166,23 @@ it('a dirty form confirms Cancel, and a finished save leaves without asking', as
   expect(screen.getByText('Profile root')).toBeOnTheScreen();
 });
 
+// The confirmed exit is the one that was asked for: back pops to the Closet, once.
+it('a confirmed discard leaves the dirty form, and declining keeps it', async () => {
+  dirty = true;
+  await renderApp('/wardrobe?category=top');
+  await act(() => router.push('/wardrobe/new'));
+
+  await act(() => router.back());
+  expect(confirmation).toHaveBeenCalledTimes(1);
+  expect(screen.getByText('Form')).toBeOnTheScreen();
+
+  await act(() => router.back());
+  expect(confirmation).toHaveBeenCalledTimes(2);
+  await act(() => confirmation.mock.calls[1]?.[1]());
+  expect(screen.getByText('Closet top - -')).toBeOnTheScreen();
+  expect(confirmation).toHaveBeenCalledTimes(2);
+});
+
 // The save keeps running, so a back gesture or the header's back must not leave the form
 // or offer to discard what is being written; Cancel is disabled for the same reason.
 it('a form that is saving stays put on back, without offering to discard', async () => {
@@ -186,7 +203,7 @@ it('a form that is saving stays put on back, without offering to discard', async
 it('an edit after an add returns to the same Closet list, and the add is no longer news', async () => {
   await renderRouter(
     {
-      '(tabs)/_layout': () => <Tabs />,
+      '(tabs)/_layout': () => <Tabs><Tabs.Screen name="(profile)" /></Tabs>,
       '(tabs)/(profile)/_layout': profileStackLayout,
       '(tabs)/(profile)/profile': () => <Text>Profile root</Text>,
       '(tabs)/(profile)/wardrobe/index': WardrobeRoute,

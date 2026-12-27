@@ -1,5 +1,5 @@
 import { Fragment, useState, type Dispatch, type ReactNode, type RefObject, type SetStateAction } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, View, type ViewInstance } from 'react-native';
 
 import { AppText, Button, Icon, Presence, PressScale, useTextScaling } from '@/components/ui';
 import { buttonGeometry } from '@/components/ui/primitive-contracts';
@@ -191,7 +191,7 @@ function DetailRow({
   text: ReactNode;
   /** Without a press, the words speak this as their own element. */
   textLabel?: string;
-  textRef?: (node: View | null) => void;
+  textRef?: (node: ViewInstance | null) => void;
   textTestID?: string;
   control: ReactNode;
   testID: string;
@@ -343,7 +343,7 @@ export function OutfitDetailPieceRows({
   /** Present while a layer slot is free: "Add a layer" follows the rows. */
   onAddLayer?: () => void;
   /** Each empty row's words, so focus can land there once its piece has gone. */
-  emptyTargets?: RefObject<Map<RemovableSlot, View>>;
+  emptyTargets?: RefObject<Map<RemovableSlot, ViewInstance>>;
 }>) {
   const { controlScale } = useTextScaling();
   const theme = useKuyaraTheme();

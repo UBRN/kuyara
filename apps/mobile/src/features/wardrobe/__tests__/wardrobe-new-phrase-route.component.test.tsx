@@ -54,7 +54,7 @@ function Closet() {
 async function renderNew(initialUrl: string) {
   await renderRouter(
     {
-      '(tabs)/_layout': () => <Tabs />,
+      '(tabs)/_layout': () => <Tabs><Tabs.Screen name="(profile)" /></Tabs>,
       '(tabs)/(profile)/_layout': profileStackLayout,
       '(tabs)/(profile)/profile': () => <Text>Profile root</Text>,
       '(tabs)/(profile)/wardrobe/index': Closet,

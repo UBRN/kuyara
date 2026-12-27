@@ -1,5 +1,5 @@
 import { act, fireEvent, render, within } from '@testing-library/react-native';
-import { AccessibilityInfo, StyleSheet, View } from 'react-native';
+import { AccessibilityInfo, StyleSheet, View, type ViewInstance } from 'react-native';
 
 import {
   closetColorOptions,
@@ -314,7 +314,7 @@ test('the open piece sheet registers its head, ownership choice and Close for th
     </LocalizationContext>
   );
   // Nothing is offered until the sheet has laid out and knows where it starts.
-  const measure = jest.spyOn(View.prototype as unknown as { measureInWindow: View['measureInWindow'] }, 'measureInWindow')
+  const measure = jest.spyOn(View.prototype as unknown as ViewInstance, 'measureInWindow')
     .mockImplementation((callback) => callback(0, 16, 390, 373));
   const result = await render(sheet(target));
   expect(['sheet-area', 'sheet-close'].map((id) => registry.has(id as 'sheet-area')))

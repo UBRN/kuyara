@@ -1699,6 +1699,39 @@ test('the font scale setter, file uri builder, file system fake and source walk 
   assert.deepEqual(copies, []);
 });
 
+// The router's own default on iOS 26 is a transparent header in the system font, which screens
+// without an adjusting scroll view would slide under. The app's headers keep the theme's.
+test('the root layout keeps the themed header on iOS 26', () => {
+  const source = readFileSync(path.join(sourceRoot, 'app/_layout.tsx'), 'utf8');
+  assert.match(source, /^enableLegacyHeaderAppearance\(\);$/m);
+});
+
+// A SwiftUI `Host` larger than its content puts it at the top leading corner unless told
+// otherwise, which moves a 44 pt glass button or a colour well off its own centre. A list host
+// measures the viewport and has no spare room, and the universal `Host` has no such prop.
+test('every fixed-size SwiftUI Host centres its content', () => {
+  const hits = [];
+  for (const file of sourceFiles().filter((name) => name.startsWith('components/ui/'))) {
+    const source = readFileSync(path.join(sourceRoot, file), 'utf8');
+    const destructured = /\bconst \{[^}]*\bHost\b[^}]*\} = swiftUI;/.test(source);
+    for (const [tag, name] of source.matchAll(/<(swiftUI\.Host|Host)\b[^>]*>/g)) {
+      if (name === 'Host' && !destructured) continue;
+      if (!/useViewportSizeMeasurement|alignment="center"/.test(tag)) hits.push(`${file}: ${tag.replace(/\s+/g, ' ')}`);
+    }
+  }
+  assert.deepEqual(hits, [], 'pass alignment="center"');
+});
+
+// `File.write` returns a promise, so a call left unawaited hides its failure and lets the next
+// step run before the text is on disk. Every store writes with `writeSync`.
+test('files are written with writeSync, never an unawaited File.write', () => {
+  const hits = sourceFiles().filter((file) => {
+    const source = readFileSync(path.join(sourceRoot, file), 'utf8');
+    return /['"]expo-file-system['"]/.test(source) && /(?<!\bthis)\.write\(/.test(source);
+  });
+  assert.deepEqual(hits, [], 'use File.writeSync');
+});
+
 // The Closet's per-state lists, category summaries and default category are derived once, in
 // wardrobe/application/closet-categories.ts; screens never filter records by entry state.
 test('records are split by entry state only by the closet categories owner', () => {

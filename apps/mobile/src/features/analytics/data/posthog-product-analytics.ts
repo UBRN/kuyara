@@ -78,7 +78,7 @@ export function createFileStorage(): SyncStringStorage {
       const file = new File(Paths.document, key);
       return file.exists ? file.textSync() : null;
     },
-    setItem: (key, value) => { new File(Paths.document, key).write(value); },
+    setItem: (key, value) => { new File(Paths.document, key).writeSync(value); },
   };
 }
 

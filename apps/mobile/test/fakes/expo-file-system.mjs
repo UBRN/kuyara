@@ -88,9 +88,15 @@ export function installFakeExpoFileSystem({
       return fake.files.get(this.uri);
     }
 
-    write(value) {
+    writeSync(value) {
       throwOnWrite();
       fake.files.set(this.uri, value);
+    }
+
+    // As on the device, the text lands later and a failure rejects instead of throwing.
+    async write(value) {
+      await Promise.resolve();
+      this.writeSync(value);
     }
 
     moveSync(destination, options) {

@@ -5,6 +5,7 @@ import {
   FlatList,
   Platform,
   ScrollView,
+  type ScrollViewInstance,
   StyleSheet,
   View,
   useWindowDimensions,
@@ -238,7 +239,7 @@ export function WardrobeListScreen({
   const { width: windowWidth } = useWindowDimensions();
   const copy = messages.wardrobe;
   const listRef = useRef<FlatList<ClosetRow>>(null);
-  const stripRef = useRef<ScrollView>(null);
+  const stripRef = useRef<ScrollViewInstance>(null);
   const tabOffsets = useRef<Partial<Record<StructuralCategory, number>>>({});
   const revealHandled = useRef(false);
   // Read once, at the mount the add flow returned to. Later it must not change: a tile

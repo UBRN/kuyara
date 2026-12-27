@@ -22,11 +22,11 @@ import { KuyaraThemeContext } from '@/theme/theme-context';
 const mockHistoryFocus = { refocus: undefined as (() => void) | undefined };
 const mockOpenTabRoot = jest.fn();
 jest.mock('@/navigation/open-tab-root', () => ({ useOpenTabRoot: () => mockOpenTabRoot }));
+jest.mock('@/components/ui/use-transition-landed', () => ({ useTransitionLanded: () => true }));
 jest.mock('expo-router', () => {
   const actualReact = jest.requireActual('react') as typeof import('react');
   return {
     Stack: { Screen: () => null },
-    useNavigation: () => ({ addListener: () => () => undefined, getState: () => ({ index: 0 }) }),
     useFocusEffect: (callback: () => void | (() => void)) =>
       actualReact.useEffect(() => {
         let cleanup = callback();

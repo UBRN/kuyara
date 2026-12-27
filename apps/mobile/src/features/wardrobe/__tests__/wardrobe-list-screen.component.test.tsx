@@ -23,9 +23,8 @@ import { EasierToSeeContext, SystemVisibilityContext } from '@/theme/easier-to-s
 // A tile is an expo-router `Link`, which navigates through the router's own `linkTo`; this
 // screen renders outside a router, so the test reads the navigation it asks for there.
 const mockLinkTo = jest.fn();
-jest.mock('expo-router/build/global-state/routing', () => ({
-  ...jest.requireActual('expo-router/build/global-state/routing'),
-  linkTo: (...args: unknown[]) => mockLinkTo(...args),
+jest.mock('expo-router/build/global-state/useRouterActions', () => ({
+  useRouterActions: () => ({ linkTo: (...args: unknown[]) => mockLinkTo(...args) }),
 }));
 
 const initialMetrics = {

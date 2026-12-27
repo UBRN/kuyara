@@ -78,7 +78,7 @@ export function NativeColorWell({
       accessible
       style={[styles.well, disabled && styles.disabled]}
       testID={testID}>
-      <swiftUI.Host colorScheme={theme.isDark ? 'dark' : 'light'} style={styles.host}>
+      <swiftUI.Host alignment="center" colorScheme={theme.isDark ? 'dark' : 'light'} style={styles.host}>
         <swiftUI.ColorPicker
           label={accessibilityLabel}
           modifiers={[

@@ -248,7 +248,7 @@ test('live preferences and support propagate localized behavior without remounti
   mockProfile = { ...createProfile(), analyticsConsent: 'granted' };
   const onMount = jest.fn();
   const analytics = new RecordingProductAnalytics('granted');
-  const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
+  const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
   // Kuyara's own pages and the licence open over the app; the store review page leaves it.
   const openPage = jest.spyOn(WebBrowser, 'openBrowserAsync').mockResolvedValue({ type: WebBrowser.WebBrowserResultType.OPENED });
   const result = await render(
@@ -283,7 +283,7 @@ test('live preferences and support propagate localized behavior without remounti
   expect(result.getByText(messages.en.settings.supportRow)).toBeOnTheScreen();
   await fireEvent.press(result.getByTestId('settings-support-row'));
   expect(openPage).toHaveBeenLastCalledWith('https://ubrn.github.io/kuyara/support?lang=en');
-  const share = jest.spyOn(Share, 'share').mockResolvedValue({ action: Share.sharedAction });
+  const share = jest.spyOn(Share, 'share').mockResolvedValue({ action: Share.sharedAction, activityType: undefined });
   await fireEvent.press(result.getByTestId('settings-share-row'));
   expect(share).toHaveBeenLastCalledWith({
     message: messages.en.settings.shareText,

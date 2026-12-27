@@ -1,6 +1,6 @@
 import { act, fireEvent, render, within } from '@testing-library/react-native';
 import type { ReactElement } from 'react';
-import { AccessibilityInfo, Alert, AppState, Dimensions, StyleSheet, View } from 'react-native';
+import { AccessibilityInfo, Alert, AppState, Dimensions, StyleSheet, View, type ViewInstance } from 'react-native';
 import * as Reanimated from 'react-native-reanimated';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
@@ -468,7 +468,7 @@ describe('the hand-off to Today', () => {
     'first-generation-stage': [16, 120, 358, 420],
   };
   beforeEach(() => {
-    jest.spyOn(View.prototype, 'measureInWindow').mockImplementation(function measured(
+    jest.spyOn(View.prototype as unknown as ViewInstance, 'measureInWindow').mockImplementation(function measured(
       this: { props: { testID?: string } },
       done: (...frame: number[]) => void,
     ) {

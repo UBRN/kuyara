@@ -1,6 +1,6 @@
 import { act, fireEvent, render, within } from '@testing-library/react-native';
 import { use, useEffect, useSyncExternalStore, type ReactNode } from 'react';
-import { AccessibilityInfo, Dimensions, Text, View } from 'react-native';
+import { AccessibilityInfo, Dimensions, Text, View, type ViewInstance } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { LaunchRevealContext } from '@/components/ui/launch-curtain';
@@ -428,7 +428,7 @@ test('the stand-in performs a screen\'s registered action, the system back or th
 test('the piece sheet offers Close and its area only once it has laid out, and again when it moves', async () => {
   // The Simulator's frames: the sheet's content 16 points under its top, Close 16 in.
   let sheetFrame: TourRect | null = null;
-  const measure = jest.spyOn(View.prototype as unknown as { measureInWindow: View['measureInWindow'] }, 'measureInWindow')
+  const measure = jest.spyOn(View.prototype as unknown as ViewInstance, 'measureInWindow')
     .mockImplementation(function measureInWindow(this: View, callback) {
       const props = (this as unknown as { props: { testID?: string; children?: { props?: { testID?: string } } } }).props;
       if (props.testID === 'walkthrough-sheet-scope') {

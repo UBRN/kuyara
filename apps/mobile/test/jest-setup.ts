@@ -1,6 +1,13 @@
 // The outfit detail board's gestures (Phase 7) run through gesture-handler's own Jest mocks.
 import 'react-native-gesture-handler/jestSetup';
 
+// The root layout wraps the whole app in `GestureHandlerRootView`, and a detector outside one
+// throws. A suite renders one screen without that layout, so it counts as being under the root.
+jest.mock('react-native-gesture-handler/lib/module/GestureHandlerRootViewContext', () => ({
+  __esModule: true,
+  default: jest.requireActual('react').createContext(true),
+}));
+
 jest.mock('react-native-worklets', () =>
   jest.requireActual('react-native-worklets/src/mock'),
 );

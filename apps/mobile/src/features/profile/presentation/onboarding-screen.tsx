@@ -6,8 +6,9 @@ import {
   KeyboardAvoidingView,
   Platform,
   StyleSheet,
-  Text,
+  type TextInstance,
   View,
+  type ViewInstance,
 } from 'react-native';
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from 'react';
 import Animated, { useAnimatedRef } from 'react-native-reanimated';
@@ -287,7 +288,7 @@ export function OnboardingScreen({
   const savingRef = useRef(false);
   const [previewWidth, setPreviewWidth] = useState(0);
   const announcedStep = useRef(false);
-  const headingRef = useRef<Text>(null);
+  const headingRef = useRef<TextInstance>(null);
   const now = useForegroundClock();
   const maximumBirthDate = useMemo(() => new Date(now), [now]);
   const { language, messages, temperatureUnit } = useLocalization();
@@ -351,8 +352,8 @@ export function OnboardingScreen({
   useEffect(() => {
     if (step === 'location') scrollOffset.current = 0;
   }, [step]);
-  const aboutFieldsRef = useRef<View>(null);
-  const footerRef = useRef<View>(null);
+  const aboutFieldsRef = useRef<ViewInstance>(null);
+  const footerRef = useRef<ViewInstance>(null);
   // The keyboard shortens the page from below and the pinned footer rises with it, over the
   // name field and the birth date row under it. Once the keyboard is up the page scrolls by the
   // least that shows both above the footer, never so far that the field leaves the top.

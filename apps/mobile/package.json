@@ -81,6 +81,7 @@
   },
   "jest": {
     "preset": "jest-expo",
+    "resolver": "react-native-reanimated/jest/resolver",
     "moduleNameMapper": {
       "^@/(.*)$": "<rootDir>/src/$1"
     },

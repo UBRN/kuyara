@@ -6,7 +6,8 @@ import {
   StyleSheet,
   useWindowDimensions,
   View,
-  type Text,
+  type ViewInstance,
+  type TextInstance,
 } from 'react-native';
 import Animated, {
   useAnimatedStyle,
@@ -104,8 +105,8 @@ export function GarmentTypePicker({
   // the strip, whose selected chip takes it. The target is waited for, so "Change" moves the
   // focus only once its fade has let the grid in.
   const pendingFocus = useRef<'row' | 'chip' | null>(focusesRowOnMount ? 'row' : null);
-  const rowNameRef = useRef<Text>(null);
-  const selectedChipRef = useRef<View>(null);
+  const rowNameRef = useRef<TextInstance>(null);
+  const selectedChipRef = useRef<ViewInstance>(null);
   useEffect(() => {
     const target = pendingFocus.current === 'row' ? rowNameRef.current
       : pendingFocus.current === 'chip' ? selectedChipRef.current : null;

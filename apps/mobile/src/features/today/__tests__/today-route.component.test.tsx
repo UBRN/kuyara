@@ -139,6 +139,12 @@ const mockPush = jest.fn();
 const mockBack = jest.fn();
 let mockParams: { id?: string; day?: string; from?: string; colors?: string } = {};
 
+// Today's cards are the library's own links, which navigate through the router's `linkTo`.
+const mockLinkTo = jest.fn();
+jest.mock('expo-router/build/global-state/useRouterActions', () => ({
+  useRouterActions: () => ({ linkTo: (...args: unknown[]) => mockLinkTo(...args) }),
+}));
+
 const mockStackScreen = jest.fn();
 const mockDispatch = jest.fn();
 const mockNavigationListeners = new Map<string, (event: { data: { closing: boolean } }) => void>();
@@ -3941,9 +3947,18 @@ test('a quick double tap on an outfit opens one detail, not two stacked on each 
     </Providers>,
   );
 
-  await fireEvent.press(result.getByTestId('today-archetype'));
-  await fireEvent.press(result.getByTestId('today-archetype'));
+  // A link skips a press its handler prevented; the default event of `fireEvent` never records one.
+  const press = () => fireEvent.press(result.getByTestId('today-archetype'), {
+    defaultPrevented: false,
+    preventDefault(this: { defaultPrevented: boolean }) {
+      this.defaultPrevented = true;
+    },
+  });
+  mockLinkTo.mockClear();
+  await press();
+  await press();
 
+  expect(mockLinkTo).toHaveBeenCalledTimes(1);
   expect(mockPush.mock.calls.filter(([href]) => typeof href === 'object' && href.pathname === '/[id]'))
     .toHaveLength(0);
 });
