@@ -7,13 +7,16 @@ import type {
   WaterProtection,
   WindProtection,
 } from '@/features/catalog/domain/garment-taxonomy';
-import { forecastHourHasNotEnded } from '@/features/weather/domain/wardrobe-day';
 import {
   readingForNow,
   type WeatherMeasurements,
   type WeatherSnapshot,
 } from '@/features/weather/domain/weather';
-import { outfitCoverage } from '@/features/recommendation/domain/outfit-coverage';
+import {
+  coverageHours,
+  mandatoryColdHours,
+  outfitCoverage,
+} from '@/features/recommendation/domain/outfit-coverage';
 import { uniqueInRankOrder } from '@/features/recommendation/domain/rank-order';
 import {
   chillyCelsius,
@@ -347,28 +350,16 @@ export function deriveClothingRequirements(
   // Leaving now, the reading for now stands for the hour in progress. A later departure counts
   // the forecast hour it falls in.
   const reading = readingForNow(snapshot, nowIso);
-  const relevantHourly = snapshot.hourly.filter(
-    ({ forecastAt }) => {
-      const forecast = Date.parse(forecastAt);
-      return forecast < windowEnd &&
-        (leavingNow ? forecast >= start : forecastHourHasNotEnded(forecast, start));
-    },
-  );
+  const relevantHourly = coverageHours(snapshot.hourly, start, leavingNow, windowEnd);
   const firstHours = relevantHourly.filter(({ forecastAt }) =>
     Date.parse(forecastAt) < start + 4 * 3600000);
   const mainHours = firstHours.length ? firstHours
     : leavingNow ? [] : relevantHourly.slice(0, 1);
   const tail = relevantHourly.filter(({ forecastAt }) =>
     Date.parse(forecastAt) >= start + 4 * 3600000);
-  const severeTail = tail.filter((hour, index) => {
-    const cold = (value: WeatherMeasurements) => Math.min(
-      value.temperatureCelsius, value.apparentTemperatureCelsius);
-    if (cold(hour) < 5) return true;
-    if (cold(hour) >= 12) return false;
-    const adjacent = (other: typeof hour | undefined) => other && cold(other) < 12 &&
-      Math.abs(Date.parse(other.forecastAt) - Date.parse(hour.forecastAt)) === 3600000;
-    return Boolean(adjacent(tail[index - 1]) || adjacent(tail[index + 1]));
-  });
+  // Read over the whole window, so two cold hours on either side of the four-hour mark still pair.
+  const severeTail = mandatoryColdHours(relevantHourly).filter(({ forecastAt }) =>
+    Date.parse(forecastAt) >= start + 4 * 3600000);
   // A future departure never uses the present reading as its main weather. Missing hours
   // use whichever forecast hours remain; a completely empty forecast falls back safely.
   const primaryMeasurements: readonly WeatherMeasurements[] = [
@@ -412,16 +403,15 @@ export function deriveClothingRequirements(
   // so the side the current conditions trigger stays mandatory and the side only later
   // hours trigger becomes optional. When neither is current, protection wins over
   // comfort: the cold side stays mandatory.
-  // For a later departure the first hour starting once it has left stands for the current side:
-  // the hour it falls in is mostly behind it by then.
-  const primary = leavingNow ? reading
-    : mainHours.find(({ forecastAt }) => Date.parse(forecastAt) >= start) ?? mainHours[0] ?? reading;
-  const currentCold = Math.min(primary.temperatureCelsius, primary.apparentTemperatureCelsius);
-  const currentHeat = Math.max(primary.temperatureCelsius, primary.apparentTemperatureCelsius);
+  // A later departure has two hours that could be the current one, the one it falls in and the
+  // first that starts after it: the heat side stays mandatory only when both are hot.
+  const departureHours = leavingNow || !mainHours.length ? [reading] : [mainHours[0],
+    mainHours.find(({ forecastAt }) => Date.parse(forecastAt) >= start) ?? mainHours[0]];
+  const hotNow = departureHours.every((hour) =>
+    Math.max(hour.temperatureCelsius, hour.apparentTemperatureCelsius) >= veryHotCelsius &&
+    Math.min(hour.temperatureCelsius, hour.apparentTemperatureCelsius) >= chillyCelsius);
   const conflicting = coldExposure < chillyCelsius && heatExposure >= veryHotCelsius;
-  const coldDemoted = conflicting && severeTail.length === 0
-    && currentHeat >= veryHotCelsius
-    && currentCold >= chillyCelsius;
+  const coldDemoted = conflicting && severeTail.length === 0 && hotNow;
   const heatDemoted = conflicting && !coldDemoted;
   const candidates: ClothingRequirement[] = [];
 

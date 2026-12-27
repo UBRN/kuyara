@@ -196,6 +196,24 @@ test('the mostly gone hour a later departure falls in does not demote the warm l
   }
 });
 
+test('a fresh choice and its caption read the same hours, on both sides of the four-hour mark', () => {
+  const measured = (temperature) => ({ temperatureCelsius: temperature, apparentTemperatureCelsius: temperature });
+  for (const [name, now, departure, temperatures] of [
+    // 18:00 falls inside the first four hours of a 14:15 departure and 19:00 after them.
+    ['mild first hour', '12:00', '14:15', [['14:00', 24], ['15:00', 28], ['16:00', 24], ['17:00', 17], ['18:00', 11], ['19:00', 11]]],
+    ['hot first hours', '12:00', '14:15', [['14:00', 28], ['15:00', 28], ['16:00', 24], ['17:00', 17], ['18:00', 11], ['19:00', 11]]],
+    ['both inside', '12:00', '14:15', [['14:00', 24], ['15:00', 28], ['16:00', 24], ['17:00', 11], ['18:00', 11]]],
+    ['leaving now', '14:00', '14:00', [['14:00', 28], ['15:00', 24], ['16:00', 24], ['17:00', 11], ['18:00', 11]]],
+  ]) {
+    const hours = temperatures.map(([clock, temperature]) => hour(clock, measured(temperature)));
+    const snapshot = { ...weather(hours, hours[0], at(now)), timeZone: 'UTC',
+      minimumTemperatureCelsius: 11, maximumTemperatureCelsius: 28 };
+    const chosen = deriveClothingRequirements(snapshot, at(now), at(departure));
+    assert.equal(chosen.requirements.find(({ kind }) => kind === 'thermal')?.priority, 'mandatory', name);
+    assert.equal(coverageDrift(chosen, snapshot, at(now), outfitCoverage(at(departure), 'UTC')), null, name);
+  }
+});
+
 test('a stale reading gives way to the forecast hour that contains now', () => {
   // Fetched at 13:00 under a dry sky; by 14:20 the snapshot is stale and its 14:00 hour rains.
   const hours = [hour('13:00'), hour('14:00', { condition: 'rain' }), hour('15:00')];
