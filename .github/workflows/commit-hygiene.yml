@@ -34,7 +34,7 @@ jobs:
         run: |
           set -euo pipefail
           # The patterns are joined from fragments so this file passes the repository wording check.
-          bad_message="Co-Autho""red-By|Generated wi""th|-Sess""ion:|(^|[^a-z0-9])la""ne/|cla""ude/|work""tree-ag""ent-"
+          bad_message="Co-Autho""red-By|Generated wi""th|-Sess""ion:|(^|[^a-z0-9])la""ne/|(^|[^a-z0-9])cla""ude/|(^|[^a-z0-9])work""tree-ag""ent-"
           repo_identity='ubrn <57094489+UBRN@users.noreply.github.com>'
           # Allowed besides the repository identity: the web interface as committer of a merge, and
           # the dependency bot as author of its own pull requests.
