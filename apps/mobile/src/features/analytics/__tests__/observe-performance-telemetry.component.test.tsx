@@ -208,9 +208,10 @@ describe('the Observe adapter and consent', () => {
   });
 
   // Observe's own consent is granted while unset, and then it stores rows and later sends crash
-  // reports from before the answer. The config plugin starts every install at `not-granted`;
-  // the adapter hands Observe each answer, so nothing is stored without consent and a withdrawal
-  // also deletes what Observe kept on the device.
+  // reports from before the answer. The config plugin starts every install at `not-granted`.
+  // The adapter hands Observe the stored answer at launch and a revoke on withdrawal. A grant
+  // inside the session reaches Observe only at the next launch, because Observe saves the
+  // current launch's startup metrics, measured before the answer, when it is granted.
   it('hands Observe the stored answer at launch', () => {
     configureObserveTelemetry({ dispatchingEnabled: false, readConsent });
     expect(mockObserve.setConsent).toHaveBeenLastCalledWith('not-granted');
@@ -220,7 +221,7 @@ describe('the Observe adapter and consent', () => {
     expect(mockObserve.setConsent).toHaveBeenLastCalledWith('granted');
   });
 
-  it('revokes Observe consent on withdrawal and grants it only after the cursor flush', async () => {
+  it('revokes Observe consent on withdrawal, and leaves a grant in the session to the next launch', async () => {
     storedConsent = 'granted';
     configureObserveTelemetry({ dispatchingEnabled: true, readConsent });
     mockObserve.setConsent.mockClear();
@@ -229,34 +230,21 @@ describe('the Observe adapter and consent', () => {
     await observePerformanceTelemetry.setDispatching(false);
     expect(mockObserve.setConsent).toHaveBeenCalledWith('not-granted');
 
-    let finishDispatch!: () => void;
-    mockObserve.dispatchEvents.mockImplementationOnce(() => new Promise<void>((resolve) => {
-      finishDispatch = resolve;
-    }));
     mockObserve.setConsent.mockClear();
     storedConsent = 'granted';
-    const grant = observePerformanceTelemetry.setDispatching(true);
+    await observePerformanceTelemetry.setDispatching(true);
     expect(mockObserve.setConsent).not.toHaveBeenCalled();
-    finishDispatch();
-    await grant;
-    expect(mockObserve.setConsent).toHaveBeenCalledWith('granted');
   });
 
-  it('does not grant Observe consent if consent is withdrawn during the cursor flush', async () => {
-    configureObserveTelemetry({ dispatchingEnabled: false, readConsent });
-    let finishDispatch!: () => void;
-    mockObserve.dispatchEvents.mockImplementationOnce(() => new Promise<void>((resolve) => {
-      finishDispatch = resolve;
-    }));
-
+  it('fails the withdrawal when Observe cannot save the revoke', async () => {
     storedConsent = 'granted';
-    const grant = observePerformanceTelemetry.setDispatching(true);
-    storedConsent = 'withdrawn';
-    await observePerformanceTelemetry.setDispatching(false);
-    finishDispatch();
-    await grant;
+    configureObserveTelemetry({ dispatchingEnabled: true, readConsent });
+    mockObserve.setConsent.mockRejectedValueOnce(new Error('consent not saved'));
 
-    expect(mockObserve.setConsent).not.toHaveBeenCalledWith('granted');
+    storedConsent = 'withdrawn';
+    await expect(observePerformanceTelemetry.setDispatching(false)).rejects.toThrow('consent not saved');
+    emitBoth();
+    expectNothingRecorded();
   });
 
   it('stored withdrawal gates JS emission even when native reconfiguration fails', () => {

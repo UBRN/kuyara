@@ -13,10 +13,11 @@
 //   first import of `expo-app-metrics`; only dispatch is consent-gated.
 // - The library has its own consent, which it reads as granted while Info.plist carries none,
 //   and then it stores rows and later sends crash reports from before the answer. The config
-//   plugin in app.json starts every install at `not-granted`, and `handConsent()` gives Observe
-//   each answer: while not granted it stores nothing, and a revoke deletes what it kept. A grant
-//   after a revoke in the same process starts collection at the next launch. `dispatchingEnabled`
-//   stays as a second gate. Network traces are opt-in and off.
+//   plugin in app.json starts every install at `not-granted`. The stored answer reaches Observe
+//   at launch and a withdrawal revokes at once: while not granted it stores nothing, and a revoke
+//   deletes what it kept. A grant inside the session reaches Observe only at the next launch,
+//   because a grant makes it save the current launch's startup metrics, measured before the
+//   answer. `dispatchingEnabled` stays as a second gate. Network traces are opt-in and off.
 // - Both packages call `requireNativeModule` at module scope, which throws wherever the
 //   native module is absent (web, a build without the module). The require below is guarded
 //   so importing this adapter is always safe and telemetry simply goes silent.
@@ -79,12 +80,16 @@ function apply(configuration: ObserveConfiguration): void {
   applied = configuration;
 }
 
-async function handConsent(granted: boolean): Promise<void> {
+async function handLaunchConsent(granted: boolean): Promise<void> {
   try {
     await observe?.Observe.setConsent(granted ? 'granted' : 'not-granted');
   } catch {
     // Safe: the answer stays stored and `dispatchingEnabled` still gates delivery.
   }
+}
+
+async function revokeConsent(): Promise<void> {
+  await observe?.Observe.setConsent('not-granted');
 }
 
 // A debug build dispatches nothing in normal operation. The flag exists so one verification
@@ -104,7 +109,7 @@ export function configureObserveTelemetry(
   }>,
 ): void {
   if (input.readConsent) readStoredConsent = input.readConsent;
-  void handConsent(input.dispatchingEnabled);
+  void handLaunchConsent(input.dispatchingEnabled);
   try {
     apply({
       dispatchingEnabled: input.dispatchingEnabled,
@@ -157,7 +162,7 @@ export const observePerformanceTelemetry: PerformanceTelemetry = {
       dispatchInDebug: applied?.dispatchInDebug ?? dispatchInDebugRequested(),
     };
     if (!enabled) {
-      const revoke = handConsent(false);
+      const revoke = revokeConsent();
       apply(configuration);
       return revoke;
     }
@@ -167,9 +172,7 @@ export const observePerformanceTelemetry: PerformanceTelemetry = {
       .then(() => {
         if (change === dispatchChange && readStoredConsent() === 'granted') {
           apply(configuration);
-          return handConsent(true);
         }
-        return undefined;
       });
   },
 };

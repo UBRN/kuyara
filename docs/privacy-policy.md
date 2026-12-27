@@ -90,12 +90,13 @@ kuyara sends:
   to kuyara's analytics provider, PostHog, in the EU under the same consent answer.
 - **Network performance.** For the app launch window: whether the device is online, the
   connection type and whether it is metered or in Low Data Mode, how many requests ran and
-  failed, their bytes and duration, and for the slowest request its host name, status code,
-  timing and size.
+  failed, their bytes, duration and throughput, and for the slowest request its host name,
+  status code, timing and size.
 - **Technical details.** A random per-installation identifier created by the Expo package,
   the OS name and version, generic device model name and model identifier (not the name you
   gave your device), language, app identifier, version, build number, runtime version, and
-  update and channel identifiers. The package attaches these details to every payload. The
+  update and channel identifiers, battery level and charging state, Low Power Mode and the
+  device's thermal state. The package attaches these details to every payload. The
   per-installation identifier is separate from the analytics identifier. The two are never
   joined to each other or to your profile.
 
@@ -109,15 +110,11 @@ Observe retains this data for 90 days.
 contents or photos; your name or anything you type; profile preferences; AI prompts or
 responses; the analytics identifier or the app's local profile identifier.
 
-One technical limit applies. The Expo package may automatically write technical error
-records before you answer the consent question. When you accept, kuyara first asks the
-package to skip every record already written, so those records are normally not delivered.
-In rare cases a record from before your answer can still be delivered: a crash report from
-an earlier launch that iOS hands to the app only after you accept; a record written while
-sharing was off, if a delivery attempt had failed shortly before you turned sharing back on;
-and, on the first launch after installing, launch timing, if the app is sent to the
-background before kuyara has started. After you answer "no", Observe sends no further
-records while sharing is off; the separate Expo launch requests below still run.
+Until you accept, the Expo package stores nothing and sends nothing. When you accept,
+collection starts at the next launch, so nothing measured before your answer is sent, and
+crash reports from before it are dropped. When you turn sharing off, the package stops at
+once and deletes what it kept on your device; a delivery already under way can still
+finish. The separate Expo launch requests below run either way.
 
 Under Apple's App Store definitions, this data is linked to you through the per-installation
 identifier. It is not used for tracking.

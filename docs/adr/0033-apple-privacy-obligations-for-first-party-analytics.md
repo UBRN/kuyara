@@ -512,7 +512,8 @@ The App Store privacy disclosure and the privacy policy must meet these conditio
   `EASClientID.uuid()` in `expo-eas-client`, stored in
   `UserDefaults.standard` under `expo.eas-client-id`), OS name and version, device model
   name and identifier, language tag, app identifier, version, build number, update id,
-  channel and runtime version, and a launch-window network rollup (`expo.network.*`, from
+  channel and runtime version, battery level and charging state, Low Power Mode and thermal
+  state (`expo.device.*`), and a launch-window network rollup (`expo.network.*`, from
   `expo-app-metrics` `ios/Utils/MetricParamsBuilder.swift`): connected, connection type,
   expensive and constrained flags, request count, failures, bytes and total duration, and for
   the slowest request its host, duration, status code, time to first byte and bytes, plus
@@ -575,15 +576,16 @@ The App Store privacy disclosure and the privacy policy must meet these conditio
   Observe has its own consent, which it reads as granted while `Info.plist` carries none
   (`expo-app-metrics/ios/ObserveConsent.swift`). The `expo-observe` config plugin in
   `app.json` sets `consent` to `not-granted`, so every install starts without it, and the
-  adapter hands Observe each answer through `Observe.setConsent`: the stored answer at launch,
-  a revoke on withdrawal, a grant after a grant has been stored. While not granted the package
-  stores nothing and sends nothing; a revoke stops collection and deletes the Observe data on
-  the device, keeping only the install identifier; a grant records its time, and MetricKit
-  crash reports from before it are dropped (`ios/MetricKitSubscriber.swift`). A grant after a
-  revoke in the same process starts collection at the next launch. `dispatchingEnabled` stays
-  as a second gate on delivery, and the app's own `logEvent` and `reportError` calls are gated
-  on consent too. On a grant, the adapter awaits `Observe.dispatchEvents()` while dispatch is
-  disabled before enabling delivery and handing over the grant.
+  adapter calls `Observe.setConsent` with the stored answer at launch and with a revoke on
+  withdrawal; a revoke the package cannot save fails the withdrawal. A grant given inside a
+  session reaches Observe only at the next launch, because a grant makes the package save the
+  current launch's startup metrics, which were measured before the answer
+  (`AppMetrics.setConsent`). While not granted the package stores nothing and sends nothing;
+  a revoke stops collection and deletes the Observe data on the device, keeping only the
+  install identifier, though a request already sent can still complete; a grant records its
+  time, and MetricKit crash reports from before it are dropped
+  (`ios/MetricKitSubscriber.swift`). `dispatchingEnabled` stays as a second gate on delivery,
+  and the app's own `logEvent` and `reportError` calls are gated on consent too.
 
   Linkage follows section 5: these rows are declared **linked to the user**, on the same
   reasoning that made the analytics identifier linked. Tracking stays "no": the identifier

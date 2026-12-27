@@ -93,12 +93,13 @@ Kabul edersen kuyara şunları gönderir:
   kuyara'nın analitik sağlayıcısı PostHog'a da, AB bölgesine gider.
 - **Ağ performansı.** Uygulamanın açılış aralığı için: cihazın bağlı olup olmadığı,
   bağlantı türü ve ücretli ya da Az Veri Modu'nda olup olmadığı, kaç isteğin çalışıp kaçının
-  başarısız olduğu, bunların bayt ve süreleri; en yavaş istek için sunucu adı, durum kodu,
-  süresi ve boyutu.
+  başarısız olduğu, bunların bayt, süre ve aktarım hızı; en yavaş istek için sunucu adı,
+  durum kodu, süresi ve boyutu.
 - **Teknik bilgiler.** Expo paketinin oluşturduğu rastgele kurulum kimliği, işletim
   sisteminin adı ve sürümü, genel cihaz model adı ve model kimliği (cihazına verdiğin ad
   değil), dil, uygulama kimliği, sürüm, derleme numarası, çalışma zamanı sürümü, güncelleme
-  ve kanal kimlikleri. Paket bu bilgileri gönderilen her veriye ekler. Kurulum kimliği
+  ve kanal kimlikleri, pil düzeyi ve şarj durumu, Düşük Güç Modu ve cihazın ısı durumu. Paket
+  bu bilgileri gönderilen her veriye ekler. Kurulum kimliği
   analitik kimliğinden ayrıdır. Bu iki kimlik birbiriyle veya profilinle asla birleştirilmez.
 
 **Neden.** Yavaş açılışları, hataları ve çökmeleri bulup düzeltmek için. Başka hiçbir amaçla kullanılmaz.
@@ -111,15 +112,11 @@ Observe bu verileri 90 gün saklar.
 Gardırop içeriği veya fotoğrafları; adın veya yazdığın herhangi bir şey; profil tercihlerin;
 yapay zeka istemleri veya yanıtları; analitik kimliği veya uygulamanın yerel profil kimliği.
 
-Bir teknik sınır vardır. Expo paketi, onay sorusunu yanıtlamadan önce teknik hata kayıtlarını
-otomatik olarak yazabilir. Kabul ettiğinde kuyara önce pakete o ana kadar yazılmış bütün
-kayıtları atlamasını söyler, bu yüzden bu kayıtlar normalde gönderilmez. Nadir durumlarda
-yanıtından önceki bir kayıt yine de gönderilebilir: daha önceki bir açılışa ait ve iOS'un
-uygulamaya ancak sen kabul ettikten sonra ilettiği bir çökme raporu; paylaşım kapalıyken
-yazılmış bir kayıt, paylaşımı yeniden açmandan kısa süre önce bir gönderim denemesi başarısız
-olduysa; ve kurulumdan sonraki ilk açılışta, uygulama kuyara başlamadan arka plana
-gönderilirse açılış süresi. "Hayır" yanıtından sonra paylaşım kapalıyken Observe yeni
-kayıt göndermez; aşağıdaki ayrı Expo açılış istekleri yine de çalışır.
+Sen kabul edene kadar Expo paketi hiçbir şey saklamaz ve göndermez. Kabul ettiğinde toplama
+bir sonraki açılışta başlar; böylece yanıtından önce ölçülen hiçbir şey gönderilmez, ondan
+önceki çökme raporları da atılır. Paylaşımı kapattığında paket hemen durur ve cihazında
+tuttuklarını siler; o an süren bir gönderim yine de tamamlanabilir. Aşağıdaki ayrı Expo
+açılış istekleri her durumda çalışır.
 
 Apple'ın App Store tanımlarına göre bu veri, kurulum kimliği üzerinden "kullanıcıyla
 ilişkili" sayılır. İzleme için kullanılmaz.
