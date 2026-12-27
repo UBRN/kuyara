@@ -219,3 +219,35 @@ test('the router forwards the execution context to every route handler', async (
     ['places', ctx], ['account', ctx], ['feedback', ctx], ['weather', ctx], ['weather', ctx], ['ai', ctx], ['ai', ctx], ['probe', ctx], ['probe-v2', ctx], ['app-config', ctx],
   ]);
 });
+
+// An unexpected throw in any route answers with the stable JSON envelope, never workerd's HTML
+// error page, and nothing of the thrown error (message, stack, provider text) leaves the Worker.
+test('a route that throws answers 500 internal_error and leaks nothing of the error', async () => {
+  const warnings: unknown[] = [];
+  const originalWarn = console.warn;
+  console.warn = (entry: unknown) => { warnings.push(entry); };
+  try {
+    const thrown = new Error('provider said: secret-token-123 at /internal/config');
+    const handle = createRouter({
+      placeSearchHandler: async () => { throw thrown; },
+      accountDeleteHandler: async () => { throw thrown; },
+      feedbackHandler: () => { throw thrown; },
+      weatherHandler: async () => { throw thrown; },
+      aiHandler: async () => { throw 'not an Error'; },
+      probeHandler: async () => { throw thrown; },
+      probeV2Handler: async () => { throw thrown; },
+      appConfigHandler: async () => { throw thrown; },
+      aiReady: true,
+    });
+    for (const path of ['/v1/weather', '/v2/ai/recommend', '/v1/feedback', '/v1/places/search']) {
+      const response = await handle(new Request(`http://localhost${path}`, { method: 'POST' }), fakeContext());
+      const text = await response.clone().text();
+      assert.equal(text.includes('secret-token-123'), false, path);
+      await assertJson(response, 500, { error: { code: 'internal_error' } });
+    }
+    assert.deepEqual(warnings.at(0), { event: 'route_threw', route: '/v1/weather', error: 'Error' });
+    assert.deepEqual(warnings.at(1), { event: 'route_threw', route: '/v2/ai/recommend', error: 'string' });
+  } finally {
+    console.warn = originalWarn;
+  }
+});

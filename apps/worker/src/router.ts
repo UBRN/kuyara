@@ -53,7 +53,7 @@ export function createRouter({
   appConfigHandler,
   aiReady,
 }: Dependencies): Handler {
-  return async (request: Request, ctx: ExecutionContext): Promise<Response> => {
+  const route = async (request: Request, ctx: ExecutionContext): Promise<Response> => {
     const pathname = new URL(request.url).pathname;
     if (pathname === placeSearchV1Path) return placeSearchHandler(request, ctx);
     if (pathname === accountDeleteV1Path) return accountDeleteHandler(request, ctx);
@@ -87,5 +87,21 @@ export function createRouter({
     }
 
     return errorResponse(404, 'not_found');
+  };
+
+  // An unexpected throw answers with the stable envelope instead of workerd's HTML error page.
+  // The log keeps the route and the thrown value's class only: a message can quote a provider
+  // response or a request value.
+  return async (request, ctx) => {
+    try {
+      return await route(request, ctx);
+    } catch (error) {
+      console.warn({
+        event: 'route_threw',
+        route: new URL(request.url).pathname,
+        error: error instanceof Error ? error.name : typeof error,
+      });
+      return errorResponse(500, 'internal_error');
+    }
   };
 }
