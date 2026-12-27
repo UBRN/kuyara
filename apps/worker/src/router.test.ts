@@ -257,3 +257,40 @@ test('a route that throws answers its generic error code and leaks nothing of th
     console.warn = originalWarn;
   }
 });
+
+// The log names the route and a closed class word, never the thrown value's own name, which
+// any code can set to a provider's text.
+test('a route that throws logs only the route and a fixed class word', async () => {
+  const warnings: unknown[] = [];
+  const originalWarn = console.warn;
+  console.warn = (entry: unknown) => { warnings.push(entry); };
+  try {
+    const renamed = new TypeError('x');
+    renamed.name = 'secret-token-123';
+    const custom = new Error('x');
+    custom.name = 'ProviderError: secret-token-123';
+    const throwing = (value: unknown) => async () => { throw value; };
+    const handle = createRouter({
+      placeSearchHandler: throwing(custom),
+      accountDeleteHandler: throwing(new RangeError('x')),
+      feedbackHandler: throwing(new Error('x')),
+      weatherHandler: throwing(renamed),
+      aiHandler: throwing('not an Error'),
+      probeHandler: throwing(new Error('x')),
+      probeV2Handler: throwing(new Error('x')),
+      appConfigHandler: throwing(new Error('x')),
+      aiReady: true,
+    });
+    for (const path of ['/v1/weather', '/v2/ai/recommend', '/v1/places/search', '/v1/account/delete']) {
+      await handle(new Request(`http://localhost${path}`, { method: 'POST' }), fakeContext());
+    }
+    assert.deepEqual(warnings, [
+      { event: 'route_threw', route: '/v1/weather', error: 'TypeError' },
+      { event: 'route_threw', route: '/v2/ai/recommend', error: 'other' },
+      { event: 'route_threw', route: '/v1/places/search', error: 'Error' },
+      { event: 'route_threw', route: '/v1/account/delete', error: 'RangeError' },
+    ]);
+  } finally {
+    console.warn = originalWarn;
+  }
+});

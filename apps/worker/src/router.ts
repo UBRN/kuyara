@@ -98,8 +98,8 @@ export function createRouter({
   };
 
   // An unexpected throw answers with the stable envelope instead of workerd's HTML error page.
-  // The log keeps the route and the thrown value's class only: a message can quote a provider
-  // response or a request value.
+  // The log keeps the route and a fixed class word only: a message, or a name any code can set,
+  // can quote a provider response or a request value.
   return async (request, ctx) => {
     try {
       return await route(request, ctx);
@@ -108,9 +108,17 @@ export function createRouter({
       console.warn({
         event: 'route_threw',
         route: pathname,
-        error: error instanceof Error ? error.name : typeof error,
+        error: errorClass(error),
       });
       return unexpectedFailure[pathname]?.() ?? errorResponse(500, 'internal_error');
     }
   };
+}
+
+const builtInErrors = [TypeError, RangeError, SyntaxError, ReferenceError] as const;
+
+function errorClass(error: unknown): string {
+  const builtIn = builtInErrors.find((type) => error instanceof type);
+  if (builtIn) return builtIn.prototype.name;
+  return error instanceof Error ? 'Error' : 'other';
 }
