@@ -196,6 +196,25 @@ test('the mostly gone hour a later departure falls in does not demote the warm l
   }
 });
 
+test('a later departure needs heat in its own hour and the next to make insulation optional', () => {
+  const hot = (clock) => hour(clock, { temperatureCelsius: 28, apparentTemperatureCelsius: 28 });
+  const cool = hour('17:00', { temperatureCelsius: 17, apparentTemperatureCelsius: 17 });
+  for (const [departure, hotHours, thermal, breathability] of [
+    ['14:15', ['15:00'], 'mandatory', 'optional'],
+    ['14:15', ['15:00', '16:00'], 'mandatory', 'optional'],
+    ['14:15', ['14:00', '16:00'], 'mandatory', 'optional'],
+    ['14:00', ['14:00'], 'mandatory', 'optional'],
+    ['14:15', ['14:00', '15:00'], 'optional', 'mandatory'],
+  ]) {
+    const snapshot = { ...weather([...hotHours.map(hot), cool], calm, at('12:00')), timeZone: 'UTC',
+      minimumTemperatureCelsius: 17, maximumTemperatureCelsius: 28 };
+    const chosen = deriveClothingRequirements(snapshot, at('12:00'), at(departure));
+    const priority = (kind) => chosen.requirements.find((requirement) => requirement.kind === kind)?.priority;
+    assert.equal(priority('thermal'), thermal, `${departure} with heat at ${hotHours}`);
+    assert.equal(priority('breathability'), breathability, `${departure} with heat at ${hotHours}`);
+  }
+});
+
 test('a fresh choice and its caption read the same hours, on both sides of the four-hour mark', () => {
   const measured = (temperature) => ({ temperatureCelsius: temperature, apparentTemperatureCelsius: temperature });
   for (const [name, now, departure, temperatures] of [

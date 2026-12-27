@@ -403,13 +403,15 @@ export function deriveClothingRequirements(
   // so the side the current conditions trigger stays mandatory and the side only later
   // hours trigger becomes optional. When neither is current, protection wins over
   // comfort: the cold side stays mandatory.
-  // A later departure has two hours that could be the current one, the one it falls in and the
-  // first that starts after it: the heat side stays mandatory only when both are hot.
-  const departureHours = leavingNow || !mainHours.length ? [reading] : [mainHours[0],
-    mainHours.find(({ forecastAt }) => Date.parse(forecastAt) >= start) ?? mainHours[0]];
-  const hotNow = departureHours.every((hour) =>
+  const isHot = (hour: WeatherMeasurements) =>
     Math.max(hour.temperatureCelsius, hour.apparentTemperatureCelsius) >= veryHotCelsius &&
-    Math.min(hour.temperatureCelsius, hour.apparentTemperatureCelsius) >= chillyCelsius);
+    Math.min(hour.temperatureCelsius, hour.apparentTemperatureCelsius) >= chillyCelsius;
+  // For a later departure, a gap in either of the first two hours leaves heat unconfirmed.
+  const [departureHour, nextHour] = mainHours;
+  const hotNow = leavingNow ? isHot(reading)
+    : mainHours.length >= 2 && Date.parse(departureHour.forecastAt) <= start &&
+      Date.parse(nextHour.forecastAt) - Date.parse(departureHour.forecastAt) === 3600000 &&
+      isHot(departureHour) && isHot(nextHour);
   const conflicting = coldExposure < chillyCelsius && heatExposure >= veryHotCelsius;
   const coldDemoted = conflicting && severeTail.length === 0 && hotNow;
   const heatDemoted = conflicting && !coldDemoted;
