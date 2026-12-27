@@ -33,6 +33,10 @@ export const tr = {
       migration: 'Verilerin bu sürüme güncellenemedi.',
       'profile-load': 'Profilin okunamadı.',
     },
+    databaseFailureBodies: {
+      'disk-full': 'Telefonunda yer kalmadı. Biraz yer açıp yeniden dene.',
+      corrupt: 'Bu telefondaki veri dosyası bozulmuş. Yardım almak için Sorun bildir’e dokun.',
+    },
     retryAction: 'Yeniden dene',
     reportAction: 'Sorun bildir',
   },

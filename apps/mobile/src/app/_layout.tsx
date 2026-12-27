@@ -283,6 +283,7 @@ function ThemedApplicationShell({ onLaunchFailed, onLaunchReady }: ThemedApplica
       <BootstrapScreen
         onReportProblem={() => shareBootstrapReport(state.report)}
         onRetry={() => void retry()}
+        databaseFailure={state.report.databaseFailure}
         reason={state.report.stage}
         status="error"
       />

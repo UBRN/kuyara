@@ -3,6 +3,7 @@ import { ActivityIndicator, StyleSheet } from 'react-native';
 import { AppText, Button, Screen, Surface } from '@/components/ui';
 import { useErrorAnnouncement } from '@/components/ui/use-error-announcement';
 import type { ProfileBootstrapFailureReason } from '@/features/profile/application/profile-application-controller';
+import type { DatabaseFailure } from '@/infrastructure/sqlite/sqlite-failure';
 import { useMessages } from '@/localization/use-messages';
 import { spacing } from '@/theme/theme';
 import { useKuyaraTheme } from '@/theme/theme-context';
@@ -12,6 +13,7 @@ type BootstrapScreenProps =
   | Readonly<{
       status: 'error';
       reason: ProfileBootstrapFailureReason;
+      databaseFailure: DatabaseFailure | null;
       onRetry: () => void;
       onReportProblem: () => void;
     }>;
@@ -20,8 +22,12 @@ export function BootstrapScreen(props: BootstrapScreenProps) {
   const messages = useMessages();
   const theme = useKuyaraTheme();
   const isLoading = props.status === 'loading';
+  // A damaged file may not be safe, so the reassurance is left out there.
+  const promisesSafety = isLoading || props.databaseFailure !== 'corrupt';
   // VoiceOver ignores the alert role, so iOS speaks the failure itself.
-  useErrorAnnouncement(isLoading ? null : `${messages.bootstrap.errorTitle}. ${messages.bootstrap.errorBody}`);
+  useErrorAnnouncement(isLoading ? null : `${messages.bootstrap.errorTitle}. ${
+    promisesSafety ? messages.bootstrap.errorBody : messages.bootstrap.databaseFailureBodies.corrupt
+  }`);
 
   return (
     <Screen
@@ -45,15 +51,19 @@ export function BootstrapScreen(props: BootstrapScreenProps) {
             ? messages.bootstrap.loadingTitle
             : messages.bootstrap.errorTitle}
         </AppText>
-        <AppText colorRole="textSecondary" style={styles.centered}>
-          {isLoading
-            ? messages.bootstrap.loadingBody
-            : messages.bootstrap.errorBody}
-        </AppText>
+        {promisesSafety ? (
+          <AppText colorRole="textSecondary" style={styles.centered}>
+            {isLoading
+              ? messages.bootstrap.loadingBody
+              : messages.bootstrap.errorBody}
+          </AppText>
+        ) : null}
         {props.status === 'error' ? (
           <>
             <AppText colorRole="textSecondary" style={styles.centered}>
-              {messages.bootstrap.errorReasonBodies[props.reason]}
+              {props.databaseFailure
+                ? messages.bootstrap.databaseFailureBodies[props.databaseFailure]
+                : messages.bootstrap.errorReasonBodies[props.reason]}
             </AppText>
             <Button
               label={messages.bootstrap.retryAction}

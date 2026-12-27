@@ -489,6 +489,8 @@ export type AppMessages = Readonly<{
       'database-open' | 'migration' | 'profile-load',
       string
     >>;
+    /** In place of the stage sentence when the disk is full or the database file is damaged. */
+    databaseFailureBodies: Readonly<Record<'disk-full' | 'corrupt', string>>;
     retryAction: string;
     reportAction: string;
   }>;

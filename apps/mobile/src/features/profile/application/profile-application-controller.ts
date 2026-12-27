@@ -17,6 +17,7 @@ import type {
 } from '@/features/profile/domain/profile';
 import { catalogPreferenceByGender } from '@/features/profile/domain/profile';
 import { coalescedRun } from '@/domain/coalesced-run';
+import { databaseFailureOf, type DatabaseFailure } from '@/infrastructure/sqlite/sqlite-failure';
 
 const singleLine = (value: string): string => value.replace(/[\r\n]+/g, ' ');
 
@@ -49,6 +50,8 @@ export type BootstrapReport = Readonly<{
   stage: ProfileBootstrapFailureReason;
   errorName: string;
   errorMessage: string;
+  /** A full disk or a damaged file, at any stage; it decides the sentence the person reads. */
+  databaseFailure: DatabaseFailure | null;
 }>;
 
 export class ProfileBootstrapError extends Error {
@@ -224,6 +227,7 @@ export class ProfileApplicationController {
         stage: reason,
         errorName: singleLine(name),
         errorMessage: singleLine(message).slice(0, 200),
+        databaseFailure: databaseFailureOf(reportedError),
       };
       console.error(
         `[profile-bootstrap] stage=${report.stage} error=${report.errorName} message=${report.errorMessage}`,

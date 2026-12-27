@@ -38,6 +38,10 @@ export const en = {
       migration: 'Your data could not be updated to this version.',
       'profile-load': 'Your profile could not be read.',
     },
+    databaseFailureBodies: {
+      'disk-full': 'Your phone is out of storage. Free up some space, then try again.',
+      corrupt: 'The data file on this phone is damaged. Tap Report a problem to get help.',
+    },
     retryAction: 'Try again',
     reportAction: 'Report a problem',
   },

@@ -702,7 +702,7 @@ test('application controller classifies and logs each bootstrap failure stage on
     const expectedMessage = originalMessage.replace(/[\r\n]+/g, ' ').slice(0, 200);
     assert.deepEqual(controller.getSnapshot(), {
       status: 'error',
-      report: { stage: reason, errorName: 'BootstrapFailure', errorMessage: expectedMessage },
+      report: { stage: reason, errorName: 'BootstrapFailure', errorMessage: expectedMessage, databaseFailure: null },
     });
     assert.equal(expectedMessage.length, 200);
     assert.equal(expectedMessage.includes('\n'), false);
@@ -719,6 +719,29 @@ test('application controller classifies and logs each bootstrap failure stage on
 
   assert.equal(consoleCalls.length, 3);
   assert.equal(telemetryCalls.length, 3);
+});
+
+test('application controller names a full disk or a damaged database file at any stage', async (t) => {
+  const originalConsoleError = console.error;
+  console.error = () => undefined;
+  t.after(() => { console.error = originalConsoleError; });
+  const nativeError = (code) => new Error(`Calling the 'execAsync' function has failed\n→ Caused by: Error code ${code}: x`);
+
+  for (const [reason, code, databaseFailure] of [
+    ['migration', 13, 'disk-full'],
+    ['database-open', 26, 'corrupt'],
+    ['profile-load', 11, 'corrupt'],
+    ['migration', 5, null],
+  ]) {
+    const controller = new ProfileApplicationController(
+      reason === 'profile-load'
+        ? async () => ({ getOrCreateProfile: async () => { throw nativeError(code); } })
+        : async () => { throw new ProfileBootstrapError(reason, nativeError(code)); },
+    );
+    await controller.initialize();
+    assert.equal(controller.getSnapshot().report.stage, reason);
+    assert.equal(controller.getSnapshot().report.databaseFailure, databaseFailure);
+  }
 });
 
 test('application controller retry reaches ready and coalesces a concurrent retry', async (t) => {
