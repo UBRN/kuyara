@@ -25,7 +25,7 @@ Error Tracking the preferred first candidate for automated crash and exception t
 because it correlates a failure with the product behaviour that preceded it in one system
 rather than two, and left source maps, release correlation and the payload boundary to be
 decided at implementation time. [ADR 0033](0033-apple-privacy-obligations-for-first-party-analytics.md)
-section 6 item 8 made that conditional: Error Tracking was outside milestone 10, and its
+section 6 item 8 made that conditional: Error Tracking was outside the first analytics integration, and its
 Diagnostics categories and privacy-manifest purpose had to change with the implementation.
 
 The gap is real and was measured. When the build 3 start-up failure shipped, it was

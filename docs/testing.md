@@ -148,6 +148,36 @@ uses `RCTBundleURLProvider`; an `expo-development-client` URL does not switch it
 port. After replacing a mismatched Metro session, wait until its port is free, start the
 correct server and relaunch the app.
 
+### Local development build
+
+Build and install the app on an iOS Simulator or a connected iPhone from the repository root:
+
+```bash
+pnpm --filter @kuyara/mobile exec expo run:ios
+```
+
+After changing an `app.json` config plugin, run this from `apps/mobile` before building:
+
+```bash
+expo prebuild --platform ios
+```
+
+Local builds read `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` from
+`apps/mobile/.env`; the variable names are in `apps/mobile/.env.example`, and the publishable
+key is never committed.
+
+On a phone, the default Worker address `http://127.0.0.1:8788` is the phone itself. To reach a
+Worker running on the Mac, set `EXPO_PUBLIC_KUYARA_WORKER_BASE_URL` in `apps/mobile/.env` to the
+Mac's LAN origin (origin only, no path, query or fragment; a development build accepts `http`),
+restart Metro so the new value is bundled, and bind Wrangler to every interface:
+
+```bash
+pnpm --filter @kuyara/worker dev --ip 0.0.0.0 --port 8788
+```
+
+A build pointed at the deployed Worker spends the shared AI quota and cache of store users. The
+switches in [AI tiers in E2E](#ai-tiers-in-e2e) avoid it.
+
 ## Shared contract and Worker tests
 
 The weather v1 schemas and invariant checks use Node 24's built-in test runner. Run them from the repository root with:
@@ -182,7 +212,7 @@ React Native component tests use Jest, `jest-expo`, React Native Testing Library
 pnpm --filter @kuyara/mobile test:components
 ```
 
-The component suite covers the production tab bar and stack anchors, Profile navigation and onboarding, Closet list and form routes, localized Weather and Today states, recommendation and AI status surfaces, notification Settings, consent controls, and shared native-control wrappers. Expo Router 57's `renderRouter` helper assumes an older synchronous renderer, so tests exercise production controls and navigation intents directly while mocking native navigation state. The Jest setup (`apps/mobile/test/jest-setup.ts`) mocks `expo-symbols` and `@expo/ui` for every suite; a test that asserts on its own double declares its own `jest.mock` for that module. Device-level transitions, gestures, notification delivery, and platform visuals remain Simulator or device verification concerns; manual accessibility scope is reserved for direct accessibility changes, the dedicated accessibility milestone, or a user request.
+The component suite covers the production tab bar and stack anchors, Profile navigation and onboarding, Closet list and form routes, localized Weather and Today states, recommendation and AI status surfaces, notification Settings, consent controls, and shared native-control wrappers. Expo Router 57's `renderRouter` helper assumes an older synchronous renderer, so tests exercise production controls and navigation intents directly while mocking native navigation state. The Jest setup (`apps/mobile/test/jest-setup.ts`) mocks `expo-symbols` and `@expo/ui` for every suite; a test that asserts on its own double declares its own `jest.mock` for that module. Device-level transitions, gestures, notification delivery, and platform visuals remain Simulator or device verification concerns; manual accessibility checks are reserved for direct accessibility changes.
 
 Run the focused local-profile persistence suite with:
 
@@ -284,234 +314,6 @@ Two Maestro flows choose the tier by the Worker they reach:
 
 - `.maestro/flows/today-standard-suggestions.yaml`: against the `e2e` Worker, Today settles on an outfit and shows no generation-mode badge, which is what the deterministic fallback looks like at rest. It is part of the default `pnpm e2e:ios` set and passes in about 45 seconds.
 - `.maestro/flows/today-ai-recommendation.yaml`: against the real Worker, Today reaches an AI badge within 38 seconds. It is tagged `ai-network`, excluded from the default set because each run spends the shared free AI quota, and run explicitly with `maestro test .maestro/flows/today-ai-recommendation.yaml`. While that quota is spent (it resets at 00:00 UTC) the flow fails at the badge, and the measurement script shows 503 `ai_unavailable` on every call.
-
-## Release path
-
-The version scheme, the Submit for Review step and the EAS Update rule are recorded in
-[Approved release versioning and update path](product-decisions.md#approved-release-versioning-and-update-path).
-This section is the command sequence only.
-
-### Preconditions
-
-- The version bump and the changes being released are committed, and the worktree holds
-  nothing else: `eas.json` sets `cli.requireCommit: true`, so the build runs against the
-  committed tree and an uncommitted bump would carry the old version string into the binary.
-- The maintainer's Mac has Xcode 27 with the iOS 27 SDK, CocoaPods, fastlane, Node 24.21.0
-  and pnpm 12.6.0. Apple accepts Xcode 27 builds. The Node and pnpm versions match
-  `eas.json`.
-- fastlane and CocoaPods need a UTF-8 locale: run the build with `LANG=en_US.UTF-8` and
-  `LC_ALL=en_US.UTF-8` set.
-- The local build environment provides `POSTHOG_CLI_API_KEY`, `POSTHOG_CLI_HOST` and
-  `POSTHOG_CLI_PROJECT_ID` for the Hermes source-map upload. EAS variables with `secret`
-  visibility are readable only on EAS builders; see [ADR 0035](adr/0035-posthog-error-tracking.md).
-- `pnpm check` and `pnpm --filter @kuyara/mobile test:components` are green.
-- The production profile must not set `uploadSourceMaps`. EAS's own upload pre-sets
-  `SOURCEMAP_FILE` to its `observe-source-maps` directory, the PostHog build phase then
-  composes the map there and looks for it under `DERIVED_FILE_DIR`, and the build fails with
-  "No hermes sourcemaps with a chunk id found". PostHog's upload ([ADR 0035](adr/0035-posthog-error-tracking.md))
-  is the one source-map channel.
-- `expo.version` in `apps/mobile/app.json` is bumped to the next `0.MINOR.YYYYMMDD` string,
-  and `version` in `apps/mobile/package.json` is set to the same string. Never edit a build
-  number: `eas.json` sets `appVersionSource: "remote"` and the production profile
-  auto-increments it through EAS, including for a local build. This does not spend cloud
-  build quota.
-- If `packages/contracts` or a Worker route changed, deploy the Worker before submitting the
-  app. The deployed Worker is the top-level configuration; the named `e2e` environment is
-  local-only and never deployed ([ADR 0003](adr/0003-single-worker-environment.md)):
-
-  ```bash
-  pnpm --filter @kuyara/worker exec wrangler deploy --env=""
-  ```
-
-  The deployed Worker must stay compatible with the binary store users already have. Binaries
-  built before commit f0ab923 (build 8, commit 0317a55, and build 9, commit 84565c0, both
-  released) carry `.strict()` response schemas and reject any unknown response key at any level.
-  While one of them is installed every `/v1` response shape is frozen at every level: a changed
-  shape ships on a new route and the old route keeps its exact shape. The shipped-shape test in
-  `packages/contracts` enforces this offline. Once a binary built from f0ab923 or later is the
-  oldest installed version, adding a field becomes safe; removing, renaming or retyping a field
-  or route a shipped version reads never is, until no installed version needs it.
-
-### Build and upload
-
-Build on the maintainer's Mac from `apps/mobile`, then upload the IPA to App Store Connect:
-
-```bash
-eas build --platform ios --profile production --local --output "<IPA_PATH_OUTSIDE_REPO>"
-asc builds upload --app 6806664440 --ipa "<IPA_PATH_OUTSIDE_REPO>" --wait
-```
-
-Before the upload, check the built IPA. The script unzips it into a fresh directory, searches
-the Hermes bundle (`main.jsbundle`) as text for the live Supabase origin and the publishable
-key prefix, requires the development project reference to be absent, and requires the Sign in
-with Apple entitlement in the signed app. It prints no variable values:
-
-```bash
-IPA="<IPA_PATH_OUTSIDE_REPO>"
-set -u
-WORK="$(mktemp -d)"
-unzip -q "$IPA" -d "$WORK"
-APP="$(ls -d "$WORK"/Payload/*.app)"
-BUNDLE="$APP/main.jsbundle"
-fail=0
-check() { # check "<label>" <command...>
-  label="$1"; shift
-  if "$@"; then echo "PASS: $label"; else echo "FAIL: $label" >&2; fail=1; fi
-}
-absent() { ! "$@"; }
-check "live Supabase origin is in the bundle" grep -qaF "bkeojzuvuzilytfmpgdu.supabase.co" "$BUNDLE"
-check "publishable key prefix is in the bundle" grep -qaF "sb_publishable_" "$BUNDLE"
-check "development project reference is absent" absent grep -qaF "ghfanmvihuynytloqglb" "$BUNDLE"
-check "Sign in with Apple entitlement is signed in" sh -c 'codesign -d --entitlements :- "$1" 2>/dev/null | grep -qaF "com.apple.developer.applesignin"' _ "$APP"
-rm -rf "$WORK"
-exit "$fail"
-```
-
-The local build uses EAS signing credentials and remote build-number assignment without
-spending EAS Free cloud build quota. After the required checks, independent review and
-Simulator verification pass, complete the App Store Connect record and submit along the
-[iOS release path](product-decisions.md#apple-developer-program). The cloud-build red line is in
-[Approved release versioning and update path](product-decisions.md#approved-release-versioning-and-update-path).
-
-### TestFlight pass on the phone
-
-The iOS Simulator is the default release verification environment. Require a physical
-check only when a specific changed behavior cannot be verified there and that evidence is
-necessary to accept the release.
-A routine release does not require a separate phone tour or a connected phone. A TestFlight
-update reported with no apparent issues counts as that evidence. Migration changes still
-require an upgrade test from the last released version and a realistic device-database replay.
-
-When an in-place phone upgrade is checked, TestFlight and the store app share
-`com.ubrn.kuyara`, so install over the existing app without deleting it. Check that
-onboarding does not reappear, the Closet still lists its rows with their photos, Today
-renders the cached snapshot before any refresh, and the Settings AI status screen answers.
-
-### App Store Connect record
-
-Use the `asc` CLI with the `kuyara` profile on the maintainer's Mac. Create the version
-record, copying metadata from the previous version except its release notes. Read the version id with `asc versions list --app 6806664440 --platform IOS` and the
-uploaded build id with `asc builds list --app 6806664440 --limit 1`:
-
-```bash
-asc versions create --app 6806664440 --version "VERSION" --platform IOS --copy-metadata-from "PREVIOUS_VERSION" --exclude-fields whatsNew --release-type AFTER_APPROVAL
-asc localizations update --version "VERSION_ID" --locale en-US --whats-new "..."
-asc localizations update --version "VERSION_ID" --locale tr --whats-new "..."
-asc validate --app 6806664440 --version-id "VERSION_ID"
-asc review submit --app 6806664440 --version-id "VERSION_ID" --build-id "BUILD_ID" --confirm
-```
-
-An update version needs release notes in both locales. `asc validate` must report no
-blocking check before submission. The version keeps automatic release after approval to every
-user at once, with no phased release, and the store build replaces the TestFlight build in place.
-
-### JavaScript-only fix for the live version
-
-A fix that touches no native code, no dependency, no config plugin and nothing under
-`apps/mobile/modules` can reach the live version without a store build. `runtimeVersion`
-follows `expo.version`, so the update reaches only installs of the version string in
-`apps/mobile/app.json`; do not bump the version for it, and do not use this path when a newer
-version with the same fix is already in review, because that version is a different runtime.
-Before publishing, the EAS `production` environment must contain
-`EXPO_PUBLIC_KUYARA_WORKER_BASE_URL` as a project-scoped plain-text variable, with the same
-value as `build.production.env` in `apps/mobile/eas.json`, alongside
-`EXPO_PUBLIC_POSTHOG_API_KEY`, `EXPO_PUBLIC_POSTHOG_HOST`, `EXPO_PUBLIC_SUPABASE_URL`,
-`EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` and `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID` (the Google value
-also matches `build.production.env`). Set it for this one-time setup:
-
-```bash
-eas env:set production --name EXPO_PUBLIC_KUYARA_WORKER_BASE_URL --value "https://api.youbrn.com" --type string --visibility plaintext --scope project --non-interactive
-```
-
-Never publish an update from a tree whose `latestDatabaseVersion` is higher than the live
-binary's: the update migrates the database past the embedded bundle's schema, and whenever the
-binary falls back to that bundle it refuses to open the database. Bump the app version and ship
-a store build first. Compare the two before exporting, from `apps/mobile` with `LIVE` set to the
-commit the live binary was built from:
-
-```bash
-git show "$LIVE:apps/mobile/src/infrastructure/sqlite/migrations.ts" | grep 'latestDatabaseVersion ='
-grep 'latestDatabaseVersion =' src/infrastructure/sqlite/migrations.ts
-```
-
-From `apps/mobile`, with a clean committed tree and green checks, export for iOS using the EAS
-production variables, disable local `.env` loading, and stop unless the production origins are
-present in that export. `--clear` rebuilds without Metro's cache, which otherwise can keep an `EXPO_PUBLIC_*` value from an earlier export. The checks search the Hermes bytecode as text and do not print
-variable values:
-
-```bash
-eas env:exec --non-interactive production 'set -eu
-EXPO_NO_DOTENV=1 ./node_modules/.bin/expo export --clear --platform ios --output-dir dist --dump-sourcemap --dump-assetmap
-test -n "$EXPO_PUBLIC_KUYARA_WORKER_BASE_URL"
-if grep -rqaF "$EXPO_PUBLIC_KUYARA_WORKER_BASE_URL" dist; then
-  echo "PASS: Worker origin is in dist"
-else
-  echo "FAIL: Worker origin is missing from dist" >&2
-  exit 1
-fi
-test -n "$EXPO_PUBLIC_POSTHOG_HOST"
-if grep -rqaF "$EXPO_PUBLIC_POSTHOG_HOST" dist; then
-  echo "PASS: PostHog host is in dist"
-else
-  echo "FAIL: PostHog host is missing from dist" >&2
-  exit 1
-fi
-test -n "$EXPO_PUBLIC_SUPABASE_URL"
-if grep -rqaF "$EXPO_PUBLIC_SUPABASE_URL" dist; then
-  echo "PASS: Supabase origin is in dist"
-else
-  echo "FAIL: Supabase origin is missing from dist" >&2
-  exit 1
-fi'
-```
-
-Publish that checked directory, then upload its Hermes source maps:
-
-```bash
-eas update --environment production --channel production --platform ios --skip-bundler --input-dir dist --message "..."
-./node_modules/.bin/posthog-cli hermes upload --directory dist
-```
-
-Confirm the target with `eas update:list --branch production`. A native change never goes this
-way: it bumps the date stamp and takes the build-and-submit steps above.
-
-### Development build on the physical iPhone
-
-This optional path is for a concrete device-only verification question. Routine mobile
-checks use the iOS Simulator above.
-
-Build and install locally on an iOS Simulator or a connected iPhone from the repository root:
-
-```bash
-pnpm --filter @kuyara/mobile exec expo run:ios
-```
-
-After changing an `app.json` config plugin, explicitly run this from `apps/mobile` before
-building:
-
-```bash
-expo prebuild --platform ios
-```
-
-On a phone, the development client replaces the store build in place and keeps its data.
-
-Local development builds read `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` of the development Supabase project from `apps/mobile/.env` (the variable names are in `apps/mobile/.env.example`; the publishable key is never committed). Production builds take the production values from the EAS `production` environment, and the OTA export already disables local `.env` loading. Account deletion cannot be exercised on a development build, because the Worker is not connected to the development project.
-
-The `development` profile sets no Worker URL, so `apps/mobile/src/config/worker-base-url.ts`
-falls back to `http://127.0.0.1:8788`, which on a phone is the phone. To reach a Worker running
-on the Mac, set `EXPO_PUBLIC_KUYARA_WORKER_BASE_URL` in `apps/mobile/.env` to the Mac's LAN
-origin (origin only, no path, query or fragment; a development build accepts `http`), restart
-Metro so the new value is bundled, and bind Wrangler to every interface:
-
-```bash
-pnpm --filter @kuyara/worker dev --ip 0.0.0.0 --port 8788
-```
-
-### Quota
-
-Any build pointed at the deployed Worker, a development build included, spends the same shared
-AI quota and cache as store users. Use the switches in [AI tiers in E2E](#ai-tiers-in-e2e) to
-avoid it.
 
 ## Building the Pages site locally
 

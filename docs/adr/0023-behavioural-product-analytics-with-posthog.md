@@ -178,13 +178,13 @@ Existing structured events and Error Tracking remain the evidence channels.
 | Sampling | 0% of sessions, enforced by `enableSessionReplay: false` and the absent native replay plugin, not by sampling alone. |
 | Retention | No replay is created or retained locally or remotely. This is not a configured vendor zero-day retention period. Existing analytics event retention is unchanged. |
 | Consent and withdrawal | Existing analytics consent grants no replay permission. Decline, withdrawal and later re-consent all leave replay disabled; no additional prompt or toggle is introduced. |
-| Cost | $0 incremental replay spend and zero replay ingestion. No paid subscription, card, automatic top-up or limit change is authorized. |
+| Cost | $0 incremental replay spend and zero replay ingestion. There is no paid subscription, card, automatic top-up or limit change. |
 
 #### Evidence and limits
 
 Sources below were checked on 2026-09-20 against repository code and official
 documentation. Native replay masking, queue disposal and live billing settings remain
-unverified. This decision authorizes no SDK installation, recording or production change.
+unverified. This decision adds no SDK, recording or production change.
 
 - **The existing gate is for events.** `resolvePostHogProviderOptions` in
   `apps/mobile/src/features/analytics/data/posthog-product-analytics.ts` disables replay.
@@ -239,9 +239,9 @@ unverified. This decision authorizes no SDK installation, recording or productio
 
 #### Boundaries a later proposal must prove
 
-These are reopening conditions, not permission to install or capture. No nonzero sample,
-start event or retention setting is approved. A later proposal must name those values
-and the concrete product question before implementation is authorized.
+These are conditions for reopening the decision. Nothing is installed or captured until a
+later decision meets them. No nonzero sample, start event or retention setting is approved.
+A later proposal must name those values and the concrete product question first.
 
 | Surface | Required exclusion or masking before any future capture |
 |---|---|
@@ -274,15 +274,14 @@ absence of strings alone cannot prove screenshot redaction. Exercise undecided, 
 grant, offline withdrawal, restart and re-consent, native queue removal, sampling across
 session rollover, trigger timing, retention and provider-side spend enforcement. Verify
 that remote configuration cannot bypass local consent/exclusions. Native masking that
-cannot be proved fails closed on that platform. Obtain the required independent review
-of the completed implementation diff. These tests require a separately authorized test
-integration; none ran in this documentation-only evaluation.
+cannot be proved fails closed on that platform. None of these tests has run, because no
+replay integration exists.
 
 The present decision is verified by the existing boundary guard for
 `enableSessionReplay: false`, dependency inspection and document consistency checks.
 Confidence is high that keeping replay off preserves the current boundary; safety of a
 nonzero replay implementation remains unverified. Implementation, a recording trial and
-production enablement each require explicit authorization beyond this evaluation.
+production enablement each need their own decision.
 
 ### 10. Grafana is operational observability, not product analytics
 

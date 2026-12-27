@@ -102,7 +102,7 @@ Test: a screen file containing more than one `spacing.xl` is a violation, and an
 `spacing['2xl']` that is not the final element's trailing space is a violation. Both
 are greppable.
 
-Why this is stricter than the mockups: see [Relationship to the mockups](#relationship-to-the-mockups).
+Why each role has one value: see [Measured reasons for these values](#measured-reasons-for-these-values).
 
 ## Law 3: surfaces confirm, they do not separate
 
@@ -726,24 +726,17 @@ without reading the rest of this document.
   text and icon floors recorded in
   [ADR 0018](../adr/0018-the-atmospheric-condition-band.md).
 
-## Relationship to the mockups
+## Measured reasons for these values
 
-The mockups were the target for this milestone. Reading them
-as a *system* rather than borrowing pieces produced the finding that **they do not
-contain one**:
+One value per role replaces a ladder of near-equal steps:
 
-| dimension | mockup values across the 7 screens | this language |
+| dimension | this language | near values it rules out |
 | --- | --- | --- |
-| section gap | 12, 14, 16, 20 | 12, one value |
-| card padding | 12, 14x16, 16, 0x16 | 16, one value |
-| list row vertical padding | 9, 12, 13, 14 | 12, one value |
+| section gap | 12, one value | 14, 16, 20 |
+| card padding | 16, one value | 12, 14x16, 0x16 |
+| list row vertical padding | 12, one value | 9, 13, 14 |
 
-Five row treatments and four gap values across seven screens. The recorded memory that
-"the mockup density is 12/16/12" was the value of its *tightest* screens, not a system.
-Copying the mockups harder was never going to yield coherence; this is the strongest
-single justification for the milestone's instruction to improve on them.
-
-Deliberate departures, each with its measured reason:
+The other choices each have a measured or stated reason:
 
 1. **The light page ground is Soft Mist `#F4F6F5` on every screen.** Profile, Closet and
    Settings use the same ground as Today. A white surface over it measures **1.085:1**,
@@ -752,26 +745,16 @@ Deliberate departures, each with its measured reason:
    minimum. `textPrimary` measures 12.90:1 on the ground. Text and non-text contrast floors
    remain binding, as does [ADR 0018](../adr/0018-the-atmospheric-condition-band.md)'s
    rule that no atmosphere state may make contrast worse than `neutral`.
-2. **The mockup amber `#8A5A16` is retuned to `#7A4F12`.** The mockup value measures
-   **4.236:1** on the shipped ground, below 4.5:1. It fails as text on the ground
-   plane. It was drawn against the lighter mockup ground where it passed.
-3. **The mockup green `#2E6B4F` is retuned to `#216048`.** The original passes at
-   4.519:1 on the ground but sits outside the ±0.8 band, and is the loudest thing on
-   any screen it appears on.
-4. **The mockup red `#9B3B3B` is retuned to `#9B2C2C` / `#F2A6A2`.** The original
-   measures **2.056:1** on the dark card, unusable in the dark appearance. It was only
-   ever drawn in the light-appearance decision documents and never on a product screen,
-   so its dark behaviour was never tested.
-5. **Outline controls move to `borderDefined`.** The mockups' `#C5D5D6` control border
-   measures 1.515:1 and fails WCAG 1.4.11. Inherited into the product as-is.
-6. **The tab bar is drawn.** Every full-screen mockup renders a tab bar containing a
-   single "Profil" stub, never the three tabs its own `canvas.json` documents. The
-   mockups never actually depict the three-tab decision.
-7. **One density system replaces four**, per the table above.
-8. **"Wanted" gets no status colour.** The mockups give "owned" the green and leave
-   "wanted" on the generic accent, so only one of two symmetric states reads as a
-   status. Neither is a status: both are user-chosen record states, not system
-   outcomes. Both stay on the accent, and the asymmetry is removed.
+2. **The amber is `#7A4F12`, not `#8A5A16`.** `#8A5A16` measures **4.236:1** on the
+   shipped ground, below 4.5:1, so it fails as text on the ground plane.
+3. **The green is `#216048`, not `#2E6B4F`.** `#2E6B4F` passes at 4.519:1 on the ground
+   but sits outside the ±0.8 band, and is the loudest thing on any screen it appears on.
+4. **The red is `#9B2C2C` / `#F2A6A2`, not `#9B3B3B`.** `#9B3B3B` measures **2.056:1** on
+   the dark card, unusable in the dark appearance.
+5. **Outline controls use `borderDefined`.** A `#C5D5D6` control border measures 1.515:1
+   and fails WCAG 1.4.11.
+6. **"Owned" and "Wanted" get no status colour.** Both are user-chosen record states, not
+   system outcomes, so both stay on the accent.
 
 ## What this layer does not cover
 

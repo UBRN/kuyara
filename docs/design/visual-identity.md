@@ -4,7 +4,7 @@
 
 This document is the canonical reference for kuyara branding and the visual intent of product UI and UX. Read it before changing themes, icons, illustrations, animation, splash screens, branded surfaces, or other presentation decisions.
 
-The decisions below are approved constraints. They describe design intent and acceptance criteria; they do not imply that semantic design tokens, components, or every platform asset have been implemented. When implementation and this document conflict, report the conflict instead of silently choosing or redefining the identity.
+The decisions below are approved constraints. They describe design intent and acceptance criteria; they do not imply that semantic design tokens, components, or every platform asset have been implemented.
 
 The current implementation details for semantic tokens and theme consumption are documented in [`design-system.md`](design-system.md). [`design-language.md`](design-language.md) sits between the two: this document states intent, `design-language.md` turns that intent into concrete rules for density, hierarchy, colour, iconography, and motion, and `design-system.md` implements those rules as tokens and primitives.
 
@@ -223,4 +223,4 @@ UI work is not complete until it considers:
 - Turkish and English content and layout behavior
 - Small-size icon legibility
 
-These are product requirements, kept in routine development by automated theme, component and accessibility checks plus an affected Simulator pass. Manually inspect focus order and the largest standard text size for direct accessibility changes, the dedicated accessibility milestone, or a user request. Accessibility text sizes above that maximum remain outside the release and review scope.
+These are product requirements, covered by automated theme, component and accessibility checks plus a Simulator pass of the affected screens. Focus order and the largest standard text size are inspected manually when accessibility changes directly. Accessibility text sizes above that maximum are outside this verification scope.

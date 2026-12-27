@@ -2,10 +2,10 @@
 
 Status: Accepted (2026-09-09)
 
-Implementation: the milestone 10 consent question, Settings Privacy surface, fail-closed
-adapter, and PostHog project configuration are complete. Milestone 11 items 1 and 2 are
-complete, consent is the recorded lawful basis, and PostHog's DPA was signed on
-2026-09-11. No PostHog analytics is recorded or queued before consent. EAS Observe
+Implementation: the consent question, Settings Privacy surface, fail-closed
+adapter, and PostHog project configuration are complete. Items 1 and 2 of the
+privacy disclosure list in section 6 are complete, consent is the recorded lawful basis, and
+PostHog's DPA was signed on 2026-09-11. No PostHog analytics is recorded or queued before consent. EAS Observe
 performance and diagnostic telemetry is bound to the same consent answer; its disclosure rows are in
 section 7. Two Expo launch-time requests sit outside that consent answer; section 3 states the
 exception and section 7 inventories them. This ADR defines Apple's privacy requirements for the analytics direction in
@@ -65,7 +65,7 @@ Against Apple's category list on that page, kuyara's current collection maps as 
 | Usage Data: Other Usage Data | Yes, from the consented PostHog analytics adapter | Coarse product properties that are not interactions, such as generation mode or fallback state. PostHog's own iOS manifest declares this category alongside Product Interaction. |
 | Diagnostics: Performance Data, Other Diagnostic Data | Yes, from the EAS Observe integration | Launch, navigation and readiness timing, three coarse product-performance events, handled-error reports and a launch-window network rollup. Section 7 records what is sent. |
 | Diagnostics: Crash Data | Yes, from EAS Observe and PostHog Error Tracking | EAS Observe dispatches its consent-gated diagnostic logs. PostHog Error Tracking captures uncaught JavaScript exceptions and unhandled rejections after consent, with its own exception-field allowlist and per-session cap ([ADR 0035](0035-posthog-error-tracking.md)). |
-| Identifiers: Device ID or User ID | Yes, from milestone 10 | Two independent random per-install identifiers, PostHog's and Observe's `expo.eas_client.id`, each an "other device-level ID". They are never joined to each other or to `localProfileId`, and both are declared linked to the user because profile-derived properties ride on the analytics one; see section 5 and section 7. |
+| Identifiers: Device ID or User ID | Yes, from the PostHog and EAS Observe integrations | Two independent random per-install identifiers, PostHog's and Observe's `expo.eas_client.id`, each an "other device-level ID". They are never joined to each other or to `localProfileId`, and both are declared linked to the user because profile-derived properties ride on the analytics one; see section 5 and section 7. |
 | Location: Coarse Location | No | PostHog derives `$geoip_city_name` and related properties from the request IP on its servers. Apple's Coarse Location definition covers any location "with lower resolution than a latitude and longitude with three or more decimal places". IP discard and the separately disabled GeoIP transformation keep this category out; see section 5. |
 | Precise Location | No | Coordinates never enter an analytics payload under ADR 0023. Section 7 records why the app-wide answer is also no. |
 | Contact Info: Email Address, Name; Identifiers: User ID; User Content: Other User Content | Yes, from the optional account | Linked to the user, for App Functionality, not used for tracking. [ADR 0041](0041-optional-accounts.md) section 10 states what each type covers; no analytics payload carries them. |
@@ -228,9 +228,9 @@ that is the fallback.
 **GDPR, KVKK and similar statutes are legal questions, not Apple rules.** Consent is the
 recorded lawful basis for kuyara's analytics, and PostHog's self-serve DPA was signed on
 2026-09-11. PostHog hosts an EU region in Frankfurt
-(<https://posthog.com/docs/privacy>, read 2026-09-09). The GDPR and KVKK reading
-is accepted without counsel review. This ADR records the product decision and Apple's
-requirements, not a broader legal conclusion.
+(<https://posthog.com/docs/privacy>, read 2026-09-09). This ADR records
+the product decision and Apple's requirements; its GDPR and KVKK reading has had no
+counsel review and is not a legal opinion.
 
 PostHog's own terms impose no user-facing prompt; its documentation says "It's your
 responsibility to decide what data you collect, if it complies with regulations, and
@@ -353,9 +353,9 @@ the Expo Podfile setting already present in the repository. PostHog does not app
 Apple's list of SDKs that require a signature
 (<https://developer.apple.com/support/third-party-SDK-requirements/>, read 2026-09-09).
 
-### 6. Follow-up for milestones 10 and 11
+### 6. Integration and disclosure requirements
 
-Milestone 10, PostHog product analytics integration, has these acceptance conditions:
+The PostHog product analytics integration must meet these conditions:
 
 1. No event is recorded or leaves the device before consent is granted. A component test
    proves that declining sends nothing and that the app behaves identically either way.
@@ -413,7 +413,7 @@ Milestone 10, PostHog product analytics integration, has these acceptance condit
    Diagnostics disclosure follows the implemented exception-field allowlist and
    per-session cap ([ADR 0035](0035-posthog-error-tracking.md)).
 
-Milestone 11, App Store privacy disclosure and privacy policy, has these conditions:
+The App Store privacy disclosure and the privacy policy must meet these conditions:
 
 1. The privacy policy states what is collected (the categories in section 1), why, that
    PostHog processes it under equal protection, the retention period, how to withdraw in
@@ -438,12 +438,11 @@ Milestone 11, App Store privacy disclosure and privacy policy, has these conditi
 ### 7. Current privacy decisions
 
 - **Linkage.** The install identifier is declared linked to the user because
-  profile-derived properties ride on it. The GDPR and KVKK reading is accepted
-  without counsel review.
+  profile-derived properties ride on it. The GDPR and KVKK reading
+  has had no counsel review.
 - **Lawful basis and DPA.** Consent is the recorded lawful basis. The consent question
-  and Settings withdrawal control stay in place. PostHog's self-serve DPA was generated
-  and signed through PandaDoc on 2026-09-11; the countersigned copy is kept
-  outside the repository.
+  and Settings withdrawal control stay in place. PostHog's self-serve DPA was signed
+  on 2026-09-11.
 - **Deletion of anonymous events.** PostHog's persons API cannot delete events by
   `distinct_id` when no person profile exists. Its single and bulk delete endpoints resolve
   identifiers to person rows and queue `AsyncDeletion` records keyed by person UUID; an
@@ -646,7 +645,7 @@ Milestone 11, App Store privacy disclosure and privacy policy, has these conditi
 ## Consequences
 
 - A consent prompt before collection and a withdrawal control in Settings are part of
-  milestone 10's definition of done because Apple requires both regardless of anonymity.
+  the analytics integration because Apple requires both regardless of anonymity.
 - ATT remains not applicable under Apple's cited definition.
 - The App Store questionnaire answer set is known in advance: Product Interaction and
   Other Usage Data for analytics, Performance Data, Other Diagnostic Data, Crash Data and

@@ -11,8 +11,8 @@ whose inset rule every screen here obeys.
 
 ## Context
 
-Design goal 4 asked what Profile is for once it is neither a dashboard nor a menu. Every
-direction in the visual spike left the screen a third empty, and none answered it.
+Profile needs a purpose once it is neither a dashboard nor a menu. Rows alone leave the
+screen a third empty and do not give it one.
 
 The shipped Profile is an inventory dashboard for a record that
 [ADR 0005](0005-catalog-only-recommendation-candidates.md) removed from recommendations:
@@ -21,7 +21,7 @@ duplicates Weather, and a status row that is Today's job and the seventh status 
 Law 9 never named. Profile's own subject is the Closet, its wanted items and the
 reader's recorded outfit history; Weather owns the place.
 
-The approved direction is "the Closet is the subject." Its target sheet follows an
+The direction is "the Closet is the subject." Its rows follow an
 eight-check list-row reference: grouped inset rows, one group per section; a leading
 monochrome icon tile with an alpha fill from a semantic role; the separator starting at
 the text edge; a secondary trailing value then a chevron, stacking above `fontScale`
@@ -92,7 +92,7 @@ are three: the rack; `title` and `bodyStrong`; `body` and `caption`. No `display
 
 ### 2. The list-row anatomy, decided once
 
-This is the anatomy goals 5 and 6 inherit unchanged, and the answer to checks 1 to 5 of
+This is the anatomy the Closet and Settings inherit unchanged, and the answer to checks 1 to 5 of
 the list-row reference. It applies to every kuyara-drawn list row, and to the native rows
 of [ADR 0030](0030-settings-as-a-native-grouped-list.md) wherever the value is kuyara's to
 set.
@@ -139,8 +139,8 @@ shown on Profile; Turkish adds no possessive suffix to a name.
 
 ### 5. Strings
 
-The Wanted row is "Wanted" / "İstekler". The shorter Turkish word replaces the sheet's
-first choice, "İstediklerim", because at `fontScale` 3.118 the twelve-letter word cannot
+The Wanted row is "Wanted" / "İstekler". The shorter Turkish word is used
+instead of "İstediklerim", because at `fontScale` 3.118 the twelve-letter word cannot
 fit the label column and broke mid-word. The same key serves the Closet's wanted state,
 so the two screens cannot drift. New strings use the informal register of ADR 0026's
 "Sende var"; the app-wide register inconsistency is not settled here.
@@ -148,7 +148,7 @@ so the two screens cannot drift. New strings use the informal register of ADR 00
 ### 6. The colour-family fill is approved
 
 Filling a garment-type silhouette with the piece's colour family, a muted tint tuned per
-appearance, is approved with the target sheets. It is content colour, not an interface
+appearance, is approved. It is content colour, not an interface
 token, and it applies to the Profile rack and the Closet grid and to the garment board as
 the source of its hue anchors. Its
 per-family fill table doubles as the mapper that the shipped list lacks, where a stored
@@ -170,7 +170,7 @@ keyword.
 - **Profile stops competing with Weather and Today.** The location card, location row
   and status row leave; Weather owns location selection.
 - **One row primitive, three screens.** The anatomy in section 2 is the contract for
-  goals 5 and 6 and for any later list. ADR 0019 measured what happens when the same
+  the Closet and Settings and for any later list. ADR 0019 measured what happens when the same
   control is written three times; this is the reason it is written here once.
 - **The light appearance has two group treatments.** A kuyara-drawn group is a hairline
   outline; a native group keeps its system fill. That is the trade ADR 0030 names as
@@ -182,7 +182,7 @@ keyword.
 
 ## Alternatives considered
 
-**Rows only, or a native grouped list, for the whole screen.** Rejected in plan mode: both
+**Rows only, or a native grouped list, for the whole screen.** Rejected: both
 left the screen a third empty, and the native list contradicts ADR 0019 section 3, which
 names Profile as an identity screen rather than a control-layer one.
 

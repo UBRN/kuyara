@@ -2,7 +2,7 @@
 
 Status: Accepted (2026-09-30)
 
-Implementation: the account feature is open from build 20, with `ACCOUNT_SCREENS_ENABLED` set on: the live Supabase and Sign in with Apple adapters, Google sign-in, the encrypted session store, the SQLite row source, the sync consent sheet and records, the Apple credential check at launch and the revocation notification while the app runs, the Worker deletion route and the keep-alive Cron Trigger exist and are tested against fakes. The remote schema is `supabase/migrations/20261004120000_accounts.sql`, followed by `supabase/migrations/20261005090000_account_hardening.sql` and `supabase/migrations/20261006120000_account_cap_locks.sql`, all three applied to the project; `supabase/migrations/20261008120000_account_size_fair_share.sql`, which adds the size guard's 200 MB step and judges updates as well as inserts, is applied to the development project and to the live project. The Worker deletion route, the keep-alive Cron Trigger and the member re-ask count are deployed. The production build profile carries the Google iOS client id (`apps/mobile/eas.json`); a build without it fails closed for Google.
+Implementation: the account feature is switched on by `ACCOUNT_SCREENS_ENABLED`: the live Supabase and Sign in with Apple adapters, Google sign-in, the encrypted session store, the SQLite row source, the sync consent sheet and records, the Apple credential check at launch and the revocation notification while the app runs, the Worker deletion route and the keep-alive Cron Trigger exist and are tested against fakes. The remote schema is `supabase/migrations/20261004120000_accounts.sql`, followed by `supabase/migrations/20261005090000_account_hardening.sql` and `supabase/migrations/20261006120000_account_cap_locks.sql`; `supabase/migrations/20261008120000_account_size_fair_share.sql` adds the size guard's 200 MB step and judges updates as well as inserts. The production build profile carries the Google iOS client id (`apps/mobile/eas.json`); a build without it fails closed for Google.
 
 ## Context
 
@@ -180,9 +180,9 @@ Apple's server-to-server notification endpoint stays empty in the first account 
 
 ## Consequences
 
-- The first account binary is a native change (the Sign in with Apple entitlement, `expo-secure-store`, the privacy manifest): it needs a new binary with a date-stamp bump, an independent review of the migration, native configuration, credentials, and consent and data-collection surfaces, and a migration replay on a device database. Each new dependency is justified and checked against the current Expo SDK before it is added.
+- The first account binary is a native change (the Sign in with Apple entitlement, `expo-secure-store`, the privacy manifest): it needs a new binary with a date-stamp bump and a migration replay on a device database. Each new dependency is justified and checked against the current Expo SDK before it is added.
 - The Worker gains secrets, one route and one Cron Trigger; its role does not change.
-- Opening accounts needs the Supabase project, the Apple key and the Google client set up. Acceptance includes physical-iPhone evidence for Sign in with Apple and revocation, which the Simulator cannot provide.
+- Opening accounts needs the Supabase project, the Apple key and the Google client set up. Sign in with Apple and revocation need verification on a physical iPhone, which the Simulator cannot provide.
 - Photo backup, email sign-in, a member AI allowance above 10 a day and Apple server notifications each come with their own decision.
 - The project stays on the Supabase Free plan: there is no daily backup, encrypted manual backups are taken by hand, and the Worker's scheduled request keeps the project from pausing.
 - The privacy policy, the support page and the account terms page are rewritten before the account binary ships.

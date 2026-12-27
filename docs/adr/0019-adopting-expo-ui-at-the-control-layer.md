@@ -111,7 +111,7 @@ App-owned buttons use the capsule roles prominent, tonal, plain and destructive 
   `build.gradle`, an alpha on the release path, and its `HostView.kt` wraps every child
   in `MaterialExpressiveTheme` under the experimental Expressive API. These facts come
   from reading the installed module; no Android build or emulator run exists in this
-  repository, and no report may claim runtime verification on Android.
+  repository, so Android runtime behaviour is unverified.
 - Three toggle components collapse to one, two segmented controls to one, two
   disclosures to one, and the six copies of the large-text stacking branch to one
   shared hook.
