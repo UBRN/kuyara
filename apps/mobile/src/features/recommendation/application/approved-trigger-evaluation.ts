@@ -46,7 +46,9 @@ export function firstOutfitAwaitsWeatherRefresh(
 /**
  * Besides the day's first outfit, a place change waits while the weather of the place it
  * moved to is refreshing, so a stored snapshot of that place is not chosen from when newer
- * weather is on its way. A failed refresh settles too, and the stored snapshot is used then.
+ * weather is on its way. The reselection for ended coverage (the evaluation's `explicit`
+ * trigger) waits for a refresh too, because a later refresh alone never swaps the outfit.
+ * A failed refresh settles too, and the stored snapshot is used then.
  */
 export function approvedTriggerAwaitsWeatherRefresh(
   weather: Readonly<{
@@ -59,6 +61,7 @@ export function approvedTriggerAwaitsWeatherRefresh(
   trigger: RecommendationRefreshTrigger,
 ): boolean {
   if (firstOutfitAwaitsWeatherRefresh(weather, recommendation, input.localDayKey)) return true;
+  if (trigger === 'explicit') return weather.status === 'ready' && Boolean(weather.isRefreshing);
   return trigger === 'active-location-changed' && weather.status === 'ready' &&
     Boolean(weather.isRefreshing) && weather.activeLocation?.locationKey === input.snapshot.locationKey;
 }
@@ -124,6 +127,8 @@ export function createApprovedTriggerEvaluation(): ApprovedTriggerEvaluation {
     const coverageEnd = persistedSnapshot?.coverageEnd;
     if (coverageEnd && expiredCoverageNeedsSelection(persistedSnapshot, input.now,
       foregroundRequested, lastExpiryAttempt)) {
+      // The foreground ask and the attempt stay open for the evaluation after the refresh.
+      if (awaitsWeatherRefresh(input, 'explicit')) return false;
       foregroundRequested = false;
       lastExpiryAttempt = coverageEnd;
       await recommendation.refresh('explicit', input);

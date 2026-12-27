@@ -94,7 +94,7 @@ const coldOf = (hour: WeatherMeasurements) =>
  * warned against the weather it was chosen from. The window starts at the departure. Once
  * now has reached it, the reading for now stands for the hour in progress, stamped with that
  * hour's start so the cold rule pairs it with the next one, followed by the hours from now on.
- * Before the departure only the hours from the departure on count.
+ * Before the departure only the forecast hour it falls in and the later ones count.
  */
 export function coverageDrift(
   chosen: ClothingRequirements,
@@ -109,11 +109,10 @@ export function coverageDrift(
     return null;
   }
   const departed = now >= start;
-  const from = departed ? now : start;
   const hours = weather.hourly
     .filter(({ forecastAt }) => {
       const at = Date.parse(forecastAt);
-      return at >= from && at < end;
+      return at < end && (departed ? at >= now : forecastHourHasNotEnded(at, start));
     })
     .sort((left, right) => Date.parse(left.forecastAt) - Date.parse(right.forecastAt));
   // The forecast grid's hour that contains now, read off any forecast hour.

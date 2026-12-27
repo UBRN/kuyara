@@ -7,9 +7,11 @@ import type {
   WaterProtection,
   WindProtection,
 } from '@/features/catalog/domain/garment-taxonomy';
-import type {
-  WeatherMeasurements,
-  WeatherSnapshot,
+import { forecastHourHasNotEnded } from '@/features/weather/domain/wardrobe-day';
+import {
+  readingForNow,
+  type WeatherMeasurements,
+  type WeatherSnapshot,
 } from '@/features/weather/domain/weather';
 import { outfitCoverage } from '@/features/recommendation/domain/outfit-coverage';
 import { uniqueInRankOrder } from '@/features/recommendation/domain/rank-order';
@@ -341,13 +343,17 @@ export function deriveClothingRequirements(
   const start = Date.parse(departureAt);
   const coverage = outfitCoverage(departureAt, snapshot.timeZone);
   const windowEnd = coverage ? Date.parse(coverage.end) : Number.POSITIVE_INFINITY;
+  const leavingNow = departureAt === nowIso;
+  // Leaving now, the reading for now stands for the hour in progress. A later departure counts
+  // the forecast hour it falls in.
+  const reading = readingForNow(snapshot, nowIso);
   const relevantHourly = snapshot.hourly.filter(
     ({ forecastAt }) => {
       const forecast = Date.parse(forecastAt);
-      return forecast >= start && forecast < windowEnd;
+      return forecast < windowEnd &&
+        (leavingNow ? forecast >= start : forecastHourHasNotEnded(forecast, start));
     },
   );
-  const leavingNow = departureAt === nowIso;
   const firstHours = relevantHourly.filter(({ forecastAt }) =>
     Date.parse(forecastAt) < start + 4 * 3600000);
   const mainHours = firstHours.length ? firstHours
@@ -366,13 +372,13 @@ export function deriveClothingRequirements(
   // A future departure never uses the present reading as its main weather. Missing hours
   // use whichever forecast hours remain; a completely empty forecast falls back safely.
   const primaryMeasurements: readonly WeatherMeasurements[] = [
-    ...(leavingNow ? [snapshot.current] : []), ...mainHours, ...severeTail,
+    ...(leavingNow ? [reading] : []), ...mainHours, ...severeTail,
   ];
-  const measurements = primaryMeasurements.length ? primaryMeasurements : [snapshot.current];
+  const measurements = primaryMeasurements.length ? primaryMeasurements : [reading];
   const windowMeasurements: readonly WeatherMeasurements[] = [
-    ...(leavingNow ? [snapshot.current] : []), ...relevantHourly,
+    ...(leavingNow ? [reading] : []), ...relevantHourly,
   ];
-  const allWindowMeasurements = windowMeasurements.length ? windowMeasurements : [snapshot.current];
+  const allWindowMeasurements = windowMeasurements.length ? windowMeasurements : [reading];
   // The extremes are the window's own, never the provider's daily minimum and maximum: those
   // describe the observation's calendar day, so at 23:40 they answer with this morning's low
   // and after midnight they answer for a day that has ended. A window with no hour in it
@@ -406,7 +412,7 @@ export function deriveClothingRequirements(
   // so the side the current conditions trigger stays mandatory and the side only later
   // hours trigger becomes optional. When neither is current, protection wins over
   // comfort: the cold side stays mandatory.
-  const primary = leavingNow ? snapshot.current : mainHours[0] ?? snapshot.current;
+  const primary = leavingNow ? reading : mainHours[0] ?? reading;
   const currentCold = Math.min(primary.temperatureCelsius, primary.apparentTemperatureCelsius);
   const currentHeat = Math.max(primary.temperatureCelsius, primary.apparentTemperatureCelsius);
   const conflicting = coldExposure < chillyCelsius && heatExposure >= veryHotCelsius;
