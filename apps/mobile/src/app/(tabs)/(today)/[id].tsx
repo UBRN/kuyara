@@ -31,7 +31,7 @@ import {
   detailOfTomorrow,
   detailOutfit,
   ideaDetail,
-  tomorrowDetailIsThisMorning,
+  tomorrowDetailPeriod,
   tomorrowDetailState,
 } from '@/features/today/application/outfit-detail-state';
 import { useClosetSeed } from '@/features/today/application/use-closet-seed';
@@ -172,8 +172,7 @@ function OutfitDetailRoute() {
     if (Platform.OS === 'ios') AccessibilityInfo.announceForAccessibility(messages.today.closetSeed.added(count));
   });
 
-  const previewTitle = tomorrowDetailIsThisMorning(state, clock)
-    ? messages.today.tomorrow.morningHeading : messages.today.tomorrow.heading;
+  const previewTitle = messages.today.tomorrow.labels[tomorrowDetailPeriod(state, clock)].heading;
 
   useScreenInteractive(state.kind === 'loaded' ? { state: 'loaded' } : null);
   // On iOS an alternative on Today zooms this screen open, and the zoom's own drag closes it

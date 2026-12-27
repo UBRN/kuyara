@@ -1,3 +1,4 @@
+import { formatCalendarDateParts } from '@/domain/calendar-date';
 import { zonedClock, zonedDateKey } from '@/domain/intl-format';
 import type {
   OutfitRecommendationResult,
@@ -56,18 +57,19 @@ export function tomorrowForecastDay(preview: RecommendationSnapshot, weather: We
   return weather.daily?.find((day) => day.dateKey === dateKey) ?? null;
 }
 
-/**
- * Whether the preview's day is the morning the place's clock is already in: between midnight
- * and 04:00 the coming morning is "This morning". The strip and the detail title both read it.
- */
-export function previewIsThisMorning(now: number, timeZone: string, dateKey: string): boolean {
-  return isBeforeDayStart(zonedClock(now, timeZone).hour) && zonedDateKey(now, timeZone) === dateKey;
+export type PreviewPeriod = 'tomorrow' | 'morning' | 'today';
+
+/** The device can still be in the evening after the place has started its forecast day. */
+export function previewPeriod(now: number, timeZone: string, dateKey: string): PreviewPeriod {
+  const local = zonedClock(now, timeZone);
+  if (formatCalendarDateParts(local) !== dateKey) return 'tomorrow';
+  return isBeforeDayStart(local.hour) ? 'morning' : 'today';
 }
 
-/** Tomorrow's detail is titled "This morning" while its forecast day is the place's current morning. */
-export function tomorrowDetailIsThisMorning(state: TodayScreenState, now: number): boolean {
-  return state.kind === 'loaded' && state.forecastDay != null &&
-    previewIsThisMorning(now, state.snapshot.weather.timeZone, state.forecastDay.dateKey);
+export function tomorrowDetailPeriod(state: TodayScreenState, now: number): PreviewPeriod {
+  return state.kind === 'loaded' && state.forecastDay
+    ? previewPeriod(now, state.snapshot.weather.timeZone, state.forecastDay.dateKey)
+    : 'tomorrow';
 }
 
 /** Detail of the evening preview reads its own outfit and the active place's forecast. */

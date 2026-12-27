@@ -707,16 +707,27 @@ export const tr = {
         : `Bugünkü havaya uygun ${count} kombin daha.`),
     },
     tomorrow: {
-      heading: 'Yarın',
-      morningHeading: 'Bu sabah',
+      labels: {
+        tomorrow: {
+          heading: 'Yarın',
+          stripAccessibilityLabel: ({ outfit, weather }) => `Yarın: ${outfit} ${weather}`,
+          stripAccessibilityHint: 'Yarının kombinini açar',
+        },
+        morning: {
+          heading: 'Bu sabah',
+          stripAccessibilityLabel: ({ outfit, weather }) => `Bu sabah: ${outfit} ${weather}`,
+          stripAccessibilityHint: 'Bu sabahın kombinini açar',
+        },
+        today: {
+          heading: 'Bugün',
+          stripAccessibilityLabel: ({ outfit, weather }) => `Bugün: ${outfit} ${weather}`,
+          stripAccessibilityHint: 'Bugünün kombinini açar',
+        },
+      },
       weather: ({ condition, minimum, maximum }) => `${condition}, ${minimum}\u00a0ile\u00a0${maximum}\u00a0arası`,
       range: ({ minimum, maximum }) => `${minimum}\u00a0ile\u00a0${maximum}\u00a0arası`,
       weatherAccessibilityLabel: ({ condition, minimum, maximum, unitName }) =>
         `${condition}. En düşük ${minimum} ${unitName}, en yüksek ${maximum} ${unitName}.`,
-      stripAccessibilityLabel: ({ outfit, weather }) => `Yarın: ${outfit} ${weather}`,
-      stripAccessibilityHint: 'Yarının kombinini açar',
-      morningStripAccessibilityLabel: ({ outfit, weather }) => `Bu sabah: ${outfit} ${weather}`,
-      morningStripAccessibilityHint: 'Bu sabahın kombinini açar',
       recapAccessibilityLabel: ({ condition, minimum, maximum, unitName, rainProbability, coverageCaption }) =>
         `${condition}, ${minimum} ile ${maximum} ${unitName} arası, yağmur olasılığı yüzde ${rainProbability}` +
         (coverageCaption ? `. ${coverageCaption}` : ''),

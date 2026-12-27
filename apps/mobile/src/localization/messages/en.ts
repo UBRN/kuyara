@@ -711,16 +711,27 @@ export const en = {
         : `${count} more outfits that suit today’s weather.`),
     },
     tomorrow: {
-      heading: 'Tomorrow',
-      morningHeading: 'This morning',
+      labels: {
+        tomorrow: {
+          heading: 'Tomorrow',
+          stripAccessibilityLabel: ({ outfit, weather }) => `Tomorrow: ${outfit} ${weather}`,
+          stripAccessibilityHint: 'Opens tomorrow’s outfit',
+        },
+        morning: {
+          heading: 'This morning',
+          stripAccessibilityLabel: ({ outfit, weather }) => `This morning: ${outfit} ${weather}`,
+          stripAccessibilityHint: 'Opens this morning’s outfit',
+        },
+        today: {
+          heading: 'Today',
+          stripAccessibilityLabel: ({ outfit, weather }) => `Today: ${outfit} ${weather}`,
+          stripAccessibilityHint: 'Opens today’s outfit',
+        },
+      },
       weather: ({ condition, minimum, maximum }) => `${condition}, ${minimum}\u00a0to\u00a0${maximum}`,
       range: ({ minimum, maximum }) => `${minimum}\u00a0to\u00a0${maximum}`,
       weatherAccessibilityLabel: ({ condition, minimum, maximum, unitName }) =>
         `${condition}. Low ${minimum} ${unitName}, high ${maximum} ${unitName}.`,
-      stripAccessibilityLabel: ({ outfit, weather }) => `Tomorrow: ${outfit} ${weather}`,
-      stripAccessibilityHint: 'Opens tomorrow’s outfit',
-      morningStripAccessibilityLabel: ({ outfit, weather }) => `This morning: ${outfit} ${weather}`,
-      morningStripAccessibilityHint: 'Opens this morning’s outfit',
       recapAccessibilityLabel: ({ condition, minimum, maximum, unitName, rainProbability, coverageCaption }) =>
         `${condition}, ${minimum} to ${maximum} ${unitName}, ${rainProbability} percent chance of rain` +
         (coverageCaption ? `. ${coverageCaption}` : ''),

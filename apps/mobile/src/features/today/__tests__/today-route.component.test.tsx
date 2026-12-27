@@ -4361,8 +4361,9 @@ test('tomorrow detail opens from its preview when today has no recommendation', 
 
 // Between 00:00 and 04:00 the strip says "This morning", and the detail's title follows it.
 test.each([
-  ['2026-08-13T22:30:00.000Z', messages.en.today.tomorrow.morningHeading],
-  ['2026-08-13T17:30:00.000Z', messages.en.today.tomorrow.heading],
+  ['2026-08-13T22:30:00.000Z', 'This morning'],
+  ['2026-08-13T17:30:00.000Z', 'Tomorrow'],
+  ['2026-08-14T01:00:00.000Z', 'Today'],
 ])('tomorrow detail at %s is titled %s', async (at, title) => {
   const saved = recommendationReady();
   if (saved.status !== 'ready' || !saved.snapshot) throw new Error('fixture');

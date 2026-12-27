@@ -4,6 +4,7 @@ import type {
   OutfitSlot,
 } from '@/features/recommendation/domain/outfit-composition';
 import type { RemovableSlot, SwappableSlot } from '@/features/recommendation/domain/manual-mix';
+import type { PreviewPeriod } from '@/features/today/application/outfit-detail-state';
 import type { OutfitRatingReason } from '@/features/today/domain/outfit-rating';
 import type { RecommendationPhase } from '@/features/recommendation/application/recommendation-application-controller';
 import type { ClothingRequirementReasonCode } from '@/features/recommendation/domain/weather-to-clothing-requirements';
@@ -140,8 +141,11 @@ export type TodayMessages = Readonly<{
   }>;
   // In the evening, the outfit chosen for the next dressing day, in one strip under today's.
   tomorrow: Readonly<{
-    heading: string;
-    morningHeading: string;
+    labels: Readonly<Record<PreviewPeriod, Readonly<{
+      heading: string;
+      stripAccessibilityLabel: (values: { outfit: string; weather: string }) => string;
+      stripAccessibilityHint: string;
+    }>>>;
     // One line: the condition, then the day's low-to-high range.
     weather: (values: { condition: string; minimum: string; maximum: string }) => string;
     // The same range alone, where the condition stands beside it (the detail's weather recap).
@@ -149,10 +153,6 @@ export type TodayMessages = Readonly<{
     weatherAccessibilityLabel: (values: {
       condition: string; minimum: string; maximum: string; unitName: string;
     }) => string;
-    stripAccessibilityLabel: (values: { outfit: string; weather: string }) => string;
-    stripAccessibilityHint: string;
-    morningStripAccessibilityLabel: (values: { outfit: string; weather: string }) => string;
-    morningStripAccessibilityHint: string;
     recapAccessibilityLabel: (values: {
       condition: string; minimum: string; maximum: string; unitName: string;
       rainProbability: number; coverageCaption: string | null;

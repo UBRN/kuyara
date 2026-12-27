@@ -21,7 +21,7 @@ import type { RecommendationSnapshot } from '@/features/recommendation/applicati
 import type { ManualDetail } from '@/features/today/application/composed-detail';
 import { wornLookOutfitId, type WornTodayLook } from '@/features/today/application/worn-today';
 import { getGarmentType } from '@/features/catalog/domain/garment-catalog';
-import { previewIsThisMorning, tomorrowForecastDay } from '@/features/today/application/outfit-detail-state';
+import { previewPeriod, tomorrowForecastDay } from '@/features/today/application/outfit-detail-state';
 import type { RecommendationGenerationMode } from '@/features/recommendation/domain/generation-mode';
 import {
   coverageDrift,
@@ -330,13 +330,12 @@ export function eveningLaterReadyLine(
   language: SupportedLanguage,
   hour12: boolean,
 ): string | null {
-  if (!departure || !isEveningDressingDayKey(departure.dayKey)) return null;
+  if (!departure) return null;
   const readyAt = Date.parse(departure.updatedAt);
   if (!Number.isFinite(readyAt) || readyAt > now || !departureIsAhead(departure, now)) return null;
-  // Chosen in the evening, its small hours included, and shown until the departure, past midnight too.
-  const readyKey = wardrobeDayWindow(departure.updatedAt, departure.timeZone)?.key;
-  if (!readyKey || !isEveningDressingDayKey(readyKey) ||
-      readyKey !== wardrobeDayWindow(new Date(now).toISOString(), departure.timeZone)?.key) return null;
+  // The stored key follows the device. The choice and departure must share the place's evening.
+  const window = wardrobeDayWindow(departure.updatedAt, departure.timeZone);
+  if (window?.period !== 'evening' || Date.parse(departure.departureAt) >= Date.parse(window.end)) return null;
   return getMessages(language).today.laterReady({
     departure: formatNaturalClockTime(departure.departureAt, language, hour12, departure.timeZone),
     ready: formatSpokenClockTime(departure.updatedAt, language, hour12, departure.timeZone),
@@ -772,7 +771,7 @@ export function createTomorrowPreviewPresentation(
   if (!outfit || !day) return null;
   const messages = getMessages(language);
   const copy = messages.today;
-  const thisMorning = previewIsThisMorning(now, weather.timeZone, day.dateKey);
+  const labels = copy.tomorrow.labels[previewPeriod(now, weather.timeZone, day.dateKey)];
   const condition = messages.weather.conditions[day.condition];
   const title = archetypeLabel(messages.recommendation, outfit.archetypeId, dateKeyDayKind(day.dateKey));
   const boardPieces = outfitBoardPieces(outfit);
@@ -783,7 +782,7 @@ export function createTomorrowPreviewPresentation(
   });
   return {
     id: outfit.optionId,
-    heading: thisMorning ? copy.tomorrow.morningHeading : copy.tomorrow.heading,
+    heading: labels.heading,
     weather: copy.tomorrow.weather({
       condition,
       minimum: formatTemperature(day.minimumTemperatureCelsius, language, temperatureUnit),
@@ -792,9 +791,7 @@ export function createTomorrowPreviewPresentation(
     title,
     boardPieces,
     palette: outfitGarmentPalette(outfit, forecastDayPalette(day)),
-    accessibilityLabel: (thisMorning
-      ? copy.tomorrow.morningStripAccessibilityLabel
-      : copy.tomorrow.stripAccessibilityLabel)({
+    accessibilityLabel: labels.stripAccessibilityLabel({
       outfit: outfitLabel,
       weather: copy.tomorrow.weatherAccessibilityLabel({
         condition,
@@ -803,8 +800,7 @@ export function createTomorrowPreviewPresentation(
         unitName: messages.temperatureUnitNames[temperatureUnit],
       }),
     }),
-    accessibilityHint: thisMorning ? copy.tomorrow.morningStripAccessibilityHint
-      : copy.tomorrow.stripAccessibilityHint,
+    accessibilityHint: labels.stripAccessibilityHint,
   };
 }
 

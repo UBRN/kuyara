@@ -14,7 +14,7 @@ import {
   formatDressingDate,
   garmentPaletteDay,
 } from './presentation/today-presentation.ts';
-import { previewIsThisMorning, tomorrowForecastDay } from './application/outfit-detail-state.ts';
+import { previewPeriod, tomorrowForecastDay } from './application/outfit-detail-state.ts';
 import { recommendOutfits } from '../recommendation/application/recommend-outfits.ts';
 import { clothingRequirementReasonCodes } from '../recommendation/domain/weather-to-clothing-requirements.ts';
 import { messages } from '../../localization/messages.ts';
@@ -80,11 +80,29 @@ test('the overnight preview says this morning in both languages', () => {
   assert.match(turkish?.accessibilityLabel ?? '', /^Bu sabah:/);
 });
 
+test('an eastern preview says Today once the place has reached the forecast day at 04:00', () => {
+  const preview = { localDayKey: '2026-08-14', recommendation: todayScreenState.snapshot.recommendation,
+    coverageStart: '2026-08-13T23:00:00.000Z' };
+  const weather = { ...todayWeatherSnapshot, timeZone: 'Asia/Tokyo', daily: [{
+    dateKey: '2026-08-14', condition: 'rain', minimumTemperatureCelsius: 15,
+    maximumTemperatureCelsius: 23, precipitationProbability: 0.6, precipitationMillimetres: 4,
+  }] };
+  const now = Date.parse('2026-08-13T19:00:00.000Z');
+  const english = createTomorrowPreviewPresentation(preview, weather, 'en', 'celsius', now);
+  const turkish = createTomorrowPreviewPresentation(preview, weather, 'tr', 'celsius', now);
+  assert.equal(english.heading, 'Today');
+  assert.match(english.accessibilityLabel, /^Today:/);
+  assert.equal(english.accessibilityHint, 'Opens today’s outfit');
+  assert.equal(turkish.heading, 'Bugün');
+  assert.match(turkish.accessibilityLabel, /^Bugün:/);
+  assert.equal(turkish.accessibilityHint, 'Bugünün kombinini açar');
+});
+
 test('the preview is this morning only between midnight and 04:00 on the place clock', () => {
   const at = (iso) => Date.parse(iso);
-  assert.equal(previewIsThisMorning(at('2026-08-13T22:30:00.000Z'), 'Europe/Istanbul', '2026-08-14'), true);
-  assert.equal(previewIsThisMorning(at('2026-08-14T01:00:00.000Z'), 'Europe/Istanbul', '2026-08-14'), false);
-  assert.equal(previewIsThisMorning(at('2026-08-13T22:30:00.000Z'), 'Europe/Istanbul', '2026-08-15'), false);
+  assert.equal(previewPeriod(at('2026-08-13T22:30:00.000Z'), 'Europe/Istanbul', '2026-08-14'), 'morning');
+  assert.equal(previewPeriod(at('2026-08-14T01:00:00.000Z'), 'Europe/Istanbul', '2026-08-14'), 'today');
+  assert.equal(previewPeriod(at('2026-08-13T22:30:00.000Z'), 'Europe/Istanbul', '2026-08-15'), 'tomorrow');
 });
 
 test('the evening Later note uses the saved choice times in both languages', () => {
@@ -101,6 +119,19 @@ test('the evening Later note uses the saved choice times in both languages', () 
     '19:00 için kombinin saat 18:00 itibarıyla hazır');
   assert.equal(eveningLaterReadyLine({ ...departure,
     updatedAt: '2026-08-13T14:00:00.000Z' }, now, 'en', false), null);
+});
+
+test('the evening Later note follows the western place even on a daytime device key', () => {
+  const departure = {
+    dayKey: '2026-08-14', timeZone: 'America/Los_Angeles',
+    departureAt: '2026-08-14T06:00:00.000Z',
+    updatedAt: '2026-08-14T05:00:00.000Z',
+  };
+  const now = Date.parse('2026-08-14T05:30:00.000Z');
+  assert.equal(eveningLaterReadyLine(departure, now, 'en', false),
+    'Your outfit for 23:00 has been ready since 22:00');
+  assert.equal(eveningLaterReadyLine({ ...departure, dayKey: '2026-08-13:evening',
+    departureAt: '2026-08-14T11:00:00.000Z' }, now, 'en', false), null);
 });
 
 test('the evening Later note stays until a departure past midnight, and a small-hours Later gets one', () => {
