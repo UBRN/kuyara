@@ -412,7 +412,10 @@ export function deriveClothingRequirements(
   // so the side the current conditions trigger stays mandatory and the side only later
   // hours trigger becomes optional. When neither is current, protection wins over
   // comfort: the cold side stays mandatory.
-  const primary = leavingNow ? reading : mainHours[0] ?? reading;
+  // For a later departure the first hour starting once it has left stands for the current side:
+  // the hour it falls in is mostly behind it by then.
+  const primary = leavingNow ? reading
+    : mainHours.find(({ forecastAt }) => Date.parse(forecastAt) >= start) ?? mainHours[0] ?? reading;
   const currentCold = Math.min(primary.temperatureCelsius, primary.apparentTemperatureCelsius);
   const currentHeat = Math.max(primary.temperatureCelsius, primary.apparentTemperatureCelsius);
   const conflicting = coldExposure < chillyCelsius && heatExposure >= veryHotCelsius;

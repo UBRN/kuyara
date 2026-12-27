@@ -179,6 +179,23 @@ test('before the departure an hour already running is named by the departure, no
     window(at('17:15'), at('22:00'))), { kind: 'cold', at: at('17:15') });
 });
 
+test('the mostly gone hour a later departure falls in does not demote the warm layer', () => {
+  const measured = (temperature) => ({ temperatureCelsius: temperature, apparentTemperatureCelsius: temperature });
+  for (const [departure, temperatures] of [
+    ['14:45', [['14:00', 28], ['15:00', 18], ['16:00', 18], ['17:00', 11], ['18:00', 11]]],
+    ['17:15', [['17:00', 28], ['18:00', 18], ['19:00', 11], ['20:00', 11], ['21:00', 11]]],
+  ]) {
+    const hours = temperatures.map(([clock, temperature]) => hour(clock, measured(temperature)));
+    const snapshot = { ...weather(hours, hours[0], at('12:00')), timeZone: 'UTC',
+      minimumTemperatureCelsius: 11, maximumTemperatureCelsius: 28 };
+    const chosen = deriveClothingRequirements(snapshot, at('12:00'), at(departure));
+    const priority = (kind) => chosen.requirements.find((requirement) => requirement.kind === kind)?.priority;
+    assert.equal(priority('thermal'), 'mandatory', departure);
+    assert.equal(priority('breathability'), 'optional', departure);
+    assert.equal(coverageDrift(chosen, snapshot, at('12:00'), outfitCoverage(at(departure), 'UTC')), null, departure);
+  }
+});
+
 test('a stale reading gives way to the forecast hour that contains now', () => {
   // Fetched at 13:00 under a dry sky; by 14:20 the snapshot is stale and its 14:00 hour rains.
   const hours = [hour('13:00'), hour('14:00', { condition: 'rain' }), hour('15:00')];
