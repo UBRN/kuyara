@@ -19,6 +19,11 @@ import { activeLocationSnapshot, weatherFreshness, type DailyWeather, type Weath
 import type { ClosetSeedPiece } from '@/features/wardrobe/application/closet-seed';
 import type { WardrobeEntryState } from '@/features/wardrobe/domain/wardrobe-item';
 
+/** The detail route's `day` when it opens the evening preview of the next dressing day. */
+export const detailOfTomorrow = 'tomorrow';
+/** The detail route's `from` when Today's band opens it. */
+export const detailFromBand = 'band';
+
 /**
  * The empty Closet's offer on detail: `offer` shows "Add this to my Closet", whose tap asks
  * once whether the pieces are owned or wanted; `busy` is that answer being saved, `failed`

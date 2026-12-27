@@ -1,5 +1,6 @@
 import { Redirect, Stack, Tabs } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
+import { act } from '@testing-library/react-native';
 import { Text } from 'react-native';
 
 import * as profileStackLayout from '@/app/(tabs)/(profile)/_layout';
@@ -34,12 +35,28 @@ const screenFiles = [
   'onboarding',
 ] as const;
 
+let launchLink: string;
+let receiveLink: (event: Readonly<{ url: string }>) => void;
+
+// The two ways the system hands the router a link: the launch link and the listener, which the
+// testing library's own stand-in drops.
+jest.doMock('expo-linking', () => ({
+  ...jest.requireActual<typeof import('expo-linking')>('expo-linking'),
+  __esModule: true,
+  getLinkingURL: () => launchLink,
+  addEventListener: (_type: 'url', listener: typeof receiveLink) => {
+    receiveLink = listener;
+    return { remove() {} };
+  },
+}));
+
 /**
  * Opens `url` from a cold start on the app's whole route tree: the real stack layouts, link
  * intake and not-found route, over screens that only show their own file name. The tabs'
  * layout redirects to setup while it is unfinished, as the app's own does.
  */
 export async function openLink(url: string, { setupFinished = true }: Readonly<{ setupFinished?: boolean }> = {}) {
+  launchLink = url;
   const screens = Object.fromEntries(screenFiles.map((file) => [file, () => <Text>{file}</Text>]));
   await renderRouter(
     {
@@ -58,6 +75,13 @@ export async function openLink(url: string, { setupFinished = true }: Readonly<{
       '(tabs)/weather/_layout': weatherStackLayout,
       '(tabs)/(profile)/_layout': profileStackLayout,
     },
-    { initialUrl: url },
+    // Without a url the router reads the launch link the system keeps, as it does on a phone.
+    { initialUrl: null as unknown as string },
   );
+}
+
+/** Opens the app at Today, then hands it `url` through the router's own link listener. */
+export async function openLinkWhileRunning(url: string) {
+  await openLink('/');
+  await act(async () => receiveLink({ url }));
 }

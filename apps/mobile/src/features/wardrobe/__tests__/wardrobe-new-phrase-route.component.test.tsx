@@ -1,8 +1,9 @@
 import { router, Tabs, useLocalSearchParams, type Href } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
-import { act, screen } from '@testing-library/react-native';
+import { act, cleanup, screen } from '@testing-library/react-native';
 import type { PropsWithChildren } from 'react';
 import { Text } from 'react-native';
+import ExpoLinking from '../../../../node_modules/expo-linking/build/ExpoLinking';
 
 import * as profileStackLayout from '@/app/(tabs)/(profile)/_layout';
 import * as nativeIntent from '@/app/+native-intent';
@@ -52,7 +53,8 @@ function Closet() {
   return <Text>{`Closet ${category ?? '-'}`}</Text>;
 }
 
-async function renderNew(initialUrl: string) {
+// Without a url the router reads the launch link the system keeps, as it does on a phone.
+async function renderNew(initialUrl: string | null) {
   await renderRouter(
     {
       '+native-intent': nativeIntent,
@@ -63,7 +65,7 @@ async function renderNew(initialUrl: string) {
       '(tabs)/(profile)/wardrobe/new': WardrobeNewRoute,
       '(tabs)/(profile)/wardrobe/[id]': Closet,
     },
-    { initialUrl, wrapper: Providers },
+    { initialUrl: initialUrl as string, wrapper: Providers },
   );
 }
 
@@ -122,4 +124,18 @@ it('a phrase the form took is gone: the add route opened later by hand starts em
 
   await act(async () => router.push('/wardrobe/new'));
   expect(await screen.findByText('Form - route -')).toBeOnTheScreen();
+});
+
+it('a phrase the form took is not read again when the router is rebuilt in the same process', async () => {
+  let launchLink: string | null = 'kuyara:///wardrobe/new?phrase=gomlek';
+  jest.spyOn(ExpoLinking, 'getLinkingURL').mockImplementation(() => launchLink);
+  ExpoLinking.clearInitialURL = () => { launchLink = null; };
+  await renderNew(null);
+  expect(await screen.findByText('Form gomlek route -')).toBeOnTheScreen();
+  await cleanup();
+
+  await renderNew(null);
+
+  expect(screen.queryByText(/gomlek/)).toBeNull();
+  expect(launchLink).toBeNull();
 });

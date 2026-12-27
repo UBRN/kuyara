@@ -25,6 +25,8 @@ import {
 } from '@/features/today/application/composed-detail';
 import { classifyTodayState } from '@/features/today/application/today-state';
 import {
+  detailFromBand,
+  detailOfTomorrow,
   detailOutfit,
   ideaDetail,
   tomorrowDetailIsThisMorning,
@@ -59,7 +61,7 @@ export default function OutfitDetailRoute() {
   const { colors, day, from, id } = useLocalSearchParams<{
     colors?: string | string[]; day?: string | string[]; from?: string | string[]; id?: string | string[];
   }>();
-  const tomorrow = (Array.isArray(day) ? day[0] : day) === 'tomorrow';
+  const tomorrow = (Array.isArray(day) ? day[0] : day) === detailOfTomorrow;
   const { hour12, language, messages, temperatureUnit } = useLocalization();
   const { dressingDayChoiceFailed, reevaluateLocalDay, resolvedDressStyle, state: recommendationState,
     tomorrowPreview = null } = useRecommendationApplication();
@@ -194,7 +196,7 @@ export default function OutfitDetailRoute() {
         closetSeed={closetSeed}
         // Opened from Today's band, which draws kuyara's pick or the look worn today; tomorrow's
         // strip and the tiles never open from it.
-        fromBand={!tomorrow && (Array.isArray(from) ? from[0] : from) === 'band'}
+        fromBand={!tomorrow && (Array.isArray(from) ? from[0] : from) === detailFromBand}
         language={language}
         composeEntry={!tomorrow && outfit && preference ? (palette) => (ACCOUNT_SCREENS_ENABLED ? (
           <ComposeEntry

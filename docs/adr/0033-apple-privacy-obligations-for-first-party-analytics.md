@@ -493,7 +493,8 @@ The App Store privacy disclosure and the privacy policy must meet these conditio
   without being dispatched, so nothing recorded before withdrawal is delivered afterwards.
   The three user-defined events carry closed enums and integer durations only, and every
   route and query parameter is filtered, which also replaces the resolved URL with
-  `urlHidden`. A link that opens the app keeps only the parameters on that list; every other
+  `urlHidden`. A link that opens the app keeps a parameter only with a value from the closed
+  set, or of the id pattern, that its route reads (`navigation/incoming-link.ts`); every other
   parameter and the fragment are removed before the router reads the link, so a navigation
   metric names a route pattern or a fixed path and no text a link brought. Their attributes, in `domain/performance-telemetry-events.ts`:
   `recommendation.generated` has `duration_ms`, `outcome`, `generation_mode`,
@@ -514,8 +515,12 @@ The App Store privacy disclosure and the privacy policy must meet these conditio
   channel and runtime version, and the host of the slowest network request in the launch
   window (`expo.network.requests.slowestHost`, from `expo-app-metrics`
   `ios/Utils/MetricParamsBuilder.swift`). That rollup has no off switch in this version.
-  Their `PrivacyInfo.xcprivacy` files declare only the `UserDefaults` read and no collected
-  data type, so the app's own privacy manifest and questionnaire must cover this collection.
+  `expo-observe` declares five collected data types in its own `PrivacyInfo.xcprivacy`, each
+  not linked and not tracking: Crash Data, Performance Data and Other Diagnostic Data for App
+  Functionality, Device ID for App Functionality and Analytics, and Product Interaction for
+  Analytics. `expo-app-metrics` and `expo-eas-client` declare only the `UserDefaults` read. The
+  app's own privacy manifest and questionnaire cover all five and declare each linked, for the
+  reason below; Product Interaction is already there for PostHog (section 1).
   Expo's pricing page lists 90 days of data
   retention for Observe on every plan (<https://expo.dev/pricing>); the Observe
   configuration documentation states no IP handling and no data-collection inventory, so

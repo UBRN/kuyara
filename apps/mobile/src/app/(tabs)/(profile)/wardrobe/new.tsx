@@ -1,3 +1,4 @@
+import { clearInitialURL } from 'expo-linking';
 import { Stack, useLocalSearchParams, useNavigation } from 'expo-router';
 import type { NativeStackNavigationProp } from 'expo-router/native-stack';
 import type { ParamListBase } from 'expo-router/react-navigation';
@@ -42,6 +43,8 @@ export default function WardrobeNewRoute() {
   useEffect(() => {
     if (arrival === undefined) return;
     forgetClosetPhrase(arrival);
+    // The system keeps the launch link too, and a router built again in this process reads it.
+    clearInitialURL();
     navigation.setParams({ arrival: undefined });
   }, [arrival, navigation]);
   const messages = useMessages();

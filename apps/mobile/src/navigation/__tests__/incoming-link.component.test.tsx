@@ -3,7 +3,7 @@ import { unstable_enablePerformanceIntegration, unstable_performance } from 'exp
 import { getNavigationMetricParams } from '../../../node_modules/expo-observe/build/integrations/navigationConfig';
 
 import { telemetryFilteredRouteParams } from '@/features/analytics/domain/telemetry-route-params';
-import { openLink } from '@/navigation/__tests__/app-route-tree';
+import { openLink, openLinkWhileRunning } from '@/navigation/__tests__/app-route-tree';
 
 unstable_enablePerformanceIntegration();
 
@@ -53,6 +53,32 @@ test.each([
   const metrics = navigationMetrics();
   expect(metrics.length).toBeGreaterThan(0);
   expect(JSON.stringify(metrics)).not.toContain('gizli');
+});
+
+// The router decodes a value more than once and reads what comes out as a query again.
+describe.each([['cold', openLink], ['warm', openLinkWhileRunning]])('a %s start', (_start, open) => {
+  test.each([
+    ['an encoded ampersand', 'category=top%26not%3Dgizli'],
+    ['an encoded hash', 'category=top%23gizli'],
+    ['an ampersand encoded twice', 'filter=wanted%2526not%253Dgizli'],
+    ['free text', 'category=gizli%20kazak&added=gizli&colors=primary_top.navy.gizli'],
+  ])('leaves %s in a known parameter out of the router', async (_name, query) => {
+    await open(`kuyara:///wardrobe?${query}`);
+    expect(screen.getByText('(tabs)/(profile)/wardrobe/index')).toBeOnTheScreen();
+    expect(navigationMetrics().length).toBeGreaterThan(0);
+    expect(JSON.stringify(unstable_performance.getEntries())).not.toContain('gizli');
+  });
+
+  test('gives the route a value it knows', async () => {
+    await open('kuyara:///wardrobe?category=top&filter=wanted#gizli');
+    expect(screen).toHaveSearchParams({ category: 'top', filter: 'wanted' });
+  });
+
+  test('never makes a parameter of an encoded path', async () => {
+    await open('kuyara:///profile%3Fnot%3Dgizli%23gizli');
+    expect(screen.getByText('(tabs)/(today)/[id]')).toBeOnTheScreen();
+    expect(JSON.stringify(navigationMetrics())).not.toContain('gizli');
+  });
 });
 
 // ADR 0042 section 6: the phrase is stored nowhere, the router's own record of marks included.
