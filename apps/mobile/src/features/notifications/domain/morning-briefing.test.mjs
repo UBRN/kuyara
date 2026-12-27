@@ -169,6 +169,36 @@ test('a temperature swing uses the Weather outlook threshold and event shape', (
   });
 });
 
+// A cool morning, a warm noon that is already a swing from it, and an evening that turns wet.
+function coolThenWarm(morning = {}, evening = {}) {
+  return snapshot({ hourly: [
+    hour('2026-09-10T07:00:00.000Z', { temperatureCelsius: 12, apparentTemperatureCelsius: 12, ...morning }),
+    hour('2026-09-10T13:00:00.000Z', { temperatureCelsius: 21, apparentTemperatureCelsius: 21, ...morning }),
+    hour('2026-09-10T19:00:00.000Z', { temperatureCelsius: 17, apparentTemperatureCelsius: 17, ...evening }),
+  ] });
+}
+
+test('rain or snow later in the day is told before an earlier temperature change', () => {
+  for (const [condition, form] of [['rain', 'rain'], ['snow', 'snow']]) {
+    assert.deepEqual(plan({ snapshot: coolThenWarm({}, { condition }) }).content.event, {
+      kind: 'precipitation_onset', form, atHour: '2026-09-10T19:00:00.000Z',
+    });
+  }
+});
+
+test('a wet morning keeps to the rain, not the temperature change', () => {
+  const easing = plan({ snapshot: coolThenWarm({ condition: 'rain' }, { condition: 'clear' }) });
+  assert.deepEqual(easing.content.event, {
+    kind: 'precipitation_easing', form: 'rain', atHour: '2026-09-10T19:00:00.000Z',
+  });
+
+  for (const wet of [{ condition: 'rain' }, { precipitationProbability: 0.9 }]) {
+    const allDay = plan({ snapshot: coolThenWarm(wet, wet) });
+    assert.equal(allDay.content.event, null);
+    assert.equal(allDay.content.precipitationLikely, true);
+  }
+});
+
 test('precipitation crossing follows the Weather outlook wetness threshold', () => {
   const byProbability = plan({
     snapshot: snapshot({
