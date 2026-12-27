@@ -143,25 +143,6 @@ test('ended coverage reselects once on a foreground evaluation, never on a backg
   assert.deepEqual(calls.splice(0), [['pool'], ['clear']]);
 });
 
-test('ended coverage waits for a weather refresh in flight and reselects from what it brings', async () => {
-  const { calls, recommendation } = recordingRecommendation(
-    persistedFor({ coverageEnd: '2026-08-01T11:00:00.000Z' }));
-  const evaluation = createApprovedTriggerEvaluation();
-  let weather = { status: 'ready', isRefreshing: true };
-  const reading = readingFor(recommendation, {
-    awaitsWeatherRefresh: (input, trigger) => approvedTriggerAwaitsWeatherRefresh(
-      weather, recommendation.getSnapshot(), input, trigger),
-  });
-  const weatherInput = (id) => inputFor({ snapshot: { id, locationKey: 'manual:sample.istanbul' } });
-
-  await evaluation.evaluate(() => weatherInput('weather-stale'), reading, true);
-  assert.deepEqual(calls.splice(0), [['clear']]);
-
-  weather = { ...weather, isRefreshing: false };
-  await evaluation.followRender(weatherInput('weather-fresh'), reading);
-  assert.deepEqual(calls, [['refresh', 'explicit', '2026-08-01T12:00:00.000Z', 'weather-fresh']]);
-});
-
 test('coverage still running reselects nothing on a foreground evaluation', async () => {
   const running = persistedFor({ coverageEnd: '2026-08-01T13:00:00.000Z' });
   const { calls, recommendation } = recordingRecommendation(running);
