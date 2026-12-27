@@ -9,6 +9,13 @@ overrides:
   # react-native-worklets accepts any version, so pnpm would install the newest one; React
   # Native's own command line plugin wants the version it ships with.
   'react-native-worklets>@react-native/metro-config': 0.88.2
+  # Security fixes the parents' own ranges do not reach yet. None of them enters the app bundle:
+  # the app never imports `react-native-svg/css`, and the others serve Jest and the Expo tools.
+  'react-native-svg>css-select': 7.0.0
+  'jsdom>parse5': 8.1.1
+  '@types/jsdom>parse5': 8.1.1
+  'test-exclude@7>glob': 13.0.7
+  'expo-mcp>glob': 13.0.7
 
 # posthog-react-native/expo requires @expo/config-plugins from its own package directory,
 # which pnpm's isolated layout cannot resolve; hoisting it to the root node_modules fixes
