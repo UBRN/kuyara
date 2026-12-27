@@ -641,6 +641,22 @@ test('the zoned wall clock and the locale tag each have one owner', () => {
   assert.deepEqual(found, [], 'read a zone\'s clock with zonedClock and a language\'s tag with localeTag');
 });
 
+// The recent looks a recommendation avoids repeating: the repository reads that many, and the
+// composition and its key take the same number of them.
+test('the number of recent looks a recommendation avoids has one owner', () => {
+  const read = (relativePath) => readFileSync(path.join(sourceRoot, relativePath), 'utf8');
+  const owner = 'features/recommendation/domain/outfit-offer.ts';
+  const inline = sourceFiles().filter((relativePath) => relativePath !== owner &&
+    /recentWorn\.slice\(0, \d|recentLookCount = \d/.test(read(relativePath)));
+
+  assert.deepEqual(inline, [], 'take the number of recent looks from recentLookCount');
+  assert.match(read(owner), /export const recentLookCount = 7;/);
+  for (const reader of [
+    'features/recommendation/data/sqlite-outfit-history-repository.ts',
+    'features/recommendation/application/pool-composition-key.ts',
+  ]) assert.match(read(reader), /\brecentLookCount\b/);
+});
+
 // Intl formatters are built only by the cached helpers in domain/intl-format.ts, and the device
 // locale is read once in localization/device-locale.ts. A call site building its own formatter
 // pays the ICU construction cost on every render and can disagree with the others on order.

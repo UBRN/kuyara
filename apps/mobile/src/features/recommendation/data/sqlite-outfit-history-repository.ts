@@ -13,6 +13,7 @@ import {
   type WornOutfit,
   type WornPieceColors,
 } from '@/features/recommendation/domain/outfit-history';
+import { recentLookCount } from '@/features/recommendation/domain/outfit-offer';
 import type { SqliteDatabase, SqliteExecutor } from '@/infrastructure/sqlite/sqlite-database';
 import { isManagedHistoryPhotoPath } from '@/features/recommendation/data/history-photo-path';
 
@@ -75,9 +76,6 @@ function validRows(rows: readonly Row[]): OutfitHistoryRecord[] {
   }
   return records;
 }
-
-// How many of the newest looks the recommendation reads to avoid repeating them.
-const recentLookCount = 7;
 
 const live = `FROM outfit_history WHERE local_profile_id = ? AND deleted_at IS NULL`;
 
