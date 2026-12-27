@@ -94,7 +94,8 @@ const coldOf = (hour: WeatherMeasurements) =>
  * warned against the weather it was chosen from. The window starts at the departure. Once
  * now has reached it, the reading for now stands for the hour in progress, stamped with that
  * hour's start so the cold rule pairs it with the next one, followed by the hours from now on.
- * Before the departure only the forecast hour it falls in and the later ones count.
+ * Before the departure only the forecast hour it falls in and the later ones count, and an hour
+ * that starts before the departure is named by the departure: nothing is happening yet.
  */
 export function coverageDrift(
   chosen: ClothingRequirements,
@@ -121,6 +122,7 @@ export function coverageDrift(
   const remaining: readonly DriftHour[] = departed
     ? [{ ...readingForNow(weather, nowIso), forecastAt: new Date(hourStart).toISOString() }, ...hours]
     : hours;
+  const named = (at: string) => !departed && Date.parse(at) < start ? coverage.start : at;
   const rainProtected = chosen.requirements.some((requirement) =>
     requirement.kind === 'water_protection' && requirement.target === 'body' &&
     requirement.priority === 'mandatory');
@@ -128,7 +130,7 @@ export function coverageDrift(
     const wet = remaining.find(isWetMeasurement);
     if (wet) {
       return { kind: wet.condition === 'sleet' || wet.condition === 'snow' ? 'snow' : 'rain',
-        at: wet.forecastAt };
+        at: named(wet.forecastAt) };
     }
   }
   const coldProtected = chosen.requirements.some((requirement) =>
@@ -136,7 +138,7 @@ export function coverageDrift(
     requirement.minimum !== 'light');
   if (coldProtected) return null;
   const cold = firstMandatoryCold(remaining);
-  return cold ? { kind: 'cold', at: cold.forecastAt } : null;
+  return cold ? { kind: 'cold', at: named(cold.forecastAt) } : null;
 }
 
 /** N19's mandatory cold: below 5 °C at any hour, or below 12 °C for two consecutive hours. */

@@ -164,7 +164,19 @@ test('before a later departure the hour it falls in is part of the window', () =
   const hours = [hour('17:00', { condition: 'rain' }), hour('18:00')];
   const coverage = window(at('17:15'), at('22:00'));
   assert.deepEqual(coverageDrift(noRequirements, weather(hours, calm, at('12:00')), at('12:10'), coverage),
-    { kind: 'rain', at: at('17:00') });
+    { kind: 'rain', at: at('17:15') });
+});
+
+test('before the departure an hour already running is named by the departure, not as now', () => {
+  // 17:05, a dry reading, leaving later within the hour: nothing is happening yet.
+  const wet = [hour('17:00', { condition: 'rain' }), hour('18:00')];
+  for (const departure of ['17:15', '17:45']) {
+    assert.deepEqual(coverageDrift(noRequirements, weather(wet, calm, at('17:00')), at('17:05'),
+      window(at(departure), at('22:00'))), { kind: 'rain', at: at(departure) });
+  }
+  const freezing = [hour('17:00', { apparentTemperatureCelsius: 3 }), hour('18:00')];
+  assert.deepEqual(coverageDrift(noRequirements, weather(freezing, calm, at('17:00')), at('17:05'),
+    window(at('17:15'), at('22:00'))), { kind: 'cold', at: at('17:15') });
 });
 
 test('a stale reading gives way to the forecast hour that contains now', () => {
