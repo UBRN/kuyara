@@ -49,8 +49,15 @@ export function useLaunchReveal(): LaunchReveal {
   return use(LaunchRevealContext);
 }
 
-/** Whether the curtain's Calm Current covers the screen, where the status bar reads light. */
-export const LaunchCoverContext = createContext(false);
+/**
+ * The status bar style a launch layer on screen asks for, or `null` when none is: the resting
+ * curtain is the native splash in the system appearance, so the bar follows the system there,
+ * and reads light once Calm Current covers the screen.
+ */
+export const LaunchStatusBarContext = createContext<'light' | 'dark' | null>(null);
+
+const curtainStatusBar = (scheme: Scheme, covered: boolean): 'light' | 'dark' =>
+  covered || scheme === 'dark' ? 'light' : 'dark';
 
 /**
  * Which open of the process the person is in, for what is asked once per open: the cold
@@ -311,9 +318,11 @@ export function LaunchCurtain({ children, cold, onFirstFrame, readiness, seen }:
   return (
     <>
       <LaunchRevealContext value={reveal}>
-        <LaunchCoverContext value={covered && (!reveal.done || returning !== null)}>
+        <LaunchStatusBarContext value={!reveal.done
+          ? curtainStatusBar(scheme, covered)
+          : returning?.playing ? curtainStatusBar(returning.scheme, covered) : null}>
           <LaunchOpenContext value={returns}>{children}</LaunchOpenContext>
-        </LaunchCoverContext>
+        </LaunchStatusBarContext>
       </LaunchRevealContext>
       {reveal.done ? null : (
         <CurtainLayer

@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
-import { useState } from 'react';
+import { use, useState } from 'react';
 import { Appearance, AppState, type AppStateStatus, Dimensions, processColor, Text } from 'react-native';
 import * as Reanimated from 'react-native-reanimated';
 import * as Worklets from 'react-native-worklets';
@@ -13,6 +13,7 @@ import {
   LaunchCurtain,
   type LaunchReadiness,
   LaunchScreenReadyContext,
+  LaunchStatusBarContext,
   RETURN_AWAY_MS,
   useLaunchOpen,
   useLaunchReveal,
@@ -207,6 +208,36 @@ test('a cold launch dives, lifts the curtain when the dive ends, and leaves when
   await end(normal);
   expect(probe()).toBe('revealing done');
   expect(screen.queryByTestId('launch-curtain', hidden)).toBeNull();
+});
+
+// The resting curtain is the native splash, drawn in the system appearance and not the app's,
+// so the status bar follows the system while it rests and reads light once Calm Current covers
+// the screen; after the launch the app's own theme decides again.
+function StatusProbe() {
+  return <Text testID="status">{use(LaunchStatusBarContext) ?? 'app'}</Text>;
+}
+test.each([['dark', 'light'], ['light', 'dark']] as const)(
+  'under a %s system the resting curtain asks for a %s status bar, whatever the app theme',
+  async (system, style) => {
+    jest.spyOn(Appearance, 'getColorScheme').mockReturnValue(system);
+    await render(
+      <LaunchCurtain cold onFirstFrame={jest.fn()} readiness="pending" seen>
+        <StatusProbe />
+      </LaunchCurtain>,
+    );
+    await drawFirstFrame();
+    expect(screen.getByTestId('status').props.children).toBe(style);
+  },
+);
+
+test('a launch that is not cold leaves the status bar to the app theme', async () => {
+  jest.spyOn(Appearance, 'getColorScheme').mockReturnValue('dark');
+  await render(
+    <LaunchCurtain cold={false} onFirstFrame={jest.fn()} readiness="ready" seen>
+      <StatusProbe />
+    </LaunchCurtain>,
+  );
+  expect(screen.getByTestId('status').props.children).toBe('app');
 });
 
 test('the opaque layer takes touches until the curtain lifts, then lets them through', async () => {

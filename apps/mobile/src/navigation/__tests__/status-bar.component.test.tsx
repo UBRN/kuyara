@@ -7,7 +7,7 @@ import { Text } from 'react-native';
 import * as profileStackLayout from '@/app/(tabs)/(profile)/_layout';
 import * as todayStackLayout from '@/app/(tabs)/(today)/_layout';
 import * as weatherStackLayout from '@/app/(tabs)/weather/_layout';
-import { LaunchCoverContext } from '@/components/ui/launch-curtain';
+import { LaunchStatusBarContext } from '@/components/ui/launch-curtain';
 import { StatusBarStack } from '@/navigation/status-bar-stack';
 
 type Node = Readonly<{ type: string; props: Record<string, unknown>; children: readonly (Node | string)[] }>;
@@ -17,18 +17,21 @@ const leaf = () => <Text>leaf</Text>;
 // iOS asks the screen in view for the status bar style, and a screen that names none follows the
 // system appearance instead of the app's (react-native-screens, `RNSScreenWindowTraits.mm`). It
 // asks a full-screen modal by itself, so every screen names its own.
-async function screenStyles(initialUrl: string, { covered = false, dark = false } = {}) {
+async function screenStyles(
+  initialUrl: string,
+  { dark = false, launch = null }: { dark?: boolean; launch?: 'light' | 'dark' | null } = {},
+) {
   await renderRouter(
     {
       _layout: {
         unstable_settings: { anchor: '(tabs)' },
         default: () => (
           <ThemeProvider value={dark ? DarkTheme : DefaultTheme}>
-            <LaunchCoverContext value={covered}>
+            <LaunchStatusBarContext value={launch}>
               <StatusBarStack>
                 <Stack.Screen name="analytics-consent" options={{ presentation: 'formSheet' }} />
               </StatusBarStack>
-            </LaunchCoverContext>
+            </LaunchStatusBarContext>
           </ThemeProvider>
         ),
       },
@@ -78,6 +81,9 @@ describe.each([['light', false, 'dark'], ['dark', true, 'light']] as const)('in 
   });
 });
 
-test('the status bar is light while the launch curtain covers a light app', async () => {
-  expect(new Set(await screenStyles('/', { covered: true }))).toEqual(new Set(['light']));
-});
+test.each([['light', false], ['dark', true]] as const)(
+  'a launch layer names the status bar over the %s app theme', async (_theme, dark) => {
+    expect(new Set(await screenStyles('/', { dark, launch: 'light' }))).toEqual(new Set(['light']));
+    expect(new Set(await screenStyles('/', { dark, launch: 'dark' }))).toEqual(new Set(['dark']));
+  },
+);
