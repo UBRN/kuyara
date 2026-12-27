@@ -725,18 +725,21 @@ test('application controller names a full disk or a damaged database file at any
   const originalConsoleError = console.error;
   console.error = () => undefined;
   t.after(() => { console.error = originalConsoleError; });
-  const nativeError = (code) => new Error(`Calling the 'execAsync' function has failed\n→ Caused by: Error code ${code}: x`);
+  // The shapes expo-sqlite rejects with: a statement names its result code, exec only SQLite's errmsg.
+  const statementError = (code, errmsg) => new Error(`Calling the 'runAsync' function has failed\n→ Caused by: Error code ${code}: ${errmsg}`);
+  const execError = (errmsg) => new Error(`Calling the 'execAsync' function has failed\n→ Caused by: ${errmsg}`);
 
-  for (const [reason, code, databaseFailure] of [
-    ['migration', 13, 'disk-full'],
-    ['database-open', 26, 'corrupt'],
-    ['profile-load', 11, 'corrupt'],
-    ['migration', 5, null],
+  for (const [reason, cause, databaseFailure] of [
+    ['migration', execError('database or disk is full'), 'disk-full'],
+    ['database-open', statementError(26, 'file is not a database'), 'corrupt'],
+    ['profile-load', statementError(11, 'database disk image is malformed'), 'corrupt'],
+    ['migration', execError('database disk image is malformed'), 'corrupt'],
+    ['migration', statementError(5, 'database is locked'), null],
   ]) {
     const controller = new ProfileApplicationController(
       reason === 'profile-load'
-        ? async () => ({ getOrCreateProfile: async () => { throw nativeError(code); } })
-        : async () => { throw new ProfileBootstrapError(reason, nativeError(code)); },
+        ? async () => ({ getOrCreateProfile: async () => { throw cause; } })
+        : async () => { throw new ProfileBootstrapError(reason, cause); },
     );
     await controller.initialize();
     assert.equal(controller.getSnapshot().report.stage, reason);
