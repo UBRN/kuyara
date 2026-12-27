@@ -262,3 +262,62 @@ test('Easier to see draws the label and value heavier in the label ink', async (
     { $type: 'foregroundStyle', style: ReactNative.PlatformColor('label') },
   ]);
 });
+
+// The native menu keeps its own checkmark. When a write fails the selection prop never changes,
+// so React sends the menu nothing and it would go on showing the value that was not saved.
+test('a pick that does not save puts the native menu back on the saved value', async () => {
+  mockFontScale(1);
+  const options = [
+    { label: 'System', value: 'system' },
+    { label: 'Light', value: 'light' },
+    { label: 'Dark', value: 'dark' },
+  ] as const;
+  const result = await render(
+    <NativePickerRow
+      label="Appearance"
+      onSelectionChange={() => Promise.resolve()}
+      options={options}
+      selection="light"
+      testID="picker"
+    />,
+    { wrapper: ThemeWrapper },
+  );
+
+  const before = result.getByTestId('expo-ui-picker');
+  await fireEvent(before, 'selectionChange', 'dark');
+
+  const after = result.getByTestId('expo-ui-picker');
+  expect(after).not.toBe(before);
+  expect(after.props.selection).toBe('light');
+});
+
+test('a pick that saves keeps the same native menu', async () => {
+  mockFontScale(1);
+  const options = [
+    { label: 'Light', value: 'light' },
+    { label: 'Dark', value: 'dark' },
+  ] as const;
+  function Saving() {
+    const [selection, setSelection] = React.useState<'light' | 'dark'>('light');
+    return (
+      <NativePickerRow
+        label="Appearance"
+        onSelectionChange={(value) => {
+          setSelection(value);
+          return Promise.resolve();
+        }}
+        options={options}
+        selection={selection}
+        testID="picker"
+      />
+    );
+  }
+  const result = await render(<Saving />, { wrapper: ThemeWrapper });
+
+  const before = result.getByTestId('expo-ui-picker');
+  await fireEvent(before, 'selectionChange', 'dark');
+
+  const after = result.getByTestId('expo-ui-picker');
+  expect(after).toBe(before);
+  expect(after.props.selection).toBe('dark');
+});

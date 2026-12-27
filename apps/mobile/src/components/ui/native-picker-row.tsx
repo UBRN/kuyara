@@ -12,6 +12,7 @@ import {
   shapes,
   tag,
 } from '@expo/ui/swift-ui/modifiers';
+import { useState } from 'react';
 import { Platform, PlatformColor } from 'react-native';
 
 import { haptics } from '@/components/ui/haptics';
@@ -97,10 +98,19 @@ export function NativePickerRow<T extends string>({
   const labelModifiers = easierToSee ? IOS_EASIER_TEXT_MODIFIERS : IOS_LABEL_MODIFIERS;
   const selectedLabel = options.find((option) => option.value === selection)?.label ?? '';
   const spokenLabel = selectedLabel ? `${label}, ${selectedLabel}` : label;
+  // The SwiftUI Picker keeps its own checkmark. When a pick does not save, the selection prop
+  // stays the same and React sends the Picker nothing, so a new key puts it back on the saved value.
+  // The check runs in render, once the caller's own state update from the save has landed.
+  const [settledPick, setSettledPick] = useState<T | null>(null);
+  const [pickerKey, setPickerKey] = useState(0);
+  if (settledPick !== null) {
+    if (settledPick !== selection) setPickerKey((key) => key + 1);
+    setSettledPick(null);
+  }
   const select = (value: T) => {
     if (disabled || value === selection) return;
     haptics.selection();
-    void onSelectionChange(value);
+    void Promise.resolve(onSelectionChange(value)).finally(() => setSettledPick(value));
   };
 
   if (swiftUI) {
@@ -157,6 +167,7 @@ export function NativePickerRow<T extends string>({
         ]}
         testID={testID}>
         <swiftUI.Picker
+          key={pickerKey}
           label={label}
           modifiers={[pickerStyle('inline'), labelsHidden()]}
           onSelectionChange={(value) => select(value as T)}
