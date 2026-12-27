@@ -1052,13 +1052,9 @@ export const en = {
     refreshingStatus: 'Refreshing…',
     refreshFailedAt: (time: string) => `Couldn’t refresh · Showing last update from ${time}`,
     refreshAction: 'Refresh',
-    apparentTemperature: (temperature: string) => `Feels like ${temperature}`,
-    temperatureRange: (minimum: string, maximum: string) => `Low ${minimum} · High ${maximum}`,
     rainProbability: (probability: string) => `${probability} chance of rain`,
-    optionPosition: (position: number, total: number) => `Option ${position} of ${total}`,
     loadingTitle: 'Preparing today’s outfit',
     loadingBody: 'Your weather summary and outfit options will appear here.',
-    loadingAccessibilityLabel: 'Preparing today’s outfit. Content is loading.',
     generatingStatus: 'Choosing today’s outfits.',
     generatingLongWaitStatus: 'Choosing today’s outfits. This can take a little longer.',
     loading: {
@@ -1090,17 +1086,6 @@ export const en = {
     noOutfitBody: 'No complete outfit can be recommended for these conditions.',
     replacedOutfitTitle: 'This outfit was replaced',
     replacedOutfitBody: 'Today has a new outfit for you. Go back to see it.',
-    weatherAccessibilityLabel: ({
-      condition,
-      current,
-      apparent,
-      minimum,
-      maximum,
-      rainProbability,
-      unitName,
-    }) =>
-      `${condition}. ${current} ${unitName}, feels like ${apparent} ${unitName}. ` +
-      `Low ${minimum} ${unitName}, high ${maximum} ${unitName}. ${rainProbability} percent chance of rain.`,
     titleAccessibilityLabel: ({ temperature, unitName, condition }) =>
       `Today, ${temperature} ${unitName}, ${condition}`,
     weatherRecapAccessibilityLabel: ({ temperature, unitName, condition, rainProbability, coverageCaption }) =>
@@ -1109,20 +1094,6 @@ export const en = {
     boardAccessibilityLabel: ({ archetype, pieces }) => `${archetype}. ${pieces.join(', ')}.`,
     stageAccessibilityLabel: ({ temperature, unitName, condition, pieces, archetype }) =>
       `${temperature} ${unitName}. ${condition}. ${pieces.join(', ')}. ${archetype}.`,
-    outfitAccessibilityLabel: ({
-      position,
-      total,
-      archetype,
-      pieces,
-      reasons,
-    }) => {
-      return [
-        `Option ${position} of ${total}.`,
-        `${archetype}.`,
-        ...pieces.map(({ slot, item }) => `${slot}: ${item}.`),
-        reasons.length > 0 ? `Why this outfit: ${reasons.join(' ')}` : null,
-      ].filter(Boolean).join(' ');
-    },
   },
   walkthrough: {
     name: 'Get to know kuyara step by step',

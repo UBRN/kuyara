@@ -366,13 +366,9 @@ export type TodayMessages = Readonly<{
   refreshingStatus: string;
   refreshFailedAt: (time: string) => string;
   refreshAction: string;
-  apparentTemperature: (temperature: string) => string;
-  temperatureRange: (minimum: string, maximum: string) => string;
   rainProbability: (probability: string) => string;
-  optionPosition: (position: number, total: number) => string;
   loadingTitle: string;
   loadingBody: string;
-  loadingAccessibilityLabel: string;
   generatingStatus: string;
   generatingLongWaitStatus: string;
   loading: Readonly<{
@@ -401,17 +397,6 @@ export type TodayMessages = Readonly<{
   noOutfitBody: string;
   replacedOutfitTitle: string;
   replacedOutfitBody: string;
-  weatherAccessibilityLabel: (values: {
-    condition: string;
-    // The three temperatures arrive already formatted, so the spoken number is the one
-    // the eye sees, separator and all, rather than a raw float read in a fixed locale.
-    current: string;
-    unitName: string;
-    apparent: string;
-    minimum: string;
-    maximum: string;
-    rainProbability: number;
-  }) => string;
   titleAccessibilityLabel: (values: {
     temperature: string; unitName: string; condition: string;
   }) => string;
@@ -422,13 +407,6 @@ export type TodayMessages = Readonly<{
   boardAccessibilityLabel: (values: { archetype: string; pieces: readonly string[] }) => string;
   stageAccessibilityLabel: (values: {
     temperature: string; unitName: string; condition: string; pieces: readonly string[]; archetype: string;
-  }) => string;
-  outfitAccessibilityLabel: (values: {
-    position: number;
-    total: number;
-    archetype: string;
-    pieces: readonly Readonly<{ slot: string; item: string }>[];
-    reasons: readonly string[];
   }) => string;
 }>;
 

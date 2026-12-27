@@ -1048,13 +1048,9 @@ export const tr = {
     refreshingStatus: 'Yenileniyor…',
     refreshFailedAt: (time: string) => `Yenilenemedi · ${time} güncellemesi gösteriliyor`,
     refreshAction: 'Yenile',
-    apparentTemperature: (temperature: string) => `Hissedilen ${temperature}`,
-    temperatureRange: (minimum: string, maximum: string) => `En düşük ${minimum} · En yüksek ${maximum}`,
     rainProbability: (probability: string) => `Yağmur olasılığı ${probability}`,
-    optionPosition: (position: number, total: number) => `${total} seçenekten ${position}. seçenek`,
     loadingTitle: 'Bugünün önerileri hazırlanıyor',
     loadingBody: 'Hava özeti ve kombin seçenekleri burada görünecek.',
-    loadingAccessibilityLabel: 'Bugünün önerileri hazırlanıyor. İçerik yükleniyor.',
     generatingStatus: 'Bugünün kombinleri seçiliyor.',
     generatingLongWaitStatus: 'Bugünün kombinleri seçiliyor. Bu biraz daha uzun sürebilir.',
     loading: {
@@ -1086,17 +1082,6 @@ export const tr = {
     noOutfitBody: 'Bu koşullar için eksiksiz bir kombin önerilemiyor.',
     replacedOutfitTitle: 'Bu kombin yenilendi',
     replacedOutfitBody: 'Bugün senin için yeni bir kombin var. Görmek için geri dön.',
-    weatherAccessibilityLabel: ({
-      condition,
-      current,
-      apparent,
-      minimum,
-      maximum,
-      rainProbability,
-      unitName,
-    }) =>
-      `${condition}. Sıcaklık ${current} ${unitName}, hissedilen ${apparent} ${unitName}. ` +
-      `En düşük ${minimum} ${unitName}, en yüksek ${maximum} ${unitName}. Yağmur olasılığı yüzde ${rainProbability}.`,
     titleAccessibilityLabel: ({ temperature, unitName, condition }) =>
       `Bugün, ${temperature} ${unitName}, ${condition}`,
     weatherRecapAccessibilityLabel: ({ temperature, unitName, condition, rainProbability, coverageCaption }) =>
@@ -1105,21 +1090,6 @@ export const tr = {
     boardAccessibilityLabel: ({ archetype, pieces }) => `${archetype}. ${pieces.join(', ')}.`,
     stageAccessibilityLabel: ({ temperature, unitName, condition, pieces, archetype }) =>
       `${temperature} ${unitName}. ${condition}. ${pieces.join(', ')}. ${archetype}.`,
-    outfitAccessibilityLabel: ({
-      position,
-      total,
-      archetype,
-      pieces,
-      reasons,
-    }) => {
-      const ordinal = ['birincisi', 'ikincisi', 'üçüncüsü'][position - 1] ?? `${position}. seçenek`;
-      return [
-        `${total} seçenekten ${ordinal}.`,
-        `${archetype}.`,
-        ...pieces.map(({ slot, item }) => `${slot}: ${item}.`),
-        reasons.length > 0 ? `Neden bu kombin: ${reasons.join(' ')}` : null,
-      ].filter(Boolean).join(' ');
-    },
   },
   walkthrough: {
     name: 'kuyara’yı adım adım tanı',

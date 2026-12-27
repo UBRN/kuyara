@@ -165,9 +165,8 @@ function loadedPresentation(
 test('Today converts displayed weather and spoken units to Fahrenheit', () => {
   const presentation = loadedPresentation(todayScreenState, 'en', false, fixtureNow, 'fahrenheit');
   assert.equal(presentation.weather.temperature, '68.0°');
-  assert.match(presentation.weather.accessibilityLabel, /degrees Fahrenheit/);
   assert.match(presentation.titleAccessibilityLabel, /degrees Fahrenheit/);
-  assert.match(presentation.weather.recapAccessibilityLabel, /degrees Fahrenheit/);
+  assert.match(presentation.weather.recapAccessibilityLabel, /68\.0 degrees Fahrenheit/);
   assert.match(presentation.stageAccessibilityLabel, /degrees Fahrenheit/);
 });
 
@@ -212,37 +211,33 @@ test('test input is frozen, domain-shaped, and recommended through the real appl
   );
 });
 
-test('loaded mapping uses localized catalog names, slot order, positions, and no emphasis on any option', () => {
+test('loaded mapping uses localized catalog names, slot order, and no emphasis on any option', () => {
   const english = loadedPresentation();
 
   assert.deepEqual(
-    english.suggestions.map(({ id, positionLabel, title, summary, ...rest }) => ({
+    english.suggestions.map(({ id, title, pieces, ...rest }) => ({
       id,
-      positionLabel,
       title,
-      summary,
+      items: pieces.map(({ item }) => item),
       hasEmphasis: 'emphasis' in rest,
     })),
     [
       {
         id: todayScreenState.snapshot.recommendation.outfits[0].optionId,
-        positionLabel: 'Option 1 of 3',
         title: 'Rain Ready',
-        summary: 'Blouse + Jeans + Rain jacket + Rain boots',
+        items: ['Blouse', 'Jeans', 'Rain jacket', 'Rain boots'],
         hasEmphasis: false,
       },
       {
         id: todayScreenState.snapshot.recommendation.outfits[1].optionId,
-        positionLabel: 'Option 2 of 3',
         title: 'Wind Guard',
-        summary: 'T-shirt + Long skirt + Rain jacket + Rain boots',
+        items: ['T-shirt', 'Long skirt', 'Rain jacket', 'Rain boots'],
         hasEmphasis: false,
       },
       {
         id: todayScreenState.snapshot.recommendation.outfits[2].optionId,
-        positionLabel: 'Option 3 of 3',
         title: 'Easygoing',
-        summary: 'Jumpsuit + Rain jacket + Rain boots',
+        items: ['Jumpsuit', 'Rain jacket', 'Rain boots'],
         hasEmphasis: false,
       },
     ],
@@ -317,7 +312,7 @@ test('loaded presentation gives visible and accessible weather the same rain out
 
   const presentation = loadedPresentation(highRainLaterToday);
   assert.equal(presentation.weather.rainProbability, '90% chance of rain');
-  assert.match(presentation.weather.accessibilityLabel, /90 percent chance of rain/);
+  assert.match(presentation.weather.recapAccessibilityLabel, /90 percent chance of rain/);
 });
 
 function assignedGarment(slot, garmentTypeId, category) {
@@ -375,19 +370,19 @@ test('pieces keep mid layer before outer layer even though the board paints oute
   ]);
 });
 
-test('shared weather reasons lead every outfit and per-outfit composition reasons follow', () => {
+test('outfits share weather reasons and each board names its own pieces', () => {
   const english = loadedPresentation();
   const turkish = loadedPresentation(todayScreenState, 'tr');
 
   assert.deepEqual(english.suggestions[0].reasons, weatherReasons);
   assert.deepEqual(english.suggestions[1].reasons, weatherReasons);
   assert.equal(
-    english.suggestions[0].accessibilityLabel,
-    'Option 1 of 3. Rain Ready. Top: Blouse. Bottom: Jeans. Outer layer: Rain jacket. Footwear: Rain boots. Why this outfit: Likely precipitation requires water protection. Drizzle calls for light water protection. Rain requires water protection. Strong wind makes a wind-resistant layer worth wearing.',
+    english.suggestions[0].boardAccessibilityLabel,
+    'Rain Ready. Blouse, Jeans, Rain jacket, Rain boots.',
   );
   assert.equal(
-    turkish.suggestions[0].accessibilityLabel,
-    '3 seçenekten birincisi. Yağmura Hazır. Üst: Bluz. Alt: Kot pantolon. Dış katman: Yağmurluk. Ayakkabı: Yağmur botu. Neden bu kombin: Yağış bekleniyor, su koruması gerekiyor. Çiselemede hafif bir su koruması gerekiyor. Yağmurda su koruması gerekiyor. Rüzgâr kuvvetli, rüzgâr geçirmeyen bir katman iyi olur.',
+    turkish.suggestions[0].boardAccessibilityLabel,
+    'Yağmura Hazır. Bluz, Kot pantolon, Yağmurluk, Yağmur botu.',
   );
 });
 
@@ -783,11 +778,11 @@ test('stale freshness and outfit copy localize in both languages', () => {
     ['Yağmura Hazır', 'Rüzgâra Karşı', 'Keyifli Gün'],
   );
   assert.deepEqual(
-    turkish.suggestions.map(({ summary }) => summary),
+    turkish.suggestions.map(({ pieces }) => pieces.map(({ item }) => item)),
     [
-      'Bluz + Kot pantolon + Yağmurluk + Yağmur botu',
-      'Tişört + Uzun etek + Yağmurluk + Yağmur botu',
-      'Tulum + Yağmurluk + Yağmur botu',
+      ['Bluz', 'Kot pantolon', 'Yağmurluk', 'Yağmur botu'],
+      ['Tişört', 'Uzun etek', 'Yağmurluk', 'Yağmur botu'],
+      ['Tulum', 'Yağmurluk', 'Yağmur botu'],
     ],
   );
   assert.equal(english.header.location, 'Istanbul');
@@ -956,7 +951,8 @@ test('loading, unavailable, and semantic theme behavior remains explicit', () =>
   const dark = createKuyaraTheme('dark');
 
   assert.equal(loading.kind, 'loading');
-  assert.match(loading.accessibilityLabel, /loading/i);
+  assert.equal(loading.title, messages.en.today.loadingTitle);
+  assert.equal(loading.body, messages.en.today.loadingBody);
   assert.equal(unavailable.kind, 'unavailable');
   assert.match(unavailable.title, /kullanılamıyor/);
   assert.notEqual(light.colors.background, dark.colors.background);

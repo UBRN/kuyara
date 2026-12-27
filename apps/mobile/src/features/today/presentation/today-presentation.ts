@@ -130,11 +130,9 @@ export type LocalizedWeatherLink = Readonly<{
 
 export type LoadedOutfitPresentation = Readonly<{
   id: string;
-  positionLabel: string;
   title: string;
   /** Set once a piece is changed on detail: "Changed from <archetype>", one whole sentence. */
   changedFrom: string | null;
-  summary: string;
   pieces: readonly (LocalizedOutfitPiece & Readonly<{ changed: boolean }>)[];
   boardPieces: readonly Readonly<{ slot: OutfitSlot; garmentTypeId: GarmentTypeId; category: StructuralCategory }>[];
   /** The outfit's colours (O15): its board, alternate tile, badges and detail share them. */
@@ -151,7 +149,6 @@ export type LoadedOutfitPresentation = Readonly<{
   requirementRows: readonly LocalizedRequirementRow[];
   /** Empty when no weather requirement put a piece in the outfit (mild weather). */
   weatherLinks: readonly LocalizedWeatherLink[];
-  accessibilityLabel: string;
 }>;
 
 /** What Today's hero draws and reads: kuyara's pick, or the look the reader wore today. */
@@ -206,10 +203,7 @@ export type LoadedTodayPresentation = Readonly<{
   weather: Readonly<{
     condition: string;
     temperature: string;
-    apparentTemperature: string;
-    range: string;
     rainProbability: string;
-    accessibilityLabel: string;
     recapAccessibilityLabel: string;
     // The raw provider-neutral condition code and whether the sun is up at the place,
     // carried so the title symbol can resolve its own condition ink and tempo. Neither is
@@ -254,7 +248,6 @@ export type TodayPresentation =
       kind: 'loading';
       title: string;
       body: string;
-      accessibilityLabel: string;
       phase: RecommendationPhase | null;
     }>
   | Readonly<{
@@ -504,8 +497,6 @@ export function outfitBoardPieces(outfit: OutfitCandidate): LoadedOutfitPresenta
 
 function localizeOutfit(
   outfit: RecommendedOutfit,
-  index: number,
-  total: number,
   weatherReasons: readonly string[],
   language: SupportedLanguage,
   dayKind: DayKind,
@@ -548,7 +539,6 @@ function localizeOutfit(
   const archetype = archetypeLabel(messages.recommendation, outfit.archetypeId, dayKind);
   const changed = changedSlots.length > 0;
   const title = changed ? copy.manualMix.title : archetype;
-  const summary = pieces.map(({ item }) => item).join(' + ');
   const composedReasons = [
     ...weatherReasons,
     ...outfit.reasonCodes.map((reason) => copy.compositionReasons[reason]),
@@ -612,10 +602,8 @@ function localizeOutfit(
 
   return {
     id: outfit.optionId,
-    positionLabel: copy.optionPosition(index + 1, total),
     title,
     changedFrom: changed ? copy.manualMix.changedFrom(archetype) : null,
-    summary,
     pieces,
     boardPieces,
     palette: withPieceColors(outfitGarmentPalette(outfit, paletteDay), manual?.pieceColors),
@@ -632,13 +620,6 @@ function localizeOutfit(
     reasons,
     requirementRows,
     weatherLinks,
-    accessibilityLabel: copy.outfitAccessibilityLabel({
-      position: index + 1,
-      total,
-      archetype: title,
-      pieces,
-      reasons,
-    }),
   };
 }
 
@@ -912,17 +893,17 @@ function createLoadedPresentation(
   // say "Weekend Relaxed" on the Monday after.
   const dayKind = day ? dateKeyDayKind(day.dateKey) : localDayKind(new Date(now));
   const paletteDay = day ? forecastDayPalette(day) : garmentPaletteDay(weather, now, snapshot.paletteBasis);
-  const suggestions = outfits.map((outfit, index) =>
+  const suggestions = outfits.map((outfit) =>
     manual && (manual.changedSlots.length > 0 || manual.original) && outfit.optionId === manual.optionId
       // The changed or composed outfit stands in the opened option's place and keeps its id.
-      ? { ...localizeOutfit(manual.outfit, index, outfits.length, weatherReasons, language, dayKind, paletteDay,
+      ? { ...localizeOutfit(manual.outfit, weatherReasons, language, dayKind, paletteDay,
         { original: manual.original ?? outfit, changedSlots: manual.changedSlots, pieceColors: manual.pieceColors }),
       id: outfit.optionId }
-      : localizeOutfit(outfit, index, outfits.length, weatherReasons, language, dayKind, paletteDay),
+      : localizeOutfit(outfit, weatherReasons, language, dayKind, paletteDay),
   );
   const ideas = snapshot.moreIdeas ?? [];
-  const moreIdeas = ideas.map((outfit, index) =>
-    localizeOutfit(outfit, index, ideas.length, weatherReasons, language, dayKind, paletteDay));
+  const moreIdeas = ideas.map((outfit) =>
+    localizeOutfit(outfit, weatherReasons, language, dayKind, paletteDay));
   // ADR 0034 section 4: the on-device badge appears only when the stored mode is
   // `on-device-ai`, so the words never advertise a tier that did not produce this result,
   // and a settled deterministic result carries no badge at all, because the absence of the
@@ -1050,25 +1031,9 @@ function createLoadedPresentation(
     weather: {
       condition,
       temperature: dayRange ?? formatTemperature(current.temperatureCelsius, language, temperatureUnit),
-      apparentTemperature: copy.apparentTemperature(
-        formatTemperature(current.apparentTemperatureCelsius, language, temperatureUnit),
-      ),
-      range: copy.temperatureRange(
-        formatTemperature(weather.minimumTemperatureCelsius, language, temperatureUnit),
-        formatTemperature(weather.maximumTemperatureCelsius, language, temperatureUnit),
-      ),
       rainProbability: copy.rainProbability(
         formatPercentage(rainProbability, language),
       ),
-      accessibilityLabel: copy.weatherAccessibilityLabel({
-        condition,
-        unitName: messages.temperatureUnitNames[temperatureUnit],
-        current: formatTemperatureValue(current.temperatureCelsius, language, temperatureUnit),
-        apparent: formatTemperatureValue(current.apparentTemperatureCelsius, language, temperatureUnit),
-        minimum: formatTemperatureValue(weather.minimumTemperatureCelsius, language, temperatureUnit),
-        maximum: formatTemperatureValue(weather.maximumTemperatureCelsius, language, temperatureUnit),
-        rainProbability: Math.round(rainProbability * 100),
-      }),
       recapAccessibilityLabel: day ? copy.tomorrow.recapAccessibilityLabel({
         condition,
         minimum: formatTemperatureValue(day.minimumTemperatureCelsius, language, temperatureUnit),
@@ -1131,7 +1096,6 @@ export function createTodayPresentation(
       kind: 'loading',
       title: copy.loadingTitle,
       body: copy.loadingBody,
-      accessibilityLabel: copy.loadingAccessibilityLabel,
       phase: state.phase ?? null,
     };
   }
