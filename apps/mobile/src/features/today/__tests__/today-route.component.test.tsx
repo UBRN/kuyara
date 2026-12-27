@@ -146,6 +146,7 @@ jest.mock('expo-router/build/global-state/useRouterActions', () => ({
 }));
 
 const mockStackScreen = jest.fn();
+const mockDismissTo = jest.fn();
 const mockDispatch = jest.fn();
 const mockNavigationListeners = new Map<string, (event: { data: { closing: boolean } }) => void>();
 let mockFocused = true;
@@ -154,6 +155,7 @@ jest.mock('expo-router', () => {
   return {
     // Today's alternatives are the library's own links.
     Link: jest.requireActual('expo-router').Link,
+    router: { dismissTo: (href: string) => mockDismissTo(href) },
     usePreventZoomTransitionDismissal: jest.fn(),
     Stack: {
       Screen: (props: unknown) => { mockStackScreen(props); return null; },
@@ -3694,6 +3696,31 @@ test('an evening Later choice explains its departure and ready times on Today', 
   } finally {
     jest.useRealTimers();
   }
+});
+
+// A one-part path the app does not have reaches detail as an outfit id, never the not-found route.
+test.each([
+  ['a text no outfit id is written as', 'settingz', true],
+  ['the composition form of an outfit id', 'separates:tee:jeans:-:-:shoe', false],
+  ['the hashed form of an outfit id', 'outfit:0123456789abcdef', false],
+])('outfit detail opened on %s', async (_name, id, leaves) => {
+  mockParams = { id };
+  mockDismissTo.mockClear();
+
+  const view = await render(
+    <Providers
+      productAnalytics={createProductAnalytics()}
+      profile={profileValue()}
+      recommendation={recommendationReady()}
+      wardrobe={wardrobeValue()}
+      weather={weatherValue()}>
+      <OutfitDetailRoute />
+    </Providers>,
+  );
+
+  // An id of a released form that is no longer offered still says so.
+  expect(view.queryByText(messages.en.today.replacedOutfitTitle) === null).toBe(leaves);
+  expect(mockDismissTo.mock.calls).toEqual(leaves ? [['/']] : []);
 });
 
 test('focusing outfit detail re-evaluates the local day and weather freshness', async () => {

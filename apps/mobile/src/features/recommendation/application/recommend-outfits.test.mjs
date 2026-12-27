@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 
 import { archetypeDayFromRequirements, outfitArchetypeIds } from '@kuyara/contracts';
@@ -13,6 +14,7 @@ import {
   composeOutfitPool,
   eligibilityCandidates,
   excludeOutfitOptions,
+  isOutfitOptionId,
   outfitMatchesArchetype,
   outfitOptionId,
   recommendOutfits,
@@ -31,6 +33,19 @@ test('the same derived pool is reused when fallback follows context creation', (
   assert.notStrictEqual(composeOutfitPool(
     deriveClothingRequirements(weather, observedAt), 'mens', 0,
   ), first);
+});
+
+test('an outfit id is told from any other one-part path', () => {
+  const { outfits } = composeOutfitPool(deriveClothingRequirements(snapshot(), observedAt), 'womens', 0);
+  const stored = JSON.parse(readFileSync(new URL('../data/stored-trio-before-layer-order.json', import.meta.url), 'utf8'));
+  const storedIds = JSON.stringify(stored).match(/outfit:[0-9a-f]{16}/g);
+  assert.ok(outfits.length > 0 && storedIds.length > 0);
+  for (const id of [...outfits.map(outfitOptionId), ...storedIds, 'separates:a:b:-:-:c']) {
+    assert.equal(isOutfitOptionId(id), true, id);
+  }
+  for (const text of ['', 'settingz', 'outfit-1', 'a:b c', `a:${'b'.repeat(32)}`]) {
+    assert.equal(isOutfitOptionId(text), false, text);
+  }
 });
 
 // A pool read back from storage lists the same requirements with their properties in the

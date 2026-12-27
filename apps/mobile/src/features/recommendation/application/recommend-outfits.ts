@@ -209,6 +209,11 @@ export function outfitOptionId(outfit: OutfitCandidate): string {
     : `outfit:${hashCompositionKey(candidate, 0x811c9dc5)}${hashCompositionKey(candidate, 0x9e3779b9)}`;
 }
 
+/** Whether a text has a shape `outfitOptionId` writes: parts joined by ':', or `outfit:` and a hash. */
+export function isOutfitOptionId(text: string): boolean {
+  return text.includes(':') && optionIdSchema.safeParse(text).success;
+}
+
 /**
  * Leaves out every outfit that wears the body garments of one already shown. The comparison
  * reads the garments rather than the option id, because the id carries the day's accessories:
