@@ -22,6 +22,8 @@ export type UpdateWardrobeItemRecord = Readonly<{
   tractionSuitabilityOverride: string | null;
   photoRelativePath: string | null;
   updatedAt: string;
+  /** False leaves `pending_sync` as it is: nothing the account holds changes. */
+  queuesSync: boolean;
 }>;
 
 export interface WardrobeLocalDataSource {

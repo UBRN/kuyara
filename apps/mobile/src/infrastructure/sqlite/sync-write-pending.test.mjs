@@ -149,6 +149,72 @@ test('a Closet edit that changes nothing writes nothing', async (t) => {
   assert.equal(changed.updatedAt, clock);
 });
 
+test('a Closet photo change alone moves the edit time but queues nothing', async (t) => {
+  const database = await setup(t);
+  await insertProfile(database);
+  let clock = now;
+  const repository = new LocalWardrobeRepository(new SqliteWardrobeLocalDataSource(database), {
+    createId: () => itemId, now: () => clock,
+  });
+  const item = await repository.createItem({ localProfileId: profileId,
+    garmentTypeId: 'weather_boots', name: 'Boots' });
+  await database.runAsync('UPDATE wardrobe_items SET pending_sync = 0');
+  const stored = async () => ({ ...(await database.getFirstAsync(
+    'SELECT photo_relative_path, updated_at, pending_sync FROM wardrobe_items')) });
+  const setPhoto = (photoRelativePath) => repository.updateItem({ id: item.id, localProfileId: profileId,
+    name: item.name, photoRelativePath });
+
+  // Photos never go to the account, so a deletion made on another phone must not be uploaded over.
+  clock = '2026-10-03T10:00:00.000Z';
+  await setPhoto(photoPath);
+  assert.deepEqual(await stored(), { photo_relative_path: photoPath, updated_at: clock, pending_sync: 0 });
+  clock = '2026-10-04T10:00:00.000Z';
+  await setPhoto(null);
+  assert.deepEqual(await stored(), { photo_relative_path: null, updated_at: clock, pending_sync: 0 });
+
+  // An edit that already waits keeps waiting, and a photo changed with a synced field queues it.
+  await database.runAsync('UPDATE wardrobe_items SET pending_sync = 1');
+  await setPhoto(photoPath);
+  assert.equal(await pending(database, 'wardrobe_items'), 1);
+  await database.runAsync('UPDATE wardrobe_items SET pending_sync = 0');
+  await repository.updateItem({ id: item.id, localProfileId: profileId,
+    name: 'Rain boots', photoRelativePath: null });
+  assert.equal(await pending(database, 'wardrobe_items'), 1);
+});
+
+test('a History photo change alone moves the edit time but queues nothing', async (t) => {
+  const database = await setup(t);
+  await insertProfile(database);
+  let clock = now;
+  const lookPhoto = `kuyara/history/photos/${dayId}.jpg`;
+  const photos = { resolveUri: () => null, copyStaged: async () => lookPhoto,
+    discardStaged: async () => {}, deleteStored: async () => {} };
+  const repository = new SqliteOutfitHistoryRepository(database, () => dayId, () => clock, photos);
+  const outfit = { garments: { primary_top: 't_shirt', bottom: 'jeans', footwear: 'sneakers' },
+    archetypeId: 'everyday_easy', formality: 'casual', source: 'recommended' };
+  const log = (photo, pieceColors = null) => repository.log(profileId, '2026-10-02', outfit, photo, pieceColors);
+  const replace = { kind: 'replace', stagedUri: 'file:///staged.jpg' };
+  const stored = async () => ({ ...(await database.getFirstAsync(
+    'SELECT photo_path, updated_at, pending_sync FROM outfit_history')) });
+  await log({ kind: 'keep' });
+  await database.runAsync('UPDATE outfit_history SET pending_sync = 0');
+
+  clock = '2026-10-03T10:00:00.000Z';
+  await log(replace);
+  assert.deepEqual(await stored(), { photo_path: lookPhoto, updated_at: clock, pending_sync: 0 });
+  clock = '2026-10-04T10:00:00.000Z';
+  await log({ kind: 'remove' });
+  assert.deepEqual(await stored(), { photo_path: null, updated_at: clock, pending_sync: 0 });
+
+  // An edit that already waits keeps waiting, and a photo changed with new colours queues the look.
+  await database.runAsync('UPDATE outfit_history SET pending_sync = 1');
+  await log(replace);
+  assert.equal(await pending(database, 'outfit_history'), 1);
+  await database.runAsync('UPDATE outfit_history SET pending_sync = 0');
+  await log({ kind: 'remove' }, { primary_top: 'burgundy' });
+  assert.equal(await pending(database, 'outfit_history'), 1);
+});
+
 test('daily choice insert and update mark the day row', async (t) => {
   const database = await setup(t);
   await insertProfile(database);

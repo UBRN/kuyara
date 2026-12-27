@@ -176,8 +176,10 @@ export class SqliteOutfitHistoryRepository implements OutfitHistoryRepository {
           }
           if (photo.kind !== 'keep') {
             outcome.oldPhotoPath = same.photoPath;
-            await transaction.runAsync(`UPDATE outfit_history SET photo_path = ?, updated_at = ?,
-              pending_sync = 1 WHERE id = ?`, [copied, timestamp, id]);
+            // The photo never goes to the account (ADR 0041), so it queues nothing: a queued
+            // upload would bring back a look deleted on another phone.
+            await transaction.runAsync('UPDATE outfit_history SET photo_path = ?, updated_at = ? WHERE id = ?',
+              [copied, timestamp, id]);
           }
         } else {
           id = uuidV4Schema.parse(this.createId());
