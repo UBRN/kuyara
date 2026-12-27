@@ -2,6 +2,7 @@ import { act, screen } from '@testing-library/react-native';
 import { router } from 'expo-router';
 
 import AnalyticsConsentRoute from '@/app/analytics-consent';
+import OnboardingRoute from '@/app/onboarding';
 import { deliverLink, openLink } from '@/navigation/__tests__/app-route-tree';
 
 jest.mock('@/features/analytics/application/analytics-consent-trigger', () => ({
@@ -20,6 +21,28 @@ jest.mock('@/features/analytics/presentation/analytics-consent-screen', () => ({
   AnalyticsConsentScreen: () => {
     const { Text: ScreenText } = jest.requireActual<typeof import('react-native')>('react-native');
     return <ScreenText>consent question</ScreenText>;
+  },
+}));
+
+jest.mock('@/features/profile/application/profile-context', () => ({
+  useProfileApplication: () => ({
+    completeOnboarding: async () => {},
+    state: { status: 'ready', profile: { onboardingCompleted: false } },
+  }),
+}));
+jest.mock('@/features/recommendation/application/recommendation-application-context', () => ({
+  useRecommendationApplication: () => ({}),
+}));
+jest.mock('@/features/analytics/data/launch-visibility', () => ({
+  launchVisibility: { markUntimed: () => {} },
+}));
+jest.mock('@/features/weather/presentation/location-selection-controls', () => ({
+  LocationSelectionControls: () => null,
+}));
+jest.mock('@/features/profile/presentation/onboarding-screen', () => ({
+  OnboardingScreen: () => {
+    const { Text: ScreenText } = jest.requireActual<typeof import('react-native')>('react-native');
+    return <ScreenText>setup step</ScreenText>;
   },
 }));
 
@@ -49,4 +72,18 @@ test('a link opens its page once the consent sheet is answered', async () => {
   await deliverLink('kuyara:///profile');
 
   expect(screen).toHavePathname('/profile');
+});
+
+// A second setup screen over the first one starts again at step 1, without the answers.
+test.each([
+  'kuyara:///',
+  'kuyara:///profile',
+  'kuyara:///wardrobe/new?phrase=etek',
+])('%s leaves unfinished setup as it is', async (url) => {
+  const app = await openLink('/', { setupFinished: false, routes: { onboarding: OnboardingRoute } });
+  expect(stackedScreens(app)).toEqual(['onboarding']);
+
+  await deliverLink(url);
+
+  expect(stackedScreens(app)).toEqual(['onboarding']);
 });
