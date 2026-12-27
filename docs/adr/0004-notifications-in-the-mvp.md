@@ -65,11 +65,9 @@ permission. The weather alert is the rule-driven one ADR 0032 owns. The **mornin
 briefing** is one notification a day at 07:00 local, telling the whole day: the
 temperature range from 07:00 to the end of that local day and the day's one
 decision-changing event with its local time, found by the rule behind the Weather card's
-outlook. Rain or snow starting or easing anywhere in those hours is told before an
-apparent-temperature swing, even a swing that comes earlier. A day with no such event, or a
-morning that opens wet and does not ease, reads as its range and the sky the morning opens
-with. A forecast that ends before the last hour of the day is described only up to the hour
-it ends at. It composes nothing: no recommendation is generated for
+outlook (precipitation starting or easing, or an apparent-temperature swing). A day with
+no such event reads as its range and the sky the morning opens with. A forecast that ends
+before the last hour of the day is described only up to the hour it ends at. It composes nothing: no recommendation is generated for
 tomorrow, the approved recommendation triggers and cache identity are untouched, and
 tapping the briefing opens Today, where the outfit is produced by those ordinary
 triggers. The briefing's opt-in is `morning_briefing_opt_in` on `local_profiles` (schema
