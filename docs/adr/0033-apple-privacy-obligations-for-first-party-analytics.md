@@ -491,7 +491,8 @@ The App Store privacy disclosure and the privacy policy must meet these conditio
   which deletes the on-device store and the dispatch cursors, and `Observe.configure()`, a
   full replacement the native layer reads at dispatch time, disables delivery; nothing
   recorded before withdrawal is delivered afterwards, apart from a request already sent and
-  rows in a store file iOS refused to delete, which a later grant could send.
+  rows in a store file the device refused to delete (the package does not check every
+  deletion on iOS or Android), which a later grant could send.
   The three user-defined events carry closed enums and integer durations only, and every
   route and query parameter is filtered, which also replaces the resolved URL with
   `urlHidden`. A link that opens the app keeps a parameter only with a value from the closed
@@ -522,7 +523,7 @@ The App Store privacy disclosure and the privacy policy must meet these conditio
   (`expo.device.*`), launch metrics carry slow and frozen frame counts and the total frame
   delay (`expo.frameRate.*`), a low-memory warning records memory use, available memory and
   the warning count (`ios/Memory/MemoryMonitoring.swift`), moving to the background records
-  the foreground session's duration, and metrics and logs carry a session id
+  a session's duration, and metrics and logs carry a session id
   (`ios/Session.swift`, `ios/OpenTelemetry.swift`).
   `expo-observe` declares five collected data types in its own `PrivacyInfo.xcprivacy`, each
   not linked and not tracking: Crash Data, Performance Data and Other Diagnostic Data for App
@@ -591,7 +592,8 @@ The App Store privacy disclosure and the privacy policy must meet these conditio
   (`AppMetrics.setConsent`). While not granted the package stores nothing and sends nothing;
   a revoke stops collection and deletes the Observe data on the device, keeping only the
   install identifier, though a request already sent can still complete and a file iOS
-  refuses to delete stays (the package only logs that); a grant records its
+  refuses to delete stays (the package only logs that, and Android reports it as a rejected
+  call the adapter does not surface); a grant records its
   time, and MetricKit crash reports from before it are dropped
   (`ios/MetricKitSubscriber.swift`). `dispatchingEnabled` stays as a second gate on delivery,
   and the app's own `logEvent` and `reportError` calls are gated on consent too.

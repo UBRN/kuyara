@@ -74,7 +74,7 @@ sent. If you accept, kuyara sends:
 
 - **Performance timings.** App launch and screen-navigation timing, including time to first
   render and time to interactive, slow and frozen frame counts and the total frame delay
-  during the launch, how long the app stayed open in the foreground, and, when iOS warns that
+  during the launch, how long each app session lasted, and, when iOS warns that
   memory is low, the app's memory use, the available memory and the number of warnings.
 - **App-defined events.** That a recommendation was generated, that the first recommendation
   was shown after the app started, or that weather was refreshed. These events contain only
@@ -116,7 +116,7 @@ Until you accept, the Expo package stores nothing and sends nothing. When you ac
 collection starts at the next launch, so nothing measured before your answer is sent, and
 crash reports from before it are dropped. When you turn sharing off, the package stops at
 once and deletes what it kept on your device; a delivery already under way can still finish.
-If iOS refuses to delete a stored file, its records stay on your device unsent, and could be
+If your phone refuses to delete a stored file, its records stay on your device unsent, and could be
 sent if you turn sharing back on. The separate Expo launch requests below run either way.
 
 Under Apple's App Store definitions, this data is linked to you through the per-installation

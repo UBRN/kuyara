@@ -76,8 +76,8 @@ gönderilmez. Kabul edersen kuyara şunları gönderir:
 
 - **Performans süreleri.** Uygulamanın açılış ve ekranlar arası geçiş süreleri, ilk
   görüntülemeye ve etkileşime hazır hale gelmeye kadar geçen süreler dahil; açılış sırasında
-  yavaş ve donmuş kare sayıları ile toplam kare gecikmesi; uygulamanın ön planda ne kadar açık
-  kaldığı; iOS belleğin azaldığını bildirdiğinde uygulamanın bellek kullanımı, kullanılabilir
+  yavaş ve donmuş kare sayıları ile toplam kare gecikmesi; her uygulama oturumunun ne kadar
+  sürdüğü; iOS belleğin azaldığını bildirdiğinde uygulamanın bellek kullanımı, kullanılabilir
   bellek ve uyarı sayısı.
 - **Uygulama tarafından tanımlanan olaylar.** Bir önerinin oluşturulması, uygulama
   açıldıktan sonra ilk önerinin gösterilmesi veya hava durumunun yenilenmesi. Bu olaylar yalnızca kapalı kategori değerlerini ve tam sayı milisaniye
@@ -117,7 +117,7 @@ yapay zeka istemleri veya yanıtları; analitik kimliği veya uygulamanın yerel
 Sen kabul edene kadar Expo paketi hiçbir şey saklamaz ve göndermez. Kabul ettiğinde toplama
 bir sonraki açılışta başlar; böylece yanıtından önce ölçülen hiçbir şey gönderilmez, ondan
 önceki çökme raporları da atılır. Paylaşımı kapattığında paket hemen durur ve cihazında
-tuttuklarını siler; o an süren bir gönderim yine de tamamlanabilir. iOS kayıtlı bir dosyanın
+tuttuklarını siler; o an süren bir gönderim yine de tamamlanabilir. Telefonun kayıtlı bir dosyanın
 silinmesini reddederse içindeki kayıtlar gönderilmeden cihazında kalır; paylaşımı yeniden
 açarsan gönderilebilir. Aşağıdaki ayrı Expo
 açılış istekleri her durumda çalışır.
