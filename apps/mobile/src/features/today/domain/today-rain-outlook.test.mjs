@@ -84,6 +84,12 @@ test('an empty hourly forecast falls back to current conditions', () => {
   assert.equal(todayRainOutlookProbability(weather(0.65, []), now), 0.65);
 });
 
+test('a stale reading gives way to the forecast hour that contains now', () => {
+  const stale = { ...weather(0.9, [hour('2026-08-13T06:00:00.000Z', 0.1), hour('2026-08-13T09:00:00.000Z', 0.2)]),
+    fetchedAt: '2026-08-12T06:05:00.000Z' };
+  assert.equal(todayRainOutlookProbability(stale, now), 0.2);
+});
+
 test('just after local midnight the window is read from now, not from the snapshot', () => {
   const afterMidnight = Date.parse('2026-08-13T21:20:00.000Z');
   const yesterdayEvening = weather(0.2, [hour('2026-08-13T22:00:00.000Z', 0.9)]);

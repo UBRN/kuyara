@@ -1,8 +1,8 @@
-import type { WeatherSnapshot } from '@/features/weather/domain/weather';
+import { readingForNow, type WeatherSnapshot } from '@/features/weather/domain/weather';
 import { forecastHourHasNotEnded, wardrobeDayWindow } from '@/features/weather/domain/wardrobe-day';
 
 /**
- * The highest rain chance ahead, including current conditions and only hourly entries that
+ * The highest rain chance ahead, including the reading for now and only hourly entries that
  * still overlap the dressing day: the rest of the calendar day until local midnight, and the
  * hours through 04:00 once the evening has begun.
  */
@@ -26,5 +26,6 @@ export function todayRainOutlookProbability(
     return isRemainingToday
       ? Math.max(highest, hour.precipitationProbability)
       : highest;
-  }, weather.current.precipitationProbability);
+  }, (Number.isFinite(now) ? readingForNow(weather, new Date(now).toISOString()) : weather.current)
+    .precipitationProbability);
 }

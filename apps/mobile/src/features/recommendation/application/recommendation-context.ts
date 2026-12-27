@@ -49,6 +49,7 @@ import {
 } from '@/features/recommendation/domain/weather-to-clothing-requirements';
 import { sortByAestheticAffinity } from '@/features/recommendation/domain/aesthetic-affinity';
 import { outfitCoverage } from '@/features/recommendation/domain/outfit-coverage';
+import { readingForNow } from '@/features/weather/domain/weather';
 import { compositionSeed } from '@/features/recommendation/domain/local-day';
 import { withoutRepeatedPieces } from '@/features/recommendation/domain/outfit-offer';
 import { dressingDayKeySchema } from '@/features/weather/domain/wardrobe-day';
@@ -178,6 +179,7 @@ export function createRecommendationContextWithPool(
   const departureAt = input.departureAt ?? input.now;
   const requirements = deriveClothingRequirements(input.snapshot, input.now, departureAt);
   const day = archetypeDayFromRequirements(requirements.requirements);
+  const reading = readingForNow(input.snapshot, input.now);
   const coverage = outfitCoverage(departureAt, input.snapshot.timeZone);
   const composition = composeOutfitPool(requirements, input.clothingPreference,
     compositionSeed(input.dayVariant, localDayKey), input.recentWorn);
@@ -194,8 +196,8 @@ export function createRecommendationContextWithPool(
     dayKind: input.dayKind,
     localDayKey,
     paletteWeather: {
-      temperatureC: input.snapshot.current.temperatureCelsius,
-      condition: input.snapshot.current.condition,
+      temperatureC: reading.temperatureCelsius,
+      condition: reading.condition,
     },
     ...(coverage ? { coverageStart: coverage.start, coverageEnd: coverage.end } : {}),
     requirements: requirements.requirements,

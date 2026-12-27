@@ -12,6 +12,7 @@ import {
   createTomorrowPreviewPresentation,
   eveningLaterReadyLine,
   formatDressingDate,
+  garmentPaletteDay,
 } from './presentation/today-presentation.ts';
 import { previewIsThisMorning, tomorrowForecastDay } from './application/outfit-detail-state.ts';
 import { recommendOutfits } from '../recommendation/application/recommend-outfits.ts';
@@ -36,6 +37,15 @@ const weatherReasons = [
 // the pin a label in UTC is the proof it followed the device and not the city.
 const deviceZone = getDeviceTimeZone();
 const fixtureNow = Date.parse('2026-08-13T06:30:00.000Z');
+
+test('an outfit without a stored palette basis is coloured by the reading for now', () => {
+  const stale = { ...todayWeatherSnapshot, fetchedAt: '2026-08-12T06:00:00.000Z',
+    current: { ...todayWeatherSnapshot.current, temperatureCelsius: 6, condition: 'rain' },
+    hourly: [{ ...todayWeatherSnapshot.hourly[0], forecastAt: '2026-08-13T06:00:00.000Z',
+      temperatureCelsius: 24, condition: 'clear' }] };
+  const { temperatureC, condition } = garmentPaletteDay(stale, fixtureNow);
+  assert.deepEqual({ temperatureC, condition }, { temperatureC: 24, condition: 'clear' });
+});
 
 test('tomorrow weather follows the preview departure on the place clock', () => {
   const preview = {

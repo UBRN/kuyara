@@ -52,6 +52,19 @@ test('an outfit id is told from any other one-part path', () => {
   }
 });
 
+test('a stale reading is not the weather a stored outfit is coloured for', () => {
+  // Observed yesterday at 6 C in rain; the forecast hour that contains now is mild and clear.
+  const weather = snapshot({
+    current: { observedAt: '2026-07-31T18:00:00.000Z', temperatureCelsius: 6,
+      apparentTemperatureCelsius: 4, condition: 'rain', precipitationProbability: 0.9 },
+    hourly: [{ forecastAt: observedAt, ...measurements() }],
+    snapshotFields: { fetchedAt: '2026-07-31T18:00:00.000Z' },
+  });
+  const { context } = createRecommendationContextWithPool({ snapshot: weather, now: '2026-08-01T18:20:00.000Z',
+    clothingPreference: 'womens', dayVariant: 0, dayKind: 'weekend' }, '2026-08-01:evening');
+  assert.deepEqual(context.paletteWeather, { temperatureC: 20, condition: 'clear' });
+});
+
 // A pool read back from storage lists the same requirements with their properties in the
 // schema's order, not the order the derivation writes them in, and it is the same pool.
 function withReversedKeys(value) {

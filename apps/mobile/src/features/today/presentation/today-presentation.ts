@@ -63,7 +63,12 @@ import {
   type DayInsight,
   type DayInsightModifier,
 } from '@/features/weather/domain/day-insight';
-import type { DailyWeather, NormalizedCoordinates, WeatherSnapshot } from '@/features/weather/domain/weather';
+import {
+  readingForNow,
+  type DailyWeather,
+  type NormalizedCoordinates,
+  type WeatherSnapshot,
+} from '@/features/weather/domain/weather';
 import {
   getMessages,
   type SupportedLanguage,
@@ -427,16 +432,17 @@ export type GarmentPaletteDay = Pick<GarmentOutfitPalette, 'temperatureC' | 'con
 
 /**
  * A saved recommendation keeps the weather and dressing-day half it was chosen for.
- * Older rows without a basis retain the current-weather fallback.
+ * Older rows without a basis are coloured by the reading for now.
  */
 export function garmentPaletteDay(
   weather: WeatherSnapshot,
   now: number,
   basis?: TodaySnapshot['paletteBasis'],
 ): GarmentPaletteDay {
+  const reading = readingForNow(weather, new Date(now).toISOString());
   return {
-    temperatureC: basis?.temperatureC ?? weather.current.temperatureCelsius,
-    condition: basis?.condition ?? weather.current.condition,
+    temperatureC: basis?.temperatureC ?? reading.temperatureCelsius,
+    condition: basis?.condition ?? reading.condition,
     isNight: isEveningDressingDayKey(basis?.localDayKey ?? localDayKey(new Date(now))),
   };
 }
