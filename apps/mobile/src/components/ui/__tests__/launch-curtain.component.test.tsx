@@ -230,6 +230,22 @@ test.each([['dark', 'light'], ['light', 'dark']] as const)(
   },
 );
 
+test('once the curtain lifts, the status bar is the app theme\'s again', async () => {
+  jest.spyOn(Appearance, 'getColorScheme').mockReturnValue('light');
+  const statusCurtain = (readiness: LaunchReadiness) => (
+    <LaunchCurtain cold onFirstFrame={jest.fn()} readiness={readiness} seen>
+      <StatusProbe />
+    </LaunchCurtain>
+  );
+  const result = await render(statusCurtain('pending'));
+  await drawFirstFrame();
+  expect(screen.getByTestId('status').props.children).toBe('dark');
+  await result.rerender(statusCurtain('ready'));
+  await nextFrame();
+  await end(launch);
+  expect(screen.getByTestId('status').props.children).toBe('app');
+});
+
 test('a launch that is not cold leaves the status bar to the app theme', async () => {
   jest.spyOn(Appearance, 'getColorScheme').mockReturnValue('dark');
   await render(
@@ -522,6 +538,26 @@ test('a return whose system appearance changed while away plays a layer drawn in
   await end(launch);
   await end(normal);
   expect(screen.queryByTestId('launch-curtain', hidden)).toBeNull();
+});
+
+test('a return names the status bar from the appearance it plays in, and leaves it to the app before and after', async () => {
+  const scheme = jest.spyOn(Appearance, 'getColorScheme').mockReturnValue('light');
+  const statusReturn = (
+    <LaunchCurtain cold={false} onFirstFrame={jest.fn()} readiness="ready" seen>
+      <StatusProbe />
+    </LaunchCurtain>
+  );
+  await render(statusReturn);
+  await moveApp('background');
+  expect(screen.getByTestId('status').props.children).toBe('app');
+  scheme.mockReturnValue('dark');
+  await advance(RETURN_AWAY_MS);
+  await moveApp('active');
+  await nextFrame();
+  expect(screen.getByTestId('status').props.children).toBe('light');
+  await end(launch);
+  await end(normal);
+  expect(screen.getByTestId('status').props.children).toBe('app');
 });
 
 // While it is opaque, nothing under the layer can be pressed unseen: it blocks touches before
