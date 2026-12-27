@@ -76,8 +76,9 @@ gönderilmez. Kabul edersen kuyara şunları gönderir:
 
 - **Performans süreleri.** Uygulamanın açılış ve ekranlar arası geçiş süreleri, ilk
   görüntülemeye ve etkileşime hazır hale gelmeye kadar geçen süreler dahil; açılış sırasında
-  yavaş ve donmuş kare sayıları; iOS belleğin azaldığını bildirdiğinde uygulamanın bellek
-  kullanımı ve uyarı sayısı.
+  yavaş ve donmuş kare sayıları ile toplam kare gecikmesi; uygulamanın ön planda ne kadar açık
+  kaldığı; iOS belleğin azaldığını bildirdiğinde uygulamanın bellek kullanımı, kullanılabilir
+  bellek ve uyarı sayısı.
 - **Uygulama tarafından tanımlanan olaylar.** Bir önerinin oluşturulması, uygulama
   açıldıktan sonra ilk önerinin gösterilmesi veya hava durumunun yenilenmesi. Bu olaylar yalnızca kapalı kategori değerlerini ve tam sayı milisaniye
   cinsinden süreleri içerir.
@@ -97,9 +98,9 @@ gönderilmez. Kabul edersen kuyara şunları gönderir:
   durum kodu, süresi ve boyutu.
 - **Teknik bilgiler.** Expo paketinin oluşturduğu rastgele kurulum kimliği, işletim
   sisteminin adı ve sürümü, genel cihaz model adı ve model kimliği (cihazına verdiğin ad
-  değil), dil, uygulama kimliği, sürüm, derleme numarası, çalışma zamanı sürümü, güncelleme
-  ve kanal kimlikleri. Paket bu bilgileri gönderilen her veriye ekler. Etkileşime hazır olma
-  ölçümü ayrıca pil düzeyi ve şarj durumu, Düşük Güç Modu ve cihazın ısı durumunu da
+  değil), dil, uygulama kimliği, sürüm, derleme numarası, uygulama oturumunun rastgele kimliği
+  ve, varsa, çalışma zamanı sürümü ile güncelleme ve kanal kimlikleri. Paket bu bilgileri
+  gönderilen her veriye ekler. Etkileşime hazır olma ölçümü ayrıca pil düzeyi ve şarj durumu, Düşük Güç Modu ve cihazın ısı durumunu da
   taşıyabilir. Kurulum kimliği
   analitik kimliğinden ayrıdır. Bu iki kimlik birbiriyle veya profilinle asla birleştirilmez.
 
@@ -115,9 +116,10 @@ yapay zeka istemleri veya yanıtları; analitik kimliği veya uygulamanın yerel
 
 Sen kabul edene kadar Expo paketi hiçbir şey saklamaz ve göndermez. Kabul ettiğinde toplama
 bir sonraki açılışta başlar; böylece yanıtından önce ölçülen hiçbir şey gönderilmez, ondan
-önceki çökme raporları da atılır. Paylaşımı kapattığında paket hemen durur ve iOS bir dosyanın
-silinmesini reddetmedikçe cihazında tuttuklarını siler; o an süren bir gönderim yine de
-tamamlanabilir. Aşağıdaki ayrı Expo
+önceki çökme raporları da atılır. Paylaşımı kapattığında paket hemen durur ve cihazında
+tuttuklarını siler; o an süren bir gönderim yine de tamamlanabilir. iOS kayıtlı bir dosyanın
+silinmesini reddederse içindeki kayıtlar gönderilmeden cihazında kalır; paylaşımı yeniden
+açarsan gönderilebilir. Aşağıdaki ayrı Expo
 açılış istekleri her durumda çalışır.
 
 Apple'ın App Store tanımlarına göre bu veri, kurulum kimliği üzerinden "kullanıcıyla

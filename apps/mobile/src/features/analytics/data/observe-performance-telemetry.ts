@@ -80,16 +80,14 @@ function apply(configuration: ObserveConfiguration): void {
   applied = configuration;
 }
 
-async function handLaunchConsent(granted: boolean): Promise<void> {
+async function handConsent(granted: boolean): Promise<void> {
   try {
     await observe?.Observe.setConsent(granted ? 'granted' : 'not-granted');
   } catch {
-    // Safe: the answer stays stored and `dispatchingEnabled` still gates delivery.
+    // Safe: only Android rejects, when it cannot save the value; a revoke still stops collection
+    // and deletes the stored data, the answer stays stored in SQLite and the next launch hands it
+    // again, and `dispatchingEnabled` still gates delivery.
   }
-}
-
-async function revokeConsent(): Promise<void> {
-  await observe?.Observe.setConsent('not-granted');
 }
 
 // A debug build dispatches nothing in normal operation. The flag exists so one verification
@@ -109,7 +107,7 @@ export function configureObserveTelemetry(
   }>,
 ): void {
   if (input.readConsent) readStoredConsent = input.readConsent;
-  void handLaunchConsent(input.dispatchingEnabled);
+  void handConsent(input.dispatchingEnabled);
   try {
     apply({
       dispatchingEnabled: input.dispatchingEnabled,
@@ -161,18 +159,10 @@ export const observePerformanceTelemetry: PerformanceTelemetry = {
       dispatchInDebug: applied?.dispatchInDebug ?? dispatchInDebugRequested(),
     };
     if (!enabled) {
-      // Every withdrawal asks Observe, even when delivery is already off: a revoke it could not
-      // save leaves delivery off, and the retry must not take that for success.
-      const revoke = revokeConsent();
-      if (applied?.dispatchingEnabled === false) return revoke;
-      try {
-        apply(configuration);
-      } catch (error) {
-        revoke.catch(() => {
-          // The configure failure below is the one this withdrawal reports.
-        });
-        throw error;
-      }
+      // Every withdrawal asks Observe, even when delivery is already off, so a revoke Observe
+      // could not save is asked for again.
+      const revoke = handConsent(false);
+      if (applied?.dispatchingEnabled !== false) apply(configuration);
       return revoke;
     }
     if (applied?.dispatchingEnabled === enabled) return Promise.resolve();

@@ -490,7 +490,8 @@ The App Store privacy disclosure and the privacy policy must meet these conditio
   Withdrawal takes effect in the same session: the adapter revokes Observe's own consent,
   which deletes the on-device store and the dispatch cursors, and `Observe.configure()`, a
   full replacement the native layer reads at dispatch time, disables delivery; nothing
-  recorded before withdrawal is delivered afterwards, apart from a request already sent.
+  recorded before withdrawal is delivered afterwards, apart from a request already sent and
+  rows in a store file iOS refused to delete, which a later grant could send.
   The three user-defined events carry closed enums and integer durations only, and every
   route and query parameter is filtered, which also replaces the resolved URL with
   `urlHidden`. A link that opens the app keeps a parameter only with a value from the closed
@@ -518,9 +519,11 @@ The App Store privacy disclosure and the privacy policy must meet these conditio
   the slowest request its host, duration, status code, time to first byte and bytes, plus
   throughput. That rollup has no off switch in this version. The time-to-interactive metric can
   also carry battery level and charging state, Low Power Mode and thermal state
-  (`expo.device.*`), launch metrics carry slow and frozen frame counts (`expo.frameRate.*`),
-  and a low-memory warning records memory use and the warning count
-  (`ios/Memory/MemoryMonitoring.swift`).
+  (`expo.device.*`), launch metrics carry slow and frozen frame counts and the total frame
+  delay (`expo.frameRate.*`), a low-memory warning records memory use, available memory and
+  the warning count (`ios/Memory/MemoryMonitoring.swift`), moving to the background records
+  the foreground session's duration, and metrics and logs carry a session id
+  (`ios/Session.swift`, `ios/OpenTelemetry.swift`).
   `expo-observe` declares five collected data types in its own `PrivacyInfo.xcprivacy`, each
   not linked and not tracking: Crash Data, Performance Data and Other Diagnostic Data for App
   Functionality, Device ID for App Functionality and Analytics, and Product Interaction for
@@ -580,7 +583,9 @@ The App Store privacy disclosure and the privacy policy must meet these conditio
   (`expo-app-metrics/ios/ObserveConsent.swift`). The `expo-observe` config plugin in
   `app.json` sets `consent` to `not-granted`, so every install starts without it, and the
   adapter calls `Observe.setConsent` with the stored answer at launch and with a revoke on
-  withdrawal; a revoke the package cannot save fails the withdrawal. A grant given inside a
+  every withdrawal. Only Android can fail to save the value; a revoke then still stops
+  collection and deletes the stored data in that process, and the next launch revokes again
+  from the stored answer, so the failure never blocks a withdrawal or a decline. A grant given inside a
   session reaches Observe only at the next launch, because a grant makes the package save the
   current launch's startup metrics, which were measured before the answer
   (`AppMetrics.setConsent`). While not granted the package stores nothing and sends nothing;

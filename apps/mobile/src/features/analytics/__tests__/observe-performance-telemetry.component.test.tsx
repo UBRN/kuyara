@@ -236,38 +236,22 @@ describe('the Observe adapter and consent', () => {
     expect(mockObserve.setConsent).not.toHaveBeenCalled();
   });
 
-  it('fails the withdrawal when Observe cannot save the revoke', async () => {
+  // Only Android can fail to save a revoke, and even then it stops collection and deletes the
+  // stored data in this process; the next launch revokes again from the stored answer. A failure
+  // must not block the withdrawal or the decline that would store that answer.
+  it('completes the withdrawal when Observe cannot save the revoke, and asks again next time', async () => {
     storedConsent = 'granted';
     configureObserveTelemetry({ dispatchingEnabled: true, readConsent });
     mockObserve.setConsent.mockRejectedValueOnce(new Error('consent not saved'));
 
     storedConsent = 'withdrawn';
-    await expect(observePerformanceTelemetry.setDispatching(false)).rejects.toThrow('consent not saved');
+    await expect(observePerformanceTelemetry.setDispatching(false)).resolves.toBeUndefined();
     emitBoth();
     expectNothingRecorded();
 
-    // The retry asks Observe again rather than trusting the delivery switch it already turned.
     mockObserve.setConsent.mockClear();
     await observePerformanceTelemetry.setDispatching(false);
     expect(mockObserve.setConsent).toHaveBeenCalledWith('not-granted');
-  });
-
-  it('reports the configure failure, not a second revoke failure, when both fail', () => {
-    storedConsent = 'granted';
-    configureObserveTelemetry({ dispatchingEnabled: true, readConsent });
-    storedConsent = 'withdrawn';
-    mockObserve.setConsent.mockRejectedValueOnce(new Error('consent not saved'));
-    mockObserve.configure.mockImplementationOnce(() => { throw new Error('native configure failed'); });
-    const unhandled = jest.fn();
-    process.on('unhandledRejection', unhandled);
-
-    expect(() => observePerformanceTelemetry.setDispatching(false)).toThrow('native configure failed');
-
-    return new Promise<void>((resolve) => setImmediate(resolve)).then(() => {
-      process.off('unhandledRejection', unhandled);
-      expect(unhandled).not.toHaveBeenCalled();
-      mockObserve.configure.mockReset();
-    });
   });
 
   it('stored withdrawal gates JS emission even when native reconfiguration fails', () => {
