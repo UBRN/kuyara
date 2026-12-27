@@ -155,17 +155,27 @@ export const observePerformanceTelemetry: PerformanceTelemetry = {
   },
   setDispatching(enabled: boolean) {
     const change = ++dispatchChange;
-    if (applied?.dispatchingEnabled === enabled) return Promise.resolve();
     const configuration = {
       dispatchingEnabled: enabled,
       environment: applied?.environment ?? (__DEV__ ? 'development' : 'production'),
       dispatchInDebug: applied?.dispatchInDebug ?? dispatchInDebugRequested(),
     };
     if (!enabled) {
+      // Every withdrawal asks Observe, even when delivery is already off: a revoke it could not
+      // save leaves delivery off, and the retry must not take that for success.
       const revoke = revokeConsent();
-      apply(configuration);
+      if (applied?.dispatchingEnabled === false) return revoke;
+      try {
+        apply(configuration);
+      } catch (error) {
+        revoke.catch(() => {
+          // The configure failure below is the one this withdrawal reports.
+        });
+        throw error;
+      }
       return revoke;
     }
+    if (applied?.dispatchingEnabled === enabled) return Promise.resolve();
     // A failed cursor flush must leave delivery disabled. A later withdrawal cancels
     // an in-flight grant so it cannot re-enable dispatch after consent changes.
     return (observe?.Observe.dispatchEvents() ?? Promise.resolve())

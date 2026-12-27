@@ -487,10 +487,10 @@ The App Store privacy disclosure and the privacy policy must meet these conditio
   `https://o.expo.dev/<project-id>/v1/{metrics,logs}` as OpenTelemetry over HTTP. Dispatch
   follows the same consent answer: `granted` dispatches, `withdrawn` and `undecided` do not,
   and a debug build dispatches only behind an environment flag that is off by default.
-  Because `Observe.configure()` is a full replacement the native layer persists and reads at
-  dispatch time, withdrawal takes effect in the same session rather than at the next launch;
-  metrics already written to the on-device store before the change are marked as sent
-  without being dispatched, so nothing recorded before withdrawal is delivered afterwards.
+  Withdrawal takes effect in the same session: the adapter revokes Observe's own consent,
+  which deletes the on-device store and the dispatch cursors, and `Observe.configure()`, a
+  full replacement the native layer reads at dispatch time, disables delivery; nothing
+  recorded before withdrawal is delivered afterwards, apart from a request already sent.
   The three user-defined events carry closed enums and integer durations only, and every
   route and query parameter is filtered, which also replaces the resolved URL with
   `urlHidden`. A link that opens the app keeps a parameter only with a value from the closed
@@ -512,12 +512,15 @@ The App Store privacy disclosure and the privacy policy must meet these conditio
   `EASClientID.uuid()` in `expo-eas-client`, stored in
   `UserDefaults.standard` under `expo.eas-client-id`), OS name and version, device model
   name and identifier, language tag, app identifier, version, build number, update id,
-  channel and runtime version, battery level and charging state, Low Power Mode and thermal
-  state (`expo.device.*`), and a launch-window network rollup (`expo.network.*`, from
+  channel and runtime version, and a launch-window network rollup (`expo.network.*`, from
   `expo-app-metrics` `ios/Utils/MetricParamsBuilder.swift`): connected, connection type,
   expensive and constrained flags, request count, failures, bytes and total duration, and for
   the slowest request its host, duration, status code, time to first byte and bytes, plus
-  throughput. That rollup has no off switch in this version.
+  throughput. That rollup has no off switch in this version. The time-to-interactive metric can
+  also carry battery level and charging state, Low Power Mode and thermal state
+  (`expo.device.*`), launch metrics carry slow and frozen frame counts (`expo.frameRate.*`),
+  and a low-memory warning records memory use and the warning count
+  (`ios/Memory/MemoryMonitoring.swift`).
   `expo-observe` declares five collected data types in its own `PrivacyInfo.xcprivacy`, each
   not linked and not tracking: Crash Data, Performance Data and Other Diagnostic Data for App
   Functionality, Device ID for App Functionality and Analytics, and Product Interaction for
@@ -582,7 +585,8 @@ The App Store privacy disclosure and the privacy policy must meet these conditio
   current launch's startup metrics, which were measured before the answer
   (`AppMetrics.setConsent`). While not granted the package stores nothing and sends nothing;
   a revoke stops collection and deletes the Observe data on the device, keeping only the
-  install identifier, though a request already sent can still complete; a grant records its
+  install identifier, though a request already sent can still complete and a file iOS
+  refuses to delete stays (the package only logs that); a grant records its
   time, and MetricKit crash reports from before it are dropped
   (`ios/MetricKitSubscriber.swift`). `dispatchingEnabled` stays as a second gate on delivery,
   and the app's own `logEvent` and `reportError` calls are gated on consent too.
@@ -695,12 +699,12 @@ Expo:
 - EAS Observe configuration, read 2026-09-13: <https://docs.expo.dev/eas/observe/configuration/>
 - EAS Observe client ID, read 2026-09-15: <https://docs.expo.dev/eas/observe/reference/client-id/>
 - EAS Insights App usage, read 2026-09-15: <https://docs.expo.dev/eas-insights/app-usage/>
-- Source: `expo-observe@57.0.21` (`ios/OpenTelemetry.swift`, `ios/Observability.swift`,
-  `ios/ObserveModule.swift`, `src/types.ts`), `expo-app-metrics@57.0.18`
+- Source: `expo-observe@58.1.2` (`ios/OpenTelemetry.swift`, `ios/Observability.swift`,
+  `ios/ObserveModule.swift`, `src/types.ts`), `expo-app-metrics@58.1.2`
   (`ios/Utils/MetricParamsBuilder.swift`, `src/installErrorHandler.ts`,
-  `ios/MetricKitSubscriber.swift`, `ios/CrashReporting/CrashReport.swift`,
+  `ios/MetricKitSubscriber.swift`, `ios/ObserveConsent.swift`, `ios/CrashReporting/CrashReport.swift`,
   `ios/LogEvents/ErrorReport.swift`) and
-  `expo-eas-client@57.0.4` (`ios/EASClient/EASClientID.swift`), as installed in this
+  `expo-eas-client@58.0.2` (`ios/EASClient/EASClientID.swift`), as installed in this
   repository
 - Source, read 2026-09-15: `expo-insights@57.0.18` (`ios/InsightsModule.swift`,
   `ios/Insights.swift`, `android/src/main/java/expo/modules/insights/ExpoInsightsModule.kt`,

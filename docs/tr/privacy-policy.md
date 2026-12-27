@@ -19,8 +19,7 @@ metnidir.
 - kuyara'yı hesapsız kullanabilirsin; hesap isteğe bağlıdır. Hesap açmazsan profilin,
   Gardırobun ve ayarların cihazında durur. Hesap açarsan neyin hesaba gittiğini
   [Hesaplar](#hesaplar) bölümü anlatır.
-- Kullanım analitiği ve performans tanılamaları uygulamada yaptığın seçime bağlıdır;
-  aşağıda anlatılan nadir teknik kayıtlar bunun istisnasıdır.
+- Kullanım analitiği ve performans tanılamaları uygulamada yaptığın seçime bağlıdır.
 - kuyara'nın geliştirildiği araç seti olan Expo'nun yaptığı iki istek, bu yanıttan önce ve
   yanıttan bağımsız olarak her açılışta gerçekleşir. Bu istekler rastgele bir kurulum kimliği
   ile uygulamaya ve cihaza dair sürüm bilgileri taşır. Güncelleme isteği, önceki açılışın
@@ -34,8 +33,8 @@ metnidir.
 
 kuyara, tanışma adımlarının sonunda bir kez kullanım, performans ve tanılama verisi
 paylaşmak isteyip istemediğini sorar (kuyara'yı bu soru orada sorulmadan önce kurduysan
-daha sonra uygulamada bir kez sorar). Reddedersen aşağıda anlatılan nadir teknik durumlar
-dışında bu veriler gönderilmez ve uygulama aynı şekilde çalışır. Ayrı Expo açılış istekleri devam eder.
+daha sonra uygulamada bir kez sorar). Reddedersen bu veriler gönderilmez ve uygulama aynı
+şekilde çalışır. Ayrı Expo açılış istekleri devam eder.
 Kabul edersen kuyara şunları toplar:
 
 - **Ürün etkileşimi.** Hangi ekranların açıldığı, yenileme gibi dokunuşlar, önerinin
@@ -72,12 +71,13 @@ olsa bir konum türetilmez.
 ## Performans ve tanılama
 
 Performans ve tanılama verisi, kuyara'nın tanışma adımlarının sonunda kullanım analitiği için
-sorduğu aynı onay sorusuna bağlıdır. Normalde yalnızca kabul edersen gönderilir. Reddedersen
-yanıtından sonra, aşağıda anlatılan nadir teknik durumlar dışında yeni veri gönderilmez.
-Kabul edersen kuyara şunları gönderir:
+sorduğu aynı onay sorusuna bağlıdır. Yalnızca kabul edersen gönderilir. Reddedersen hiçbiri
+gönderilmez. Kabul edersen kuyara şunları gönderir:
 
 - **Performans süreleri.** Uygulamanın açılış ve ekranlar arası geçiş süreleri, ilk
-  görüntülemeye ve etkileşime hazır hale gelmeye kadar geçen süreler dahil.
+  görüntülemeye ve etkileşime hazır hale gelmeye kadar geçen süreler dahil; açılış sırasında
+  yavaş ve donmuş kare sayıları; iOS belleğin azaldığını bildirdiğinde uygulamanın bellek
+  kullanımı ve uyarı sayısı.
 - **Uygulama tarafından tanımlanan olaylar.** Bir önerinin oluşturulması, uygulama
   açıldıktan sonra ilk önerinin gösterilmesi veya hava durumunun yenilenmesi. Bu olaylar yalnızca kapalı kategori değerlerini ve tam sayı milisaniye
   cinsinden süreleri içerir.
@@ -98,8 +98,9 @@ Kabul edersen kuyara şunları gönderir:
 - **Teknik bilgiler.** Expo paketinin oluşturduğu rastgele kurulum kimliği, işletim
   sisteminin adı ve sürümü, genel cihaz model adı ve model kimliği (cihazına verdiğin ad
   değil), dil, uygulama kimliği, sürüm, derleme numarası, çalışma zamanı sürümü, güncelleme
-  ve kanal kimlikleri, pil düzeyi ve şarj durumu, Düşük Güç Modu ve cihazın ısı durumu. Paket
-  bu bilgileri gönderilen her veriye ekler. Kurulum kimliği
+  ve kanal kimlikleri. Paket bu bilgileri gönderilen her veriye ekler. Etkileşime hazır olma
+  ölçümü ayrıca pil düzeyi ve şarj durumu, Düşük Güç Modu ve cihazın ısı durumunu da
+  taşıyabilir. Kurulum kimliği
   analitik kimliğinden ayrıdır. Bu iki kimlik birbiriyle veya profilinle asla birleştirilmez.
 
 **Neden.** Yavaş açılışları, hataları ve çökmeleri bulup düzeltmek için. Başka hiçbir amaçla kullanılmaz.
@@ -114,8 +115,9 @@ yapay zeka istemleri veya yanıtları; analitik kimliği veya uygulamanın yerel
 
 Sen kabul edene kadar Expo paketi hiçbir şey saklamaz ve göndermez. Kabul ettiğinde toplama
 bir sonraki açılışta başlar; böylece yanıtından önce ölçülen hiçbir şey gönderilmez, ondan
-önceki çökme raporları da atılır. Paylaşımı kapattığında paket hemen durur ve cihazında
-tuttuklarını siler; o an süren bir gönderim yine de tamamlanabilir. Aşağıdaki ayrı Expo
+önceki çökme raporları da atılır. Paylaşımı kapattığında paket hemen durur ve iOS bir dosyanın
+silinmesini reddetmedikçe cihazında tuttuklarını siler; o an süren bir gönderim yine de
+tamamlanabilir. Aşağıdaki ayrı Expo
 açılış istekleri her durumda çalışır.
 
 Apple'ın App Store tanımlarına göre bu veri, kurulum kimliği üzerinden "kullanıcıyla
@@ -160,9 +162,9 @@ oluşturur; ancak bir cihaz yedeği geri yüklenirse eski kimlik geri gelebilir.
 Ayarlar'ı, ardından Gizlilik'i aç ve "Kullanım ve tanılama verisi paylaş" seçeneğini kapat.
 O anda uygulama gönderilmeyi bekleyen kayıtları, paylaşımın kapatıldığını bildiren bir
 notla birlikte son bir kez gönderir; ardından ne kullanım analitiği ne de performans ve
-tanılama kaydı gönderir, hâlâ kuyrukta kalan kayıtlar atılır. Expo paketi hata kayıtlarını cihazında yazmaya devam
-edebilir, ancak paylaşım kapalıyken Observe'a gönderilmez; paylaşımı yeniden açarsan
-yukarıdaki nadir gönderim sınırları geçerlidir. Uygulama analitik kimliğini de kullanmayı
+tanılama kaydı gönderir, hâlâ kuyrukta kalan kayıtlar atılır. Expo paketi yukarıda anlatıldığı
+gibi kaydı durdurur ve tuttuklarını siler; paylaşımı yeniden açarsan bir sonraki açılışta
+yeniden başlar. Uygulama analitik kimliğini de kullanmayı
 bırakır; böylece o ana kadar toplanan olaylar sonrasında toplananlarla ilişkilendirilemez.
 Paylaşımı yeniden açmak yeni bir analitik
 kimliği oluşturur. Silinmesini yine de isteyebilmen için uygulamanın güncel sürümü eski

@@ -18,8 +18,7 @@ This policy is the notice required by KVKK Article 10 and GDPR Article 13.
 - You can use kuyara without an account; an account is optional. Without one, your profile,
   Closet and settings live on your device. If you sign in, the [Accounts](#accounts) section
   explains what goes to your account.
-- Usage analytics and performance diagnostics follow the choice you make in the app, apart
-  from rare technical records described below.
+- Usage analytics and performance diagnostics follow the choice you make in the app.
 - Two requests made by Expo, the toolkit kuyara is built with, happen every time the app
   starts, before and regardless of that answer. They carry a random installation identifier
   and version details about the app and the device. An update request can also carry the
@@ -33,8 +32,8 @@ This policy is the notice required by KVKK Article 10 and GDPR Article 13.
 
 kuyara asks once, as the last step of onboarding, whether you want to share usage,
 performance and diagnostic data (if you set kuyara up before onboarding asked it, kuyara asks
-once later in the app). If you decline, none of this data is sent, apart from the rare technical
-cases below, and the app works exactly the same. The separate Expo launch requests still
+once later in the app). If you decline, none of this data is sent, and the app works exactly
+the same. The separate Expo launch requests still
 run. If you accept, kuyara collects:
 
 - **Product interaction.** Which screens open, taps such as refresh, whether a
@@ -70,12 +69,12 @@ location, not even a city, is derived from it.
 ## Performance and diagnostics
 
 Performance and diagnostic data follows the same consent question kuyara asks at the end of
-onboarding for usage analytics. It is normally sent only if you accept. If you decline,
-none is sent after your answer, apart from the rare technical cases below. If you accept,
-kuyara sends:
+onboarding for usage analytics. It is sent only if you accept. If you decline, none is
+sent. If you accept, kuyara sends:
 
 - **Performance timings.** App launch and screen-navigation timing, including time to first
-  render and time to interactive.
+  render and time to interactive, slow and frozen frame counts during the launch, and, when
+  iOS warns that memory is low, the app's memory use and the number of warnings.
 - **App-defined events.** That a recommendation was generated, that the first recommendation
   was shown after the app started, or that weather was refreshed. These events contain only
   closed category values and durations in whole milliseconds.
@@ -95,8 +94,9 @@ kuyara sends:
 - **Technical details.** A random per-installation identifier created by the Expo package,
   the OS name and version, generic device model name and model identifier (not the name you
   gave your device), language, app identifier, version, build number, runtime version, and
-  update and channel identifiers, battery level and charging state, Low Power Mode and the
-  device's thermal state. The package attaches these details to every payload. The
+  update and channel identifiers. The package attaches these details to every payload. The
+  time-to-interactive measurement can also carry battery level and charging state, Low Power
+  Mode and the device's thermal state. The
   per-installation identifier is separate from the analytics identifier. The two are never
   joined to each other or to your profile.
 
@@ -113,8 +113,8 @@ responses; the analytics identifier or the app's local profile identifier.
 Until you accept, the Expo package stores nothing and sends nothing. When you accept,
 collection starts at the next launch, so nothing measured before your answer is sent, and
 crash reports from before it are dropped. When you turn sharing off, the package stops at
-once and deletes what it kept on your device; a delivery already under way can still
-finish. The separate Expo launch requests below run either way.
+once and deletes what it kept on your device, unless iOS refuses to delete a file; a
+delivery already under way can still finish. The separate Expo launch requests below run either way.
 
 Under Apple's App Store definitions, this data is linked to you through the per-installation
 identifier. It is not used for tracking.
@@ -156,9 +156,9 @@ a new one, unless a device backup restores the old value.
 Open Settings, then Privacy, and switch off "Share usage and diagnostics". At that moment
 the app sends the records already waiting to go, with a note that sharing was turned off,
 one last time; after that it sends no usage analytics and no performance or diagnostic
-records, and anything still queued is discarded. The Expo package may keep writing error records locally, but
-none are sent to Observe while sharing is off; the rare delivery limits above apply if you
-turn sharing back on. The app also stops using the analytics identifier, so events collected
+records, and anything still queued is discarded. The Expo package stops recording and
+deletes what it kept, as described above; if you turn sharing back on, it starts again at
+the next launch. The app also stops using the analytics identifier, so events collected
 before that moment cannot be linked to anything collected later. Turning sharing back on
 creates a new analytics identifier. So that you can still ask for deletion, the current
 version of the app keeps the old identifier on your phone and in its backups, and shows it
