@@ -208,8 +208,8 @@ Every value, in stage-width units unless marked otherwise.
 
 ## 8. The silhouette set
 
-Every catalogue garment is drawn once for each cut it is worn in: 41 women's drawings (`-f`)
-and 33 men's (`-m`), one 64×64 viewBox each, on one proportion grid (a man's top 24 units wide
+Every catalogue garment is drawn once for each cut it is worn in: 46 women's drawings (`-f`)
+and 37 men's (`-m`), one 64×64 viewBox each, on one proportion grid (a man's top 24 units wide
 and 34 long, a woman's 22 at the bust, 19 at the waist and 31 long; trousers 47 and 45 long),
 painted as rich fashion
 illustrations in the manner of an illustrated fashion catalogue: each drawing is a list of
@@ -251,7 +251,7 @@ or shadow crosses the ink edge. A pattern or the multicolour family fill keeps i
 and takes the same modelling over it. Each drawing stays within 130 vector elements at full
 detail (about 66 on average; the women's trench, at 127, is the heaviest), so a Closet grid or a
 swap strip of many drawings stays light. The drawn bounds the rule reads are measured from the
-outlines, which the modelling never crosses. They cover all **41 outfit-eligible catalogue
+outlines, which the modelling never crosses. They cover all **46 outfit-eligible catalogue
 types** in each cut, and no drawing serves two types: the overshirt, sweatshirt, fleece, track
 pants, long skirt, knit dress and weather boot have their own. The cut is read from the
 garment, never from a body: a man's piece has straight side seams, a shoulder line wider than
