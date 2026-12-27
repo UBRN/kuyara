@@ -12,13 +12,12 @@ Native Tabs decision is not reopened either.
 
 ## Context
 
-Milestone 3 of the redesign was to settle the shell every other screen is drawn inside, and to
-record a content inset that milestones 4 to 6 could design against. The design question was how
-much chrome the tab bar can carry before the styling-first feeling degrades.
+Every other screen is drawn inside the shell, so the shell has to be settled first, together
+with a content inset those screens can be designed against. The design question was how much
+chrome the tab bar can carry before the styling-first feeling degrades.
 
-The design half was quick. The feasibility half, run as a read-only check against the
-installed packages rather than against memory, found two shell defects that mattered more
-than the mockup did: the application contributed no selected-state signal of its own, and
+The installed packages showed two shell defects that mattered more than the tab bar's
+appearance: the application contributed no selected-state signal of its own, and
 feature screens were overwriting the bottom inset. Decisions 3 and 4 are their
 corrections; both are shell foundation, and every screen is drawn inside them.
 
@@ -154,7 +153,7 @@ The Android asymmetry matters: only the bottom inset is automatic there, which i
 the inset this decision is about, but it means Android's other edges stay the caller's
 problem.
 
-**The rule goals 4 to 6 design against:**
+**The rule every feature screen follows:**
 
 > A feature screen never sets `paddingBottom` on `Screen`. `Screen` owns the bottom inset.
 > Trailing space at the end of scrollable content belongs inside the content.
@@ -283,20 +282,20 @@ globally, and `disableIndicator` must never be set.
 on Android 15 and above for apps targeting SDK 35, and Material's `BottomNavigationView`
 handles its own insets, which is consistent with decision 4's rule. Android rendering of
 the tab bar remains unverified at runtime, exactly as
-[ADR 0012](0012-adopting-expo-router-native-tabs.md) and `current-status.md` already record;
+[ADR 0012](0012-adopting-expo-router-native-tabs.md) already records;
 this ADR does not close that.
 
 ## Consequences
 
-- **The acceptance criterion is met by decisions 3 and 4, not by three tabs alone.** Three
+- **Decisions 3 and 4 complete the shell, not three tabs alone.** Three
   tabs and correct labels in both languages were never in question; two non-colour
   signals and a single-owner inset are what the shell adds.
-- **Milestones 4 to 6 have their inset.** It is a rule about ownership rather than a number, and
+- **Every feature screen has its inset.** It is a rule about ownership rather than a number, and
   it is the same rule on both platforms.
 - **The shell comes first.** Every screen is drawn inside it, and no screen depends on the
-  category glyphs, so shell corrections are sequenced ahead of artwork work.
+  category glyphs, so shell corrections do not wait for artwork.
 - **The Dynamic Type and touch-target questions ADR 0012 left open are answered in
-  section 5**, with the numbers recorded here rather than in `current-status.md`.
+  section 5**, with the numbers recorded here.
 - **Both signals and the inset are asserted by tests.** The primary tabs component test
   asserts that every tab's `sf` default differs from its selected symbol and that the
   semibold label style is iOS-only, and the `Screen` component tests assert
@@ -315,11 +314,11 @@ exposed, it is the OS's on iOS 26, and the platform already clears it. A hardcod
 would be wrong on the first device that disagreed.
 
 **Closing the Dynamic Type item on the strength of an unrecorded Simulator observation.**
-Rejected: a finding that is not in the repository is not a finding. Section 5 records a
-fresh check with its command and its result.
+Rejected: an observation without a recorded command and result cannot be repeated. Section 5
+records a fresh check with both.
 
 ## Out of scope
 
 - Navigation code. ADR 0012's decision is untouched.
 - The three-tab structure, which is ADR 0006's.
-- Profile, the Closet and Settings, which are goals 4 to 6.
+- Profile, the Closet and Settings, which are owned by ADRs 0028, 0029 and 0030.

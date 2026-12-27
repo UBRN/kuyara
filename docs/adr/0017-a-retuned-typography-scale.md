@@ -66,8 +66,9 @@ time.
 `titleLarge` is set to 34 rather than a rounder 32 deliberately. iOS draws its large
 title at 34 points, and the redesign's diagnosis was that `headerShown: false` everywhere
 leaves the OS drawing none of iOS 26's chrome outside the tab bar. Whether stack headers
-become native is settled by the app shell goal in
-[`current-status.md`](../current-status.md), not here; the metric is chosen so that a
+become native is settled by
+[ADR 0027](0027-the-app-shell-and-its-three-tabs.md) and
+[ADR 0028](0028-the-profile-tab-and-the-list-row-anatomy.md), not here; the metric is chosen so that a
 custom heading one screen away from a native large title is the same size as it either
 way.
 

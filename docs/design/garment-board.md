@@ -15,10 +15,6 @@ itself: *"A composition rule has to be written that this ADR does not contain. E
 board in the spike is hand-placed per outfit. A rule that takes a slot list and
 produces a placement, for two-piece, one-piece and five-piece looks, is unbuilt."*
 
-Evidence is kept outside this repository: ten generated boards in light and
-dark, a specimen of every drawing, a before/after on the sizing metric, and the audit
-table.
-
 ## What it decides
 
 Given a slot list of two to five pieces drawn from the six outfit slots in
@@ -513,17 +509,10 @@ Six everyday outfits in each cut, measured as drawn boxes against the top's: tro
   they come to rest, not how they arrive.
 - Whether the board is reachable by assistive technology as one image or as parts.
 
-## Open items this surfaced
+## Known limits
 
-1. **The shipped structural-category glyphs are drawn too heavy to sit beside the
-   silhouettes.** (Redrawn 2026-09-07; see ADR 0025's consequences.) In the all-fallback board the two anchors' ink differed by 1.86×, and
-   in a mixed board the fallback piece visibly dominates the three silhouettes around
-   it. The fix is to redraw the six category glyphs at the silhouette's stroke weight;
-   no change to the composition rule addresses it.
-2. **Six structural categories cannot separate `primary_top` from `mid_layer`.** Both
-   fall back to `top`, so an all-fallback board draws the same shape twice at two sizes.
-3. **The nine new silhouettes need approval**, and the `sandal` is the weakest of them.
-   (Approved with the rest of the twenty-two by ADR 0025's acceptance on 2026-09-04.)
-4. **The Balanced Horizon geometry is still unrepresented on Today.** ADR 0021 records
-   this as an open problem with two attempts already spent. This rule does not address
-   it and deliberately leaves no room for a mark inside the stage.
+- **Six structural categories cannot separate `primary_top` from `mid_layer`.** Both fall
+  back to `top`, so an all-fallback board draws the same shape twice at two sizes.
+- **The Balanced Horizon geometry is unrepresented on Today.** ADR 0021 records this as an
+  open problem. This rule does not address it and deliberately leaves no room for a mark
+  inside the stage.

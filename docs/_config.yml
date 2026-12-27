@@ -11,9 +11,7 @@ exclude:
   - analytics-taxonomy.md
   - architecture.md
   - clothing-taxonomy.md
-  - current-status.md
   - product-decisions.md
-  - roadmap.md
   - testing.md
 languages:
   en: English

@@ -38,5 +38,5 @@ userActivity` overrides stay so running-app links keep reaching React Native.
 
 The plugin fails prebuild loudly when the Expo template changes shape, instead of silently producing
 a binary that cannot launch; an Expo upgrade that adopts scenes in its own template retires the plugin.
-This is native configuration shipped in a binary: it carries the independent read-only review, one
-Simulator launch on the iOS 27 runtime, and a new app version before the next production build.
+This is native configuration shipped in a binary: it needs one Simulator
+launch on the iOS 27 runtime and a new app version before the next production build.

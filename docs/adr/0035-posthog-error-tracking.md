@@ -6,8 +6,7 @@ Implementation: complete. The consent-gated `errorTracking.autocapture` options,
 field-level `before_send` allowlist, the deduplication and five-exception session cap, the
 Analytics purpose on the Crash Data row in `apps/mobile/app.json`, and the Hermes
 source-map upload through the Expo plugin, the Metro chunk ids and the pinned CLI are
-implemented, and one real exception resolves to readable frames in the PostHog issue view;
-see [`current-status.md`](../current-status.md).
+implemented, and one real exception resolves to readable frames in the PostHog issue view.
 
 This ADR defines which failures reach PostHog, how a Hermes stack trace is made readable,
 how the one consent answer governs it, what an exception payload may carry, what it changes
@@ -26,7 +25,7 @@ Error Tracking the preferred first candidate for automated crash and exception t
 because it correlates a failure with the product behaviour that preceded it in one system
 rather than two, and left source maps, release correlation and the payload boundary to be
 decided at implementation time. [ADR 0033](0033-apple-privacy-obligations-for-first-party-analytics.md)
-section 6 item 8 made that conditional: Error Tracking was outside milestone 10, and its
+section 6 item 8 made that conditional: Error Tracking was outside the first analytics integration, and its
 Diagnostics categories and privacy-manifest purpose had to change with the implementation.
 
 The gap is real and was measured. When the build 3 start-up failure shipped, it was
@@ -335,9 +334,8 @@ dropped for errors in the meantime, and no third error collector is added.
 5. Source map upload runs in the local production build with the three variables from section 2,
    and a real exception resolves to readable frames in the PostHog issue view. A verification
    exception is thrown deliberately for that check, never from production.
-6. The project ingestion rate limits are configured in PostHog and recorded in
-   `docs/current-status.md`; the billing limit becomes a required step only when a payment method
-   exists.
+6. The project ingestion rate limits are configured in PostHog; the billing limit becomes a
+   required step only when a payment method exists.
 7. `apps/mobile/app.json`, the only tracked privacy-manifest source, carries the Analytics purpose
    on the Crash Data row, the App Store Connect answer matches, and the privacy policy names crash
    and error data reaching the analytics provider.

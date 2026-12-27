@@ -2,7 +2,7 @@
 
 Status: Accepted (2026-09-07)
 
-Implementation: recorded in `current-status.md`.
+Implementation: complete.
 
 Builds on: [ADR 0005](0005-catalog-only-recommendation-candidates.md), which the empty
 state finally agrees with; [ADR 0021](0021-direction-e-a-visual-first-design-language.md);
@@ -12,7 +12,7 @@ row anatomy it inherits unchanged.
 
 ## Context
 
-Design goal 5 asked how a list behaves when some entries carry a user photograph, some
+The grid has to settle how a list behaves when some entries carry a user photograph, some
 carry only a catalogue type, and legacy rows carry neither. It is the first place the
 silhouette's replaceability is tested against real user data rather than a catalogue.
 
@@ -87,8 +87,7 @@ Sorting is newest first within each ownership section. No sort control is added.
 
 A photo tile, a silhouette tile and a glyph tile share one frame, one stage fill, one
 name line and one subline slot, so mixed rows do not stagger and legacy rows are never
-drawn as broken. This is the acceptance criterion of goal 5 and it is met by the tile
-contract rather than by a per-state layout.
+drawn as broken. The tile contract guarantees this, rather than a per-state layout.
 
 ### 4. States
 

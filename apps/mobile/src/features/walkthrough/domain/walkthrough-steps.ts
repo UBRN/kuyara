@@ -70,7 +70,7 @@ export type TourStep = Readonly<{
 export const tourSteps: readonly TourStep[] = Object.freeze([
   { key: 'outfit', screen: 'today', kind: 'tap', lit: ['badge', 'outfit'], live: 'outfit',
     advanceOn: 'push', reveal: 'if-hidden', litRadius: 26, ringRadius: 26 },
-  // Main-session decision: the piece sheet opens from the piece's row once Phase 7 lands, so
+  // The piece sheet opens from the piece's row once Phase 7 lands, so
   // the lit and live target is the first piece's row control, not the board drawing.
   { key: 'piece', screen: 'detail', kind: 'tap', lit: ['piece'], live: 'piece',
     advanceOn: 'sheet-open', reveal: 'if-hidden', litRadius: 16, ringRadius: 14 },
@@ -80,7 +80,7 @@ export const tourSteps: readonly TourStep[] = Object.freeze([
   { key: 'worn', screen: 'detail', kind: 'look', lit: ['worn'], litRadius: 'pill' },
   { key: 'back', screen: 'detail', kind: 'back', lit: ['nav-back'], live: 'nav-back',
     advanceOn: 'pop', litRadius: 'pill', ringRadius: 'pill' },
-  // Main-session decision: exhausted recommendations draw no "Ask the stylist again", so the
+  // Exhausted recommendations draw no "Ask the stylist again", so the
   // step is left out and the counter counts the steps actually shown.
   { key: 'again', screen: 'today', kind: 'look', lit: ['again'], reveal: 'always',
     litRadius: 'pill', optional: true },

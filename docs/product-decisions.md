@@ -1,8 +1,7 @@
 # kuyara product decisions
 
 This file records the product decisions in force today. Rationale, alternatives and
-dated history live in the ADR each section cites; implementation state lives in
-[`current-status.md`](current-status.md).
+dated history live in the ADR each section cites.
 
 ## Confirmed MVP decisions
 
@@ -19,15 +18,13 @@ dated history live in the ADR each section cites; implementation state lives in
 
 ## Apple Developer Program
 
-The membership is active. WeatherKit, EAS Build, iOS signing credentials and TestFlight are permitted. The iOS release path is production build, upload, TestFlight distribution and App Store Connect submission, once the required automated checks, independent review and affected Simulator verification pass without a release blocker.
+The membership is active. WeatherKit, EAS Build, iOS signing credentials and TestFlight are permitted. The iOS release path is production build, upload, TestFlight distribution and App Store Connect submission.
 
 ## Approved release versioning and update path
 
-Approved 2026-09-13.
-
 - The store version string follows `0.MINOR.YYYYMMDD`: the leading 0 says the product is not yet declared stable, the middle number counts minor updates, and the trailing date stamps the update. The first store version is `0.1.20260913`. The build number is auto-incremented by the EAS production profile.
-- `runtimeVersion` follows the app version (`appVersion` policy), so every build of one version string shares one update runtime and an EAS Update reaches only installs of that version; installs of an earlier version receive the fix through the store. This is intended: the `fingerprint` policy is documented by Expo as experimental, hashes the version string too unless configured otherwise, and would tie the runtime to `eas.json` and `.gitignore` edits. Production iOS builds run locally on the maintainer's Mac with `eas build --local`; the `asc` CLI uploads the IPA and handles the App Store Connect version record, phased release, localized release notes and Submit for Review, as [`docs/testing.md`](testing.md#release-path) records. Red line: no cloud `eas build`, `eas workflow:run` or cloud development-client build without an explicit request, because each spends the EAS Free plan quota. Never ship two store builds of one version string with different native code; a native change, including the on-device AI module under `apps/mobile/modules`, always bumps the date stamp. A JS-only fix for the live version follows the [production iOS OTA procedure](testing.md#javascript-only-fix-for-the-live-version) only after that version's binary is on the store.
-- Build 24 (`0.1.20261009`, schema 30) is the stable release, and changes reach it by EAS Update rather than a new store build. A change that needs a SQLite migration past version 30, native code, `app.json`, a config plugin, an entitlement or a native dependency waits for a later store build.
+- `runtimeVersion` follows the app version (`appVersion` policy), so every build of one version string shares one update runtime and an EAS Update reaches only installs of that version; installs of an earlier version receive the fix through the store. This is intended: the `fingerprint` policy is documented by Expo as experimental, hashes the version string too unless configured otherwise, and would tie the runtime to `eas.json` and `.gitignore` edits. Production iOS builds run locally with `eas build --local`. Red line: no cloud `eas build`, `eas workflow:run` or cloud development-client build without an explicit request, because each spends the EAS Free plan quota. Never ship two store builds of one version string with different native code; a native change, including the on-device AI module under `apps/mobile/modules`, always bumps the date stamp. A JS-only fix for the live version ships as an EAS Update only after that version's binary is on the store.
+- A change that needs a SQLite migration past the live binary's schema version, native code, `app.json`, a config plugin, an entitlement or a native dependency ships in a store build, never by EAS Update.
 - No App Store preview video is used. Apple allows only raw in-app footage there, so a preview did not earn its place; the store listing carries framed screenshots only.
 - The App Store primary language is `en-US`, with Turkish as a localization. Apple shows the primary-language listing on every storefront whose language has no localization, and the app resolves every non-Turkish device language to English, so the listing and the app fall back the same way; a Turkish primary language shows a visitor in Hungary a Turkish listing for an English app. Apple lets a language become primary only once App Review has approved a version, so the primary language can be changed only between approvals.
 
@@ -37,7 +34,7 @@ The workspace layout is canonical in the [`README.md` Stack section](../README.m
 
 ## Approved primary navigation
 
-Approved 2026-08-30; rationale in [ADR 0006](adr/0006-three-tab-information-architecture.md), the shell in [ADR 0027](adr/0027-the-app-shell-and-its-three-tabs.md).
+Rationale in [ADR 0006](adr/0006-three-tab-information-architecture.md), the shell in [ADR 0027](adr/0027-the-app-shell-and-its-three-tabs.md).
 
 - The main tabs are Today at `/`, Weather at `/weather`, and Profile at `/profile`, Bugün / Hava / Profil in Turkish; Expo Router route groups do not appear in user-visible URLs. The tab bar is Expo Router Native Tabs, accepting the documented alpha risk of the SDK 57 API ([ADR 0012](adr/0012-adopting-expo-router-native-tabs.md)).
 - The root Stack keeps the device-local onboarding gate and `/onboarding` outside the tab navigator. An incomplete profile cannot enter the tab group; a completed profile opens Today by default.
@@ -75,7 +72,7 @@ Approved 2026-08-30; rationale in [ADR 0006](adr/0006-three-tab-information-arch
 
 ## Approved account copy boundary
 
-Approved 2026-08-30. Documentation may state the present fact that sign-in is optional and the app works without an account. User-facing copy must not promise that there will never be an account or that everything stays on the device, because accounts exist. User-facing copy also never states where any data is kept, in either direction: no "stays on your device", "never sent anywhere" or "device-only" sentence in onboarding, prompts, Settings or helper text. Only the privacy policy, the analytics consent text and the account sync consent text ([ADR 0041](adr/0041-optional-accounts.md) section 10) carry storage and transfer wording, because it is legally required there. Account sign-out and deletion screens say what remains without naming a place, for example "Your Closet and History stay in kuyara". The sign-in footnote's first sentence says only that weather and outfit suggestions work without an account, "Hava ve kombin önerileri hesap olmadan da çalışır." / "Weather and outfit suggestions work without an account."; it never says the whole app works the same, because outfit detail's compose row is members only. Its second sentence states that continuing accepts the Account terms, "Devam ederek Hesap koşullarını kabul edersin." / "By continuing you accept the Account terms."
+Documentation may state the present fact that sign-in is optional and the app works without an account. User-facing copy must not promise that there will never be an account or that everything stays on the device, because accounts exist. User-facing copy also never states where any data is kept, in either direction: no "stays on your device", "never sent anywhere" or "device-only" sentence in onboarding, prompts, Settings or helper text. Only the privacy policy, the analytics consent text and the account sync consent text ([ADR 0041](adr/0041-optional-accounts.md) section 10) carry storage and transfer wording, because it is legally required there. Account sign-out and deletion screens say what remains without naming a place, for example "Your Closet and History stay in kuyara". The sign-in footnote's first sentence says only that weather and outfit suggestions work without an account, "Hava ve kombin önerileri hesap olmadan da çalışır." / "Weather and outfit suggestions work without an account."; it never says the whole app works the same, because outfit detail's compose row is members only. Its second sentence states that continuing accepts the Account terms, "Devam ederek Hesap koşullarını kabul edersin." / "By continuing you accept the Account terms."
 
 ## Wardrobe persistence and taxonomy
 
@@ -118,7 +115,7 @@ Approved 2026-08-30. Documentation may state the present fact that sign-in is op
 
 ## Approved catalog-only recommendation and Wardrobe model
 
-Approved 2026-08-30; the catalog-only boundary is in [ADR 0005](adr/0005-catalog-only-recommendation-candidates.md), and the current AI selection, labeling and day-variant rules are in [ADR 0007](adr/0007-ai-selects-precomposed-outfits.md).
+The catalog-only boundary is in [ADR 0005](adr/0005-catalog-only-recommendation-candidates.md), and the current AI selection, labeling and day-variant rules are in [ADR 0007](adr/0007-ai-selects-precomposed-outfits.md).
 
 - The AI option set is at most 24 outfits composed deterministically from the bundled catalog filtered by clothing preference. The Wardrobe is never a candidate source. AI may select only supplied option identifiers and must never invent outfits, catalog entries, wardrobe items, slots, properties or identifiers.
 - Each Wardrobe entry is `owned` or `wanted`, stored locale-independently; there is no separate wishlist table, screen or tab, and neither state affects recommendations in the MVP.
@@ -129,7 +126,7 @@ Approved 2026-08-30; the catalog-only boundary is in [ADR 0005](adr/0005-catalog
 
 ## Approved product model and API budget
 
-Approved 2026-08-13. The Worker enforces its checked-in request limits; provider-account spending controls remain an external operating requirement.
+The Worker enforces its checked-in request limits; provider-account spending controls remain an external operating requirement.
 
 - kuyara remains free, ad-free, subscription-free, and without in-app purchase.
 - The maintainer may personally fund a small, controlled API budget. Paid API usage must have explicit hard or safely derived limits. Automatic top-up and uncontrolled pay-as-you-go overage are not allowed.
@@ -137,7 +134,7 @@ Approved 2026-08-13. The Worker enforces its checked-in request limits; provider
 
 ## Approved weather provider strategy
 
-Approved 2026-08-13; rationale, the dated pricing basis and limits in [ADR 0002](adr/0002-real-weather-provider-chain.md) and [ADR 0014](adr/0014-weatherkit-at-the-head-of-the-provider-chain.md).
+Rationale, the dated pricing basis and limits in [ADR 0002](adr/0002-real-weather-provider-chain.md) and [ADR 0014](adr/0014-weatherkit-at-the-head-of-the-provider-chain.md).
 
 - The chain is WeatherKit primary, Open-Meteo fallback, OpenWeather fallback, then the last valid device-local weather snapshot. WeatherKit was inserted at the head of the established chain rather than replacing it and is present only when its four Apple credentials are configured.
 - Each upstream provider has an isolated adapter with raw-response runtime validation, explicit unit and condition mapping, timeout handling, and sanitized errors. Provider payloads and secrets do not cross into mobile and are not logged.
@@ -150,7 +147,7 @@ Approved 2026-08-13; rationale, the dated pricing basis and limits in [ADR 0002]
 
 ## Approved AI recommendation strategy
 
-Approved 2026-08-13; rationale in [ADR 0007](adr/0007-ai-selects-precomposed-outfits.md) and [ADR 0001](adr/0001-worker-ai-probe-and-rate-limiting.md).
+Rationale in [ADR 0007](adr/0007-ai-selects-precomposed-outfits.md) and [ADR 0001](adr/0001-worker-ai-probe-and-rate-limiting.md).
 
 - AI returns exactly three outfit selections from the supplied precomposed options and labels each with one archetype identifier from a closed twelve-entry list. The shared response validation rejects duplicate option or archetype identifiers on both Worker and mobile. It never invents catalog entries, wardrobe items, slots, properties or identifiers.
 - Archetype labels must fit the day as well as the garments: `cold_shield` requires a cold day and a high-thermal outer layer; `wind_guard` requires a wind-protection requirement and a wind-resistant garment. Both AI validation and deterministic fallback use these preconditions from the same derived requirements, with no new request field or archetype identifier.
@@ -188,7 +185,7 @@ Rationale and the recalculated probe limits in [ADR 0001](adr/0001-worker-ai-pro
 
 ## Approved AI input privacy boundary
 
-Approved 2026-08-13; the current boundary includes the catalog-only narrowing in [ADR 0005](adr/0005-catalog-only-recommendation-candidates.md) and the dress-style rule in [ADR 0031](adr/0031-dress-style-is-the-formality-signal.md). The strict request schema admits only the fields below, so forbidden fields have no representation and are rejected rather than filtered. Optional `dressStyle` defaults to `smart` for previous-client compatibility; mobile always sends the stored style.
+The current boundary includes the catalog-only narrowing in [ADR 0005](adr/0005-catalog-only-recommendation-candidates.md) and the dress-style rule in [ADR 0031](adr/0031-dress-style-is-the-formality-signal.md). The strict request schema admits only the fields below, so forbidden fields have no representation and are rejected rather than filtered. Optional `dressStyle` defaults to `smart` for previous-client compatibility; mobile always sends the stored style.
 
 The Worker tier uses the shared request projection in `packages/contracts`; the Worker v2 prompt additionally derives only the closed boolean `frozen`, `wet`, `cold`, and `windy` day flags from its existing requirements, outside that projection. AI may receive only:
 
@@ -207,7 +204,7 @@ AI must not receive Wardrobe-derived data of any kind, including source kinds, o
 
 ## Approved recommendation caching, refresh, and status behavior
 
-Approved 2026-08-13; the dress-style rule is in [ADR 0031](adr/0031-dress-style-is-the-formality-signal.md).
+The dress-style rule is in [ADR 0031](adr/0031-dress-style-is-the-formality-signal.md).
 
 - The last valid recommendation snapshot is persisted on-device and rendered immediately when available.
 - AI is not called on every launch. Generate when there is no persisted recommendation, the active location, gender, persistent dress style, style aesthetics, day formality or catalog version changes, a new dressing day starts, the user confirms "Ask the stylist again", or the displayed outfit coverage expires and Today next opens in the foreground. A dressing day's first generation, an answered day question's included, waits while a weather refresh is already in flight and is chosen from the weather it brings; when that refresh fails, it is chosen from the snapshot already on the device. A generation for a changed place likewise waits while a weather refresh for the new place is already in flight and uses the snapshot stored for that place when that refresh fails. The wait adds no copy of its own. In the evening, tomorrow's outfit is selected at most once per evening dressing day, under the key of the day after that evening's own date (the key stays the same for the whole evening, whatever time the place keeps): on a foreground open of Today after 18:00, once the evening's own outfit is settled and the evening sheet is answered, and only when the hourly forecast covers tomorrow's whole window from 08:00 to 19:00 on the place's clock, which is the window it is chosen for and the one its detail names. It runs through the same on-device, Worker and deterministic chain and the same validation, with the profile dress style and the Settings styles, never shows the first-generation runway, never dims or blocks the current outfit, and records no analytics. When that morning's approved generation would ask the AI the same question (same place, gender, resolved formality, sorted styles, catalog version, day variant and weather requirements, with every pick still offered), it saves the evening's stylist selection instead of asking again; a deterministic preview, any changed input and the confirmed re-ask select anew. Weather refresh alone never changes the outfit: the live weather-derived insight line updates, while an accepted AI-authored insight sentence stays with its selected outfit. A birth date or display-name change triggers nothing. Taking a piece off, adding a layer or an accessory, swapping a piece and composing around chosen pieces on outfit detail are not generation triggers: none of them calls the AI, spends the allowance, writes a snapshot or replaces Today's outfit.
@@ -222,8 +219,6 @@ Approved 2026-08-13; the dress-style rule is in [ADR 0031](adr/0031-dress-style-
 - Transient provider or model identity stays out of the durable domain model except as the coarse generation mode. Worker liveness, AI configuration readiness and the active probe stay distinct.
 
 ## Approved ask-again and outfit timing
-
-These rules are approved for milestone C and Phase 5 and are implemented.
 
 - Today has one tonal re-ask control, "Ask the stylist again" / "Stiliste tekrar sor", at the end of the content. Every press opens one sheet with current day type preselected, Now | Later, the warning sentence and "Choose for now" confirmation; no system confirmation alert. Repeated picks from earlier the same day are allowed. A7 hides the control only when the pool has no other valid option.
 - Each confirmed re-ask reserves one of the day's AI regenerations (five per install for the local day, ten for a signed-in member on the UTC day) before starting the AI chain. If no reservation is available, or reservation cannot be read or written, use the deterministic fallback. A stored counter whose content no longer parses counts as a fresh day and is rewritten by the next reservation, so it never locks the re-ask out of the AI.
@@ -248,7 +243,7 @@ These rules are approved for milestone C and Phase 5 and are implemented.
 
 ## Approved notifications scope
 
-Approved 2026-08-29; design and rejected alternatives in [ADR 0004](adr/0004-notifications-in-the-mvp.md), the alert rules in [ADR 0032](adr/0032-local-weather-alert-rules.md).
+Design and rejected alternatives in [ADR 0004](adr/0004-notifications-in-the-mvp.md), the alert rules in [ADR 0032](adr/0032-local-weather-alert-rules.md).
 
 - Notifications exist to warn the user about upcoming weather that changes what they need to wear.
 - The MVP ships **on-device local notifications only**: no push token, no APNs registration, no Worker endpoint, no server-side device, token or location store, and no new identifier. The AI input privacy boundary and the "no coordinates persisted or logged" rule are untouched.
@@ -263,8 +258,6 @@ Approved 2026-08-29; design and rejected alternatives in [ADR 0004](adr/0004-not
 - Alert timeliness is bounded by how often the user opens the app plus what iOS grants `BGTaskScheduler`. This is an accepted limitation and the reason N3 stays on the table.
 
 ## Approved manual refresh affordance
-
-Approved 2026-08-30.
 
 - **Pull-to-refresh refreshes weather on Today and Weather.** On Today, the gesture refreshes weather and its insight line. Afterward the recommendation provider evaluates the normal approved triggers. A valid displayed outfit stays when no trigger is pending, even if the last recommendation attempt failed; that old failure clears. The gesture directly retries recommendation generation only when no valid outfit is displayed. Spend remains bounded by the Worker's per-client rate limit and daily AI ceiling.
 - **The gesture is never the only way to refresh**, because it cannot be activated by VoiceOver or Switch Control. Weather keeps a visible refresh control in the location section's header. Today carries no header control, so it exposes an accessibility custom action ("Refresh" / "Yenile") on its content that runs the same refresh and approved-trigger evaluation.
@@ -289,7 +282,7 @@ The catalog content and version policy are in [ADR 0013](adr/0013-catalog-conten
 
 ## Approved visual direction, Direction E
 
-Approved 2026-09-03. Canonical in [ADR 0021](adr/0021-direction-e-a-visual-first-design-language.md).
+Canonical in [ADR 0021](adr/0021-direction-e-a-visual-first-design-language.md).
 
 - kuyara is styling-first with weather as a meaningful input, roughly a 70 / 30 balance of attention. The application should feel like a styling product before it feels like a weather product.
 - Today is visual-first. The user sees the outfit, understands the look, reads one insight line, and opens details only if they want them. Today does not list the garment names.
@@ -303,7 +296,7 @@ Approved 2026-09-03. Canonical in [ADR 0021](adr/0021-direction-e-a-visual-first
 
 ## Approved recommendation detail surface
 
-Approved 2026-09-04. Canonical in [ADR 0026](adr/0026-the-recommendation-detail-surface.md).
+Canonical in [ADR 0026](adr/0026-the-recommendation-detail-surface.md).
 
 - The surface Today defers to. It carries the garment names, the layer structure, the weather reasoning, per-piece reasoning, composition trade-offs, ownership state, formality, a quiet weather recap, and AI provenance.
 - Its board is [ADR 0025](adr/0025-the-garment-board-composition-rule.md)'s composition rule run with a second parameter set; Today's flat lay lays the same pieces at the same sizes side by side, so Today and detail share one composition and the transition between them moves the pieces.
@@ -324,7 +317,7 @@ The approved add-piece form uses visual owned/wanted choices, an illustrated gar
 
 ## Approved manual mix
 
-Approved 2026-09-27. Canonical in [ADR 0026](adr/0026-the-recommendation-detail-surface.md) section 6.
+Canonical in [ADR 0026](adr/0026-the-recommendation-detail-surface.md) section 6.
 
 - Every garment row carries an always-visible, unfilled text control, "Change" / "Değiştir", beside its chevron. The row itself still opens the piece's Closet sheet; Change opens the slot's picker as a sheet. There is no separate edit screen. A layer slot that is empty keeps its row (see taking a layer off, below), and that row keeps Change but has no piece to open.
 - The picker lists every catalog piece for the slot, with the profile's gender applicability kept: "Fits today's weather" / "Bugünkü havaya uygun" first, then "Other pieces" / "Diğer parçalar" under one sentence saying they can make the outfit unusual. A piece fits when the domain validator accepts kuyara's pick with that one piece changed. Within each group the domain's score for the resulting outfit orders the pieces, then the catalog. The current piece is marked "Current" / "Şu anki". A piece another slot is wearing is left out. The Closet never supplies a candidate or changes the order. Above the groups, after the fixed "Wear without" row when a layer is off, the Change picker and "Add a layer" list the reader's own pieces as a shortcut under "Yours" / "Seninkiler" and the line "From your Closet, in their own colors." / "Gardırobundan, kendi renkleriyle.": one row for each owned Closet piece whose type the slot's catalog offers, in Closet order and never scored, its tile the piece's photo cover-cropped or else its type drawn in its colour, with the owned marker in the corner. A row reads the piece's own name, else its type, and under it the colour name, after the type when the piece has its own name ("Coat · Camel" / "Kaban · Deve tüyü"), then "Unusual for this weather" / "Bu hava için alışılmadık" when its type is among the other pieces; VoiceOver hears "<piece> from your Closet, <color>" / "Gardırobundaki <parça>, <renk>", with the other pieces' hint when unusual. A tap wears that type in that colour exactly as the strip's "Yours" tile does. "Current" stands on the row whose type and colour the slot wears, and the catalog row of that type then carries none. Wanted pieces never show, and the group is absent when no piece qualifies. The enlarged piece's strip offers the same pieces (below). The order is computed once per open outfit and never reshuffles while the reader steps through it.
@@ -343,7 +336,7 @@ Approved 2026-09-27. Canonical in [ADR 0026](adr/0026-the-recommendation-detail-
 
 ## Approved Profile, Closet and Settings surfaces
 
-Approved 2026-09-07. Canonical in [ADR 0028](adr/0028-the-profile-tab-and-the-list-row-anatomy.md), [ADR 0029](adr/0029-the-closet-grid.md) and [ADR 0030](adr/0030-settings-as-a-native-grouped-list.md). The target sheets are kept outside the repository; the ADRs repeat the numbers that matter.
+Canonical in [ADR 0028](adr/0028-the-profile-tab-and-the-list-row-anatomy.md), [ADR 0029](adr/0029-the-closet-grid.md) and [ADR 0030](adr/0030-settings-as-a-native-grouped-list.md).
 
 - Profile's subject is the Closet: a native large title with the Settings gear as the bar button, a Closet heading row, an illustrated open rack as the hero with the newest one to three pieces face-out, the others side-on, and the active-item category counts below (six cells, five for a man's profile that holds no one-piece record, laid out three over two with an invisible spacer, or two, two and one at the largest standard text size), then one inset group with Wanted and History rows. In the dark appearance only the rack and the categories holding pieces stand on the light garment plate; empty categories stay dark and muted. Adding a piece, and tapping a Closet tile to edit one, opens the form as a full-height page that slides up from the bottom over the tab bar; Cancel and Save close it. A saved display name personalizes the Closet heading. Location belongs only on Weather.
 - One list-row anatomy is decided once and shared by every list-shaped screen: an inset group at 16 with radius 20, a 28 × 28 radius-7 monochrome ink-alpha leading tile with a 20 glyph, a separator starting at the text edge, a secondary trailing value then a chevron that stacks above `fontScale` 1.5, and kuyara's sentence-case `bodyStrong` section headings drawn outside any group.
@@ -367,14 +360,12 @@ Canonical in [ADR 0042](adr/0042-siri-outfit-card-and-closet-add-by-phrase.md).
 
 ## Approved visual identity
 
-Approved 2026-07-29.
-
 - The canonical approved brand and visual constraints are recorded in [`docs/design/visual-identity.md`](design/visual-identity.md). That document is the source of truth for UI, UX, themes, icons, illustrations, motion, splash screens, and other branding work.
 - The approved app symbol is Balanced Horizon V2: Unified Gap System. Its repository master is `apps/mobile/assets/brand/kuyara-symbol-master.svg`, and its locked geometry must not be silently altered.
 
 ## Approved backend and account direction
 
-Approved 2026-09-04. Canonical in [ADR 0022](adr/0022-supabase-is-the-intended-backend-and-kuyara-is-not-local-first.md).
+Canonical in [ADR 0022](adr/0022-supabase-is-the-intended-backend-and-kuyara-is-not-local-first.md).
 
 - kuyara is not fundamentally a local-first product. The first production release shipped without accounts and cross-device synchronization because that kept the first shippable scope manageable, not because device-only storage is the intended end state.
 - The long-term backend is Supabase: **Auth** for accounts, **PostgreSQL** for durable account-backed data, and **Storage** for synchronized files, with Closet photos the first candidate. For a signed-in member, Postgres is authoritative for account-backed data and Expo SQLite is the device-side working store the app reads and writes first, then reconciles.
@@ -383,7 +374,7 @@ Approved 2026-09-04. Canonical in [ADR 0022](adr/0022-supabase-is-the-intended-b
 
 ## Approved optional accounts
 
-Approved 2026-09-30. Canonical in [ADR 0041](adr/0041-optional-accounts.md). Switched on by `ACCOUNT_SCREENS_ENABLED = true`.
+Canonical in [ADR 0041](adr/0041-optional-accounts.md). Switched on by `ACCOUNT_SCREENS_ENABLED = true`.
 
 - Accounts are optional. Weather, recommendations, the Closet, History and manual mix work without an account, and onboarding has no sign-in step. The one feature an account gates is composing around chosen pieces on outfit detail ([Approved manual mix](#approved-manual-mix)), which a person who is not signed in sees muted.
 - Supabase Auth signs in with Apple and Google ID tokens, both with a nonce. Apple signs in natively; Google signs in on Google's own page in the system browser session for kuyara's iOS OAuth client, with PKCE and the nonce, and kuyara uses no paid Google sign-in library and never skips Google's nonce check. Apple is asked for the email only, and Google sign-in requests `openid`, `email` and `profile`. kuyara never reads or copies the name and picture a provider supplies; Supabase Auth keeps them in the account's `user_metadata`. Support replies and the data copy reach an Apple Hide My Email address only once the sending address is registered as an email source in Apple's Sign in with Apple for Email Communication settings. Google brand verification is optional, affects only the branding of Google's consent screen and is tried with `ubrn.github.io`; sign-in does not depend on it. Email sign-in is not approved and is not in the first account release; anonymous sign-in is never used. A second sign-in method is linked manually from the Account screen.
@@ -403,18 +394,18 @@ Approved 2026-09-30. Canonical in [ADR 0041](adr/0041-optional-accounts.md). Swi
 
 ## Approved analytics direction
 
-Approved 2026-09-04. Canonical in [ADR 0023](adr/0023-behavioural-product-analytics-with-posthog.md); the tracking plan is [`analytics-taxonomy.md`](analytics-taxonomy.md).
+Canonical in [ADR 0023](adr/0023-behavioural-product-analytics-with-posthog.md); the tracking plan is [`analytics-taxonomy.md`](analytics-taxonomy.md).
 
 - Behavioural product analytics is part of the production direction and is implemented behind consent. **PostHog** is the provider.
 - The objective is maximum useful behavioural coverage, not maximum event volume: enough structured events and coarse properties to reconstruct activation, funnels, feature adoption, retention, abandonment and friction. High-frequency signals are aggregated, sampled, or omitted.
 - Analytics sits behind the project-owned `ProductAnalytics` boundary with one PostHog adapter behind it, not SDK calls scattered through screens.
 - Never in an analytics or error payload: exact coordinates, Closet photos or image content, free-form user text, full AI prompts or model responses, raw provider responses, secrets, complete SQLite rows, credentials, or a persistent device fingerprint. `localProfileId` is not an analytics identifier; the SDK's own random per-install identifier is used and is never derived from or sent beside it. Gender is absent from every event; the coarse age bucket and dress style are the only profile-derived properties.
-- Automated JavaScript error tracking uses **PostHog Error Tracking** under [ADR 0035](adr/0035-posthog-error-tracking.md). **Session replay stays disabled on iOS and Android:** its evaluation is complete, with no capture trigger, 0% sampling, no retained replay and $0 incremental spend. Native masking and withdrawal safety are unverified; implementation or a recording trial needs separate explicit authorization under ADR 0023 section 9. Worker operational monitoring uses the existing **Cloudflare Workers Logs**; Grafana and OpenTelemetry are deferred until a concrete alerting need justifies evaluating them, within the existing spending controls.
+- Automated JavaScript error tracking uses **PostHog Error Tracking** under [ADR 0035](adr/0035-posthog-error-tracking.md). **Session replay stays disabled on iOS and Android:** its evaluation is complete, with no capture trigger, 0% sampling, no retained replay and $0 incremental spend. Native masking and withdrawal safety are unverified, so no implementation or recording trial starts before a new decision meets the conditions in ADR 0023 section 9. Worker operational monitoring uses the existing **Cloudflare Workers Logs**; Grafana and OpenTelemetry are deferred until a concrete alerting need justifies evaluating them, within the existing spending controls.
 - The existing cost posture applies: free tiers, explicit quotas, hard spending limits, no pay-as-you-go surprise, and an event budget; reverify prices at implementation time.
 
 ## Approved privacy and consent posture for analytics
 
-Approved 2026-09-04. Canonical in [ADR 0033](adr/0033-apple-privacy-obligations-for-first-party-analytics.md).
+Canonical in [ADR 0033](adr/0033-apple-privacy-obligations-for-first-party-analytics.md).
 
 - **App Tracking Transparency does not apply**: kuyara has no advertising, no IDFA, no cross-app or cross-site tracking, and no data-broker sharing. No ATT prompt is added.
 - **Consent is required anyway.** App Store Review Guideline 5.1.1 requires consent before collection and an in-app way to withdraw it even for anonymous usage data. The question is onboarding's last step, so everyone who finishes onboarding answers it once, during setup; a profile that finished onboarding with it unanswered is asked once on Today, from the second app session, after the first recommendation has rendered. Accept is the primary action; decline is a same-size secondary action directly beneath it. Decline stays one tap and is never hidden, reduced, faded, coloured as a warning or delayed, and declining changes nothing else in the product. Withdrawal lives on a Privacy surface under Settings, unprominent but two taps deep, with the in-app policy link.
@@ -428,7 +419,7 @@ Approved 2026-09-04. Canonical in [ADR 0033](adr/0033-apple-privacy-obligations-
 
 ## Approved observability instrumentation
 
-Approved 2026-09-13. Recorded in [ADR 0033](adr/0033-apple-privacy-obligations-for-first-party-analytics.md) section 7; the architecture is in [`architecture.md`](architecture.md#the-observability-boundary).
+Recorded in [ADR 0033](adr/0033-apple-privacy-obligations-for-first-party-analytics.md) section 7; the architecture is in [`architecture.md`](architecture.md#the-observability-boundary).
 
 - **EAS Observe is observability, not product analytics.** It measures launch, navigation and readiness timing and records handled failures. It never answers what a person did; PostHog remains the product analytics provider and the taxonomy remains its contract. There is no second analytics architecture, no second consent surface and no product-behaviour event in Observe.
 - **Dispatch follows the one consent answer already given.** `granted` dispatches; `withdrawn` and `undecided` do not, and neither does a debug build unless an environment flag is set for a verification run. The answer is read at launch and re-applied when it changes, so withdrawal stops dispatch in the same session.
@@ -440,7 +431,7 @@ Approved 2026-09-13. Recorded in [ADR 0033](adr/0033-apple-privacy-obligations-f
 
 ## Approved licensing posture
 
-Approved 2026-09-04. Canonical in [ADR 0024](adr/0024-relicensing-to-polyform-noncommercial.md); the terms are in [`LICENSE`](../LICENSE) and the summary in [`LICENSING.md`](../LICENSING.md).
+Canonical in [ADR 0024](adr/0024-relicensing-to-polyform-noncommercial.md); the terms are in [`LICENSE`](../LICENSE) and the summary in [`LICENSING.md`](../LICENSING.md).
 
 - The project licence for current and future work is the **PolyForm Noncommercial License 1.0.0**, applied as the exact unmodified official text.
 - kuyara is described as **source-available**, never as open source. Noncommercial use, modification, and redistribution are granted; commercial use requires separate written permission.
@@ -456,7 +447,7 @@ Approved 2026-09-04. Canonical in [ADR 0024](adr/0024-relicensing-to-polyform-no
 
 ## Future possibilities, not MVP commitments
 
-- Gamification stays a future product area. Streaks, streak-break warnings, penalties, loss framing and fake urgency are red lines and never ship. Positive surprise badges derived from verifiable real events may be considered later; this is not implementation authority.
+- Gamification stays a future product area. Streaks, streak-break warnings, penalties, loss framing and fake urgency are red lines and never ship. Positive surprise badges derived from verifiable real events may be considered later.
 - Photo backup for accounts, email sign-in and a member AI allowance above 10 a day each need their own decision; see [Approved optional accounts](#approved-optional-accounts).
 - Owned garments may later softly influence recommendations only as a tie-breaker between equally suitable catalog candidates, never as a filter.
 - Server-sent push notifications (N3) are deferred and would need their own ADR.

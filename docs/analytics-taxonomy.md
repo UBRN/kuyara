@@ -1,13 +1,10 @@
 # Analytics event and property taxonomy
 
-Status: implemented; the code catalog matches this taxonomy. Implements
-milestone 8 ("Analytics, and what it makes a release prerequisite") from
-`docs/current-status.md`.
+Status: implemented; the code catalog matches this taxonomy.
 
-This document is the reviewable artifact named by
-[ADR 0023](adr/0023-behavioural-product-analytics-with-posthog.md), section 6: "the event
-and property schema is reviewed on its own before the PostHog integration is written."
-This file is the contract the implemented `ProductAnalytics` boundary follows; the typed
+This document is the event and property schema that
+[ADR 0023](adr/0023-behavioural-product-analytics-with-posthog.md), section 6, requires.
+It is the contract the implemented `ProductAnalytics` boundary follows; the typed
 catalog is `apps/mobile/src/features/analytics/domain/analytics-events.ts`.
 
 Source of truth for the rules this taxonomy follows:
@@ -35,8 +32,8 @@ Source of truth for the rules this taxonomy follows:
   change that adds it to the code it is derived from, and it bumps `schema_version`.
 - High-frequency signals are aggregated, sampled, or omitted rather than sent per
   occurrence.
-- All PostHog calls go through the project-owned `ProductAnalytics` boundary (not written
-  by this task); this taxonomy is that boundary's contract, not an implementation.
+- All PostHog calls go through the project-owned `ProductAnalytics` boundary;
+  this taxonomy is that boundary's contract, not an implementation.
 - Where PostHog's React Native SDK already covers an area through a documented, built-in
   capability, this taxonomy prefers that capability over a hand-rolled duplicate, to keep
   the custom event count proportionate to what the built-in coverage cannot answer.
@@ -75,7 +72,7 @@ Constraints on that identity, all of them settled by ADR 0033 section 5 unless n
 - **Withdrawal severs the identity.** On withdrawal the app calls `optOut()`, `reset()`,
   and clears the separately persisted `$device_id`. `reset()` alone regenerates the
   anonymous id but keeps `$device_id`, which was seeded from the first anonymous id, so
-  clearing it is what makes the severance real. That is a milestone 10 acceptance check in
+  clearing it is what makes the severance real. That is a requirement of
   ADR 0033 section 6, not an optional refinement, and it means a later re-consent starts a
   new identity that cannot be joined to the old one.
 - **The last identifier stays on the phone, not in analytics.** At withdrawal the app keeps
@@ -164,7 +161,7 @@ renaming existing ones. "Trigger" is the exact user or system action that fires 
 Sections 5.1 to 5.12 follow ADR 0023 section 5's twelve areas in order. Sections 5.13 and
 5.14 are two areas that ADR 0023 could not have listed: local weather alerts shipped under
 [ADR 0032](adr/0032-local-weather-alert-rules.md) after it was written, and the consent
-surface became part of milestone 10 under ADR 0033.
+surface became a requirement under ADR 0033.
 
 ### 5.0 Properties every event carries
 
@@ -608,7 +605,7 @@ persisted state and never in the app's SQLite database, which section 2 puts off
 analytics. It is cleared when the analytics identity is severed on withdrawal, so a
 re-consented install reports first use again on the new identity, which is the correct
 behaviour: the old identity's events are unjoinable by design. The exact storage mechanism
-is a milestone 10 implementation choice. If no such store is available without adding a
+is an implementation choice. If no such store is available without adding a
 dependency, the event is dropped rather than approximated, and first use is derived in
 PostHog from the earliest occurrence of the underlying event per identity.
 
@@ -717,7 +714,7 @@ volume is not estimated from the app today.
 ### 5.14 Consent
 
 ADR 0033 section 3 makes a consent surface and an in-app withdrawal control part of
-milestone 10's definition of done. Both are measurable, within a hard limit: **a decline
+the analytics integration. Both are measurable, within a hard limit: **a decline
 captures nothing at all.**
 
 | Event | Trigger | Properties |
@@ -835,6 +832,6 @@ Answered elsewhere, kept here as pointers:
 - **The `error_shown` window, cap, and ordering.** Decided: one event per
   `(surface, failure_category)` per session, `occurrence_count` capped at `5+`, and the
   buffered failure emitted before recovery or the background lifecycle event. Section 5.10.
-- **Session replay and Error Tracking.** Held by ADR 0023 sections 8 and 9 and by
-  milestones 12 and 13. This taxonomy covers neither, and both need their own privacy and
-  sampling review before implementation.
+- **Session replay and Error Tracking.** Held by ADR 0023 sections 8 and 9. This
+  taxonomy covers neither, and both need their own privacy and sampling review before
+  implementation.

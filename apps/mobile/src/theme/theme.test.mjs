@@ -757,7 +757,7 @@ test('the strong border is the secondary ink and clears 3:1 on every plane', () 
   }
 });
 
-// O13 review finding: an edge drawn from the token directly followed the switch alone and
+// An edge drawn from the token directly followed the switch alone and
 // missed iOS Increase Contrast. Every strong edge comes from `useStrongEdge()`, so only the
 // token's definition and that hook may name it.
 test('the strong border is read only through the Easier to see edge hook', async () => {

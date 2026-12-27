@@ -4,7 +4,7 @@ Status: Accepted (2026-09-23)
 
 ## Context
 
-A personal greeting and Closet heading need an optional name. Existing installations must receive the invitation without repeating it on every launch. A walkthrough also needs a once-per-version invitation after its design is settled.
+A personal greeting and Closet heading need an optional name. Existing installations must receive the invitation without repeating it on every launch. A walkthrough also needs a once-per-version invitation.
 
 ## Decision
 
@@ -19,8 +19,8 @@ Today greets a named user with "Welcome back, {name}" / "Tekrar hoş geldin, {na
 - The prompt never blocks use. Skipping it is a complete answer for that version.
 - Turkish copy never adds a possessive suffix to the user's name.
 - The invitation, the existing-user sheet and the Settings editor say only that the name is optional and can be added or changed later in Settings; no sentence states where the name is kept or that it is never sent.
-- The name migration preserves every existing profile and dependent row; it needs an independent read-only review and a realistic device-database upgrade replay before shipping.
+- The name migration preserves every existing profile and dependent row; it needs a realistic device-database upgrade replay before shipping.
 
 ## Consequences
 
-A versioned prompt adds durable profile state so the invitation does not repeat after relaunch and the existing-user walkthrough has its own gate. A named profile changes greeting and Closet copy without changing recommendation identity or triggers. The privacy policy is checked and updated at ship time. The walkthrough design remains a separate decision; only its one-time gate is settled here.
+A versioned prompt adds durable profile state so the invitation does not repeat after relaunch and the existing-user walkthrough has its own gate. A named profile changes greeting and Closet copy without changing recommendation identity or triggers. The privacy policy is checked and updated at ship time. This ADR settles only the walkthrough's one-time gate, not its design.
