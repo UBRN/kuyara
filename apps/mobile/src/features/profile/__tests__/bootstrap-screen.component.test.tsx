@@ -85,3 +85,13 @@ test('the bootstrap failure is spoken on iOS, title and body together', async ()
   expect(announce).toHaveBeenCalledWith(`${copy.errorTitle}. ${copy.errorBody}`);
   announce.mockRestore();
 });
+
+// The sentence the person can act on is the one spoken: free some space, or Report a problem.
+test.each(['disk-full', 'corrupt'] as const)('a %s failure is spoken with its own sentence', async (databaseFailure) => {
+  const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation(() => undefined);
+  announce.mockClear();
+  await renderError('migration', databaseFailure);
+  const copy = messages.en.bootstrap;
+  expect(announce).toHaveBeenCalledWith(`${copy.errorTitle}. ${copy.databaseFailureBodies[databaseFailure]}`);
+  announce.mockRestore();
+});

@@ -25,8 +25,11 @@ export function BootstrapScreen(props: BootstrapScreenProps) {
   // A damaged file may not be safe, so the reassurance is left out there.
   const promisesSafety = isLoading || props.databaseFailure !== 'corrupt';
   // VoiceOver ignores the alert role, so iOS speaks the failure itself.
+  // A full disk or a damaged file speaks the sentence the person can act on.
   useErrorAnnouncement(isLoading ? null : `${messages.bootstrap.errorTitle}. ${
-    promisesSafety ? messages.bootstrap.errorBody : messages.bootstrap.databaseFailureBodies.corrupt
+    props.databaseFailure
+      ? messages.bootstrap.databaseFailureBodies[props.databaseFailure]
+      : messages.bootstrap.errorBody
   }`);
 
   return (
