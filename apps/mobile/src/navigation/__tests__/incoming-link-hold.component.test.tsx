@@ -1,9 +1,11 @@
 import { act, cleanup, screen } from '@testing-library/react-native';
 import { router } from 'expo-router';
+import { Text } from 'react-native';
 
 import AnalyticsConsentRoute from '@/app/analytics-consent';
 import OnboardingRoute from '@/app/onboarding';
 import { deliverLink, openLink, reopen } from '@/navigation/__tests__/app-route-tree';
+import { useOpenTabRoot } from '@/navigation/open-tab-root';
 
 jest.mock('@/features/analytics/application/analytics-consent-trigger', () => ({
   useAnalyticsConsentTrigger: () => ({
@@ -68,6 +70,24 @@ test('a link opens its page once the consent sheet is answered', async () => {
   await openLink('/', { routes: { 'analytics-consent': AnalyticsConsentRoute } });
   await act(async () => router.push({ pathname: '/analytics-consent', params: { presentation: 'one' } }));
   await act(async () => router.back());
+
+  await deliverLink('kuyara:///profile');
+
+  expect(screen).toHavePathname('/profile');
+});
+
+// A tapped notification opens Today's root, over the sheet when it is up.
+test('links work again once a tapped notification has put Today over the consent sheet', async () => {
+  let tapNotification = () => {};
+  function Today() {
+    const openTabRoot = useOpenTabRoot();
+    tapNotification = () => openTabRoot('/');
+    return <Text>today</Text>;
+  }
+  await openLink('/', { routes: { '(tabs)/(today)/index': Today, 'analytics-consent': AnalyticsConsentRoute } });
+  await act(async () => router.push({ pathname: '/analytics-consent', params: { presentation: 'one' } }));
+  await act(async () => tapNotification());
+  expect(screen).toHavePathname('/');
 
   await deliverLink('kuyara:///profile');
 
