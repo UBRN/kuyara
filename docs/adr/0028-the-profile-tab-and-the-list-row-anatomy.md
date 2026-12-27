@@ -143,8 +143,7 @@ The Wanted row is "Wanted" / "İstekler". The shorter Turkish word replaces the 
 first choice, "İstediklerim", because at `fontScale` 3.118 the twelve-letter word cannot
 fit the label column and broke mid-word. The same key serves the Closet's wanted state,
 so the two screens cannot drift. New strings use the informal register of ADR 0026's
-"Sende var"; the app-wide register inconsistency stays recorded in `current-status.md`
-and is not settled here.
+"Sende var"; the app-wide register inconsistency is not settled here.
 
 ### 6. The colour-family fill is approved
 

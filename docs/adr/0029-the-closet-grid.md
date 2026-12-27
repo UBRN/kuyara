@@ -2,7 +2,7 @@
 
 Status: Accepted (2026-09-07)
 
-Implementation: recorded in `current-status.md`.
+Implementation: complete.
 
 Builds on: [ADR 0005](0005-catalog-only-recommendation-candidates.md), which the empty
 state finally agrees with; [ADR 0021](0021-direction-e-a-visual-first-design-language.md);

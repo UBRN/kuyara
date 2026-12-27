@@ -283,7 +283,7 @@ globally, and `disableIndicator` must never be set.
 on Android 15 and above for apps targeting SDK 35, and Material's `BottomNavigationView`
 handles its own insets, which is consistent with decision 4's rule. Android rendering of
 the tab bar remains unverified at runtime, exactly as
-[ADR 0012](0012-adopting-expo-router-native-tabs.md) and `current-status.md` already record;
+[ADR 0012](0012-adopting-expo-router-native-tabs.md) already records;
 this ADR does not close that.
 
 ## Consequences
@@ -296,7 +296,7 @@ this ADR does not close that.
 - **The shell comes first.** Every screen is drawn inside it, and no screen depends on the
   category glyphs, so shell corrections are sequenced ahead of artwork work.
 - **The Dynamic Type and touch-target questions ADR 0012 left open are answered in
-  section 5**, with the numbers recorded here rather than in `current-status.md`.
+  section 5**, with the numbers recorded here.
 - **Both signals and the inset are asserted by tests.** The primary tabs component test
   asserts that every tab's `sf` default differs from its selected symbol and that the
   semibold label style is iOS-only, and the `Screen` component tests assert

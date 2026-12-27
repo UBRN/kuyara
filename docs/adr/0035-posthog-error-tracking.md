@@ -6,8 +6,7 @@ Implementation: complete. The consent-gated `errorTracking.autocapture` options,
 field-level `before_send` allowlist, the deduplication and five-exception session cap, the
 Analytics purpose on the Crash Data row in `apps/mobile/app.json`, and the Hermes
 source-map upload through the Expo plugin, the Metro chunk ids and the pinned CLI are
-implemented, and one real exception resolves to readable frames in the PostHog issue view;
-see [`current-status.md`](../current-status.md).
+implemented, and one real exception resolves to readable frames in the PostHog issue view.
 
 This ADR defines which failures reach PostHog, how a Hermes stack trace is made readable,
 how the one consent answer governs it, what an exception payload may carry, what it changes
@@ -335,9 +334,8 @@ dropped for errors in the meantime, and no third error collector is added.
 5. Source map upload runs in the local production build with the three variables from section 2,
    and a real exception resolves to readable frames in the PostHog issue view. A verification
    exception is thrown deliberately for that check, never from production.
-6. The project ingestion rate limits are configured in PostHog and recorded in
-   `docs/current-status.md`; the billing limit becomes a required step only when a payment method
-   exists.
+6. The project ingestion rate limits are configured in PostHog; the billing limit becomes a
+   required step only when a payment method exists.
 7. `apps/mobile/app.json`, the only tracked privacy-manifest source, carries the Analytics purpose
    on the Crash Data row, the App Store Connect answer matches, and the privacy policy names crash
    and error data reaching the analytics provider.

@@ -23,8 +23,8 @@
 //   node --experimental-strip-types packages/contracts/scripts/render-shipped-shapes.mjs --v2 4b533d1
 //
 // Retirement: the v1 fixture and its test are removed when the oldest installed binary is one
-// built from f0ab923 or later; the source of that fact is the Release State section of
-// docs/current-status.md and nothing else. If a later strict-era build were ever shipped,
+// built from f0ab923 or later; the source of that fact is the App Store release record and
+// nothing else. If a later strict-era build were ever shipped,
 // regenerate the fixture from the oldest supported build's commit instead of deleting it.
 // The v2 fixture remains until no supported build reads that route with this shape.
 

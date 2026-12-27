@@ -1,8 +1,6 @@
 # Analytics event and property taxonomy
 
-Status: implemented; the code catalog matches this taxonomy. Implements
-milestone 8 ("Analytics, and what it makes a release prerequisite") from
-`docs/current-status.md`.
+Status: implemented; the code catalog matches this taxonomy.
 
 This document is the reviewable artifact named by
 [ADR 0023](adr/0023-behavioural-product-analytics-with-posthog.md), section 6: "the event

@@ -1,8 +1,7 @@
 # kuyara product decisions
 
 This file records the product decisions in force today. Rationale, alternatives and
-dated history live in the ADR each section cites; implementation state lives in
-[`current-status.md`](current-status.md).
+dated history live in the ADR each section cites.
 
 ## Confirmed MVP decisions
 
