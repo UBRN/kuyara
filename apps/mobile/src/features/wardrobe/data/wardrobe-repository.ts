@@ -268,7 +268,7 @@ function mutableFieldsFromCreate(input: CreateWardrobeItemInput): MutableWardrob
 
 function isUnchangedByUpdate(
   stored: WardrobeItemRecord,
-  changes: Omit<UpdateWardrobeItemRecord, 'updatedAt' | 'queuesSync'>,
+  changes: Omit<UpdateWardrobeItemRecord, 'updatedAt'>,
 ): boolean {
   return (Object.keys(changes) as (keyof typeof changes)[]).every(
     (key) => stored[key] === changes[key],
@@ -543,10 +543,6 @@ export class LocalWardrobeRepository implements WardrobeRepository {
       const updatedRecord = await this.dataSource.updateActiveItem({
         ...changes,
         updatedAt: requireTimestamp(this.dependencies.now()),
-        // The photo never goes to the account (ADR 0041): a change of it alone queues nothing,
-        // so it cannot bring back a piece deleted on another phone.
-        queuesSync: !isUnchangedByUpdate(currentRecord,
-          { ...changes, photoRelativePath: currentRecord.photoRelativePath }),
       });
 
       if (!updatedRecord) {

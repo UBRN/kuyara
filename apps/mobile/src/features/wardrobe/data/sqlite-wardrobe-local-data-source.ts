@@ -333,7 +333,7 @@ export class SqliteWardrobeLocalDataSource implements WardrobeLocalDataSource {
             traction_suitability_override = ?,
             photo_relative_path = ?,
             updated_at = ?,
-            pending_sync = max(pending_sync, ?)
+            pending_sync = 1
           WHERE id = ? AND local_profile_id = ? AND deleted_at IS NULL
         `,
         [
@@ -354,7 +354,6 @@ export class SqliteWardrobeLocalDataSource implements WardrobeLocalDataSource {
           record.tractionSuitabilityOverride,
           record.photoRelativePath,
           record.updatedAt,
-          record.queuesSync ? 1 : 0,
           record.id,
           record.localProfileId,
         ],
