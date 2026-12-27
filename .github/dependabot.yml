@@ -45,7 +45,7 @@ updates:
       - dependency-name: "@types/react"
         update-types: ["version-update:semver-major"]
       # Toolchain majors are separate, documented migrations, not weekly bumps:
-      # jest-expo 57 depends on jest 29 internals and @typescript-eslint/parser
+      # jest-expo 58 depends on jest 30 internals and @typescript-eslint/parser
       # bounds the TypeScript major.
       - dependency-name: "typescript"
         update-types: ["version-update:semver-major"]

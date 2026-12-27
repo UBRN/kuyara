@@ -6,9 +6,8 @@ Implementation: phases 1 to 3 are complete, code-reviewed, and verified on the S
 for foreground behavior and background-task registration safety. Actual background
 execution remains unverified because the Simulator cannot run it; a physical-device check
 is optional when that specific behavior must be verified (see Known Issues).
-For phase 3, `expo-background-task` and its required peer `expo-task-manager` are pinned
-`~57.0.21`, aligned with the installed `expo@~57.0.26` (SDK 57), and follow the existing
-`~57.0.x` Expo package pattern. The first wraps `BGTaskScheduler` on iOS and `WorkManager` on Android through a small JS surface;
+For phase 3, `expo-background-task` and its required peer `expo-task-manager` stay on the
+versions the installed Expo SDK recommends. The first wraps `BGTaskScheduler` on iOS and `WorkManager` on Android through a small JS surface;
 the second is its standard Expo peer. Both are maintained by the Expo core team,
 MIT-licensed, add no new network path, and require no permission beyond the config
 plugin's `Info.plist` and manifest entries. No existing dependency covers this, and a

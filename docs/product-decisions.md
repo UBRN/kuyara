@@ -36,7 +36,7 @@ The workspace layout is canonical in the [`README.md` Stack section](../README.m
 
 Rationale in [ADR 0006](adr/0006-three-tab-information-architecture.md), the shell in [ADR 0027](adr/0027-the-app-shell-and-its-three-tabs.md).
 
-- The main tabs are Today at `/`, Weather at `/weather`, and Profile at `/profile`, Bugün / Hava / Profil in Turkish; Expo Router route groups do not appear in user-visible URLs. The tab bar is Expo Router Native Tabs, accepting the documented alpha risk of the SDK 57 API ([ADR 0012](adr/0012-adopting-expo-router-native-tabs.md)).
+- The main tabs are Today at `/`, Weather at `/weather`, and Profile at `/profile`, Bugün / Hava / Profil in Turkish; Expo Router route groups do not appear in user-visible URLs. The tab bar is Expo Router Native Tabs, accepting the documented alpha risk of its API ([ADR 0012](adr/0012-adopting-expo-router-native-tabs.md)).
 - The root Stack keeps the device-local onboarding gate and `/onboarding` outside the tab navigator. An incomplete profile cannot enter the tab group; a completed profile opens Today by default.
 - Each main tab owns a nested Stack. The Closet and wanted records live inside Profile rather than owning a tab or being pushed from Today. Settings opens from an icon in the Profile header and is not a tab.
 - The English user-facing label for the garment collection is **Closet**; the Turkish is **Gardırop**. This is visible copy only: the internal domain name, tables, route segment, types, file names and test ids stay `wardrobe`, and renaming them for terminology alone is out of scope.

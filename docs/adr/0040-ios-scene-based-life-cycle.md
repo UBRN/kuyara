@@ -6,25 +6,17 @@ Status: Accepted (2026-09-23)
 
 Apps built with the iOS 27 SDK must adopt the UIKit scene-based life cycle; UIKit asserts at launch
 otherwise, before any JavaScript runs. Apple requires uploads built with the iOS 27 SDK from April
-2027, and the only Xcode installed on the maintainer's machine is Xcode 27, so every local Simulator
-build already hits the assertion. Expo SDK 57 ships `ExpoAppSceneDelegate` (Expo changelog PR
-#46733) but its prebuild template still creates the window and starts React Native from the app
-delegate and writes no scene manifest, so a plain prebuild of this project produces a binary that
-cannot launch on the iOS 27 SDK.
+2027, and the only Xcode installed on the maintainer's machine is Xcode 27. Expo SDK 58's prebuild
+template adopts the life cycle itself: it writes `SceneDelegate.swift` and the scene manifest, and
+its `AppDelegate.swift` creates the React Native factory without creating a window.
 
 ## Decision
 
-kuyara adopts the scene-based life cycle through one config plugin,
-`apps/mobile/plugins/with-ios-scene-lifecycle.js`, registered in `app.json`. The plugin writes
-`UIApplicationSceneManifest` into the generated Info.plist with a single window scene whose delegate
-is Expo's `EXExpoAppSceneDelegate`, and it rewrites the generated `AppDelegate.swift` the way the
-Expo SDK 58 template is written: the class conforms to `ExpoReactNativeFactoryProvider`, keeps
-creating the React Native factory in `application(_:didFinishLaunchingWithOptions:)`, and no longer
-creates the window or starts React Native there; the scene delegate does both when the scene
-connects. The generated iOS project stays out of Git (continuous native generation); the plugin is
-the only source of the change. Cold-start deep links and universal links reach JavaScript through
-the scene delegate's launch-option rebuild, and the app delegate's `open url` and `continue
-userActivity` overrides stay so running-app links keep reaching React Native.
+kuyara takes the scene-based life cycle from Expo's own prebuild template and adds nothing to it. The
+generated Info.plist declares a single window scene whose delegate is the generated `SceneDelegate`,
+a subclass of Expo's `ExpoAppSceneDelegate`; it creates the window and starts React Native when the
+scene connects. The generated iOS project stays out of Git (continuous native generation). Cold-start
+and running-app links reach JavaScript through Expo's scene delegate.
 
 ## Red lines
 
@@ -36,7 +28,6 @@ userActivity` overrides stay so running-app links keep reaching React Native.
 
 ## Consequences
 
-The plugin fails prebuild loudly when the Expo template changes shape, instead of silently producing
-a binary that cannot launch; an Expo upgrade that adopts scenes in its own template retires the plugin.
-This is native configuration shipped in a binary: it needs one Simulator
-launch on the iOS 27 runtime and a new app version before the next production build.
+No kuyara code owns the life cycle, so an Expo upgrade carries it. A change to the template is native
+configuration shipped in a binary: it needs one Simulator launch on the iOS 27 runtime and a new app
+version before the next production build.

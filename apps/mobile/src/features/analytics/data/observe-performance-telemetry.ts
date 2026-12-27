@@ -2,16 +2,17 @@
 // above this file depends on the `PerformanceTelemetry` port, exactly as product analytics
 // depends on `ProductAnalytics` rather than on PostHog.
 //
-// Verified against the installed `expo-observe@57.0.24` and `expo-app-metrics@57.0.21`:
+// Verified against the installed `expo-observe@58.1.2` and `expo-app-metrics@58.1.2`:
 //
 // - `configure()` is a full replacement the native side persists in its own UserDefaults
 //   suite, and `shouldDispatch()` reads that persisted value at dispatch time, so calling
 //   it again with a new `dispatchingEnabled` takes effect in the same session. Re-calling
 //   it with the same `integrations` is safe: the router integration's `enable()` only sets
 //   a boolean, and the provider only throws when the integration is *toggled* after mount.
-// - There is no `errorHandlingEnabled` option in this version. The global `ErrorUtils`
-//   handler is installed unconditionally when `expo-app-metrics` is first imported, so
-//   unhandled JS errors are recorded from that moment; only dispatch is consent-gated.
+// - `errorHandlingEnabled` is left at its default. Unhandled JS errors are recorded from the
+//   first import of `expo-app-metrics`; only dispatch is consent-gated.
+// - The library's own consent value is unset, which it reads as granted, so `dispatchingEnabled`
+//   stays the one gate. Network traces are opt-in and off.
 // - Both packages call `requireNativeModule` at module scope, which throws wherever the
 //   native module is absent (web, a build without the module). The require below is guarded
 //   so importing this adapter is always safe and telemetry simply goes silent.

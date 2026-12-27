@@ -10,7 +10,7 @@ Implementation: the phrase matcher, `apps/mobile/src/features/wardrobe/domain/cl
 
 Two Apple surfaces work on every iOS 26 iPhone in Turkish and English, with or without Apple Intelligence: App Shortcuts, whose fixed phrases classic Siri understands in Turkish when the phrase contains the app name (at most ten shortcuts per app), and the interactive snippet an App Intent can show (`SnippetIntent`). The free-phrasing Siri and its app schemas are English only and have no clothing or weather domain, so kuyara reaches Siri by phrase, not through Siri's personal index.
 
-kuyara has no App Intents, no App Group and no Swift in the app target today. `kuyara.db` lives in expo-sqlite's private folder, and Expo SDK 57 has no App Intents package (`expo-app-intents` is not adopted, ADR 0034 red lines).
+kuyara has no App Intents, no App Group and no Swift in the app target today. `kuyara.db` lives in expo-sqlite's private folder, and Expo's App Intents package (`expo-app-intents`) is not adopted (ADR 0034 red lines).
 
 Adding a piece to the Closet today means choosing a category, a garment type tile and a colour swatch. A person can say what the piece is in four words ("lacivert keten gömlek"), and the Closet can be filled faster if kuyara reads those words. Measured on 72 labelled phrases, Apple's on-device model mapped 19% to 43% of them to the right catalog type, with or without a glossary in the prompt, while a deterministic name and synonym table reached 97%. The on-device model is not used for this.
 
@@ -42,7 +42,7 @@ Adding a piece to the Closet today means choosing a category, a garment type til
 
 ### 4. The native surface
 
-- The App Intents are Swift sources tracked in the repository and added to the main app target by one config plugin registered in `app.json`, the way [ADR 0040](0040-ios-scene-based-life-cycle.md)'s plugin works. The same plugin adds the App Group entitlement. There is no App Intents extension, widget, Control or Live Activity.
+- The App Intents are Swift sources tracked in the repository and added to the main app target by one config plugin registered in `app.json`. The same plugin adds the App Group entitlement. There is no App Intents extension, widget, Control or Live Activity.
 - An intent that opens the app (the card tap, "Open kuyara", the Closet add) runs in the foreground and hands a `kuyara://` link to the app, which routes it like any other link; the system refuses `OpenURLIntent` for a custom scheme.
 - The intents never import the Foundation Models module, which keeps its single importer in the recommendation data layer (ADR 0034 section 6), and they do not need JavaScript to run.
 - Android has no counterpart. Shared JavaScript (the matcher, the summary projection) stays platform-neutral; only the summary's file adapter is iOS-only and is a no-op elsewhere.

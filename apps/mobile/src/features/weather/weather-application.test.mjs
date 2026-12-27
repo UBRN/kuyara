@@ -1494,6 +1494,8 @@ test('native config requests only localized foreground location with reduced acc
   assert.ok(locationPlugin);
   assert.equal(locationPlugin[1].locationAlwaysAndWhenInUsePermission, false);
   assert.equal(locationPlugin[1].locationAlwaysPermission, false);
+  // Left out, the plugin writes an English prompt for the precise location the app never asks for.
+  assert.equal(locationPlugin[1].locationFullAccuracyPermission, false);
   assert.equal(locationPlugin[1].isIosBackgroundLocationEnabled, false);
   assert.equal(locationPlugin[1].isAndroidBackgroundLocationEnabled, false);
   assert.equal(locationPlugin[1].isAndroidForegroundServiceEnabled, false);
