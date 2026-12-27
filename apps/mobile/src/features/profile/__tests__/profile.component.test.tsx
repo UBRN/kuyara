@@ -190,6 +190,18 @@ test('the rack is one button whose label names the Closet and its pieces by cate
   expect(onOpenWardrobe).toHaveBeenCalledWith();
 });
 
+test('a category count stays on one line and shrinks to fit its cell', async () => {
+  const result = await render(
+    <TestProviders items={[baseItem]}>
+      <ProfileScreen onAddPiece={() => undefined} onOpenCategory={() => undefined} onOpenHistory={() => undefined} onOpenWardrobe={() => undefined} />
+    </TestProviders>,
+  );
+
+  const count = result.getByTestId('profile-category-outerwear-count');
+  expect(count.props.numberOfLines).toBe(1);
+  expect(count.props.adjustsFontSizeToFit).toBe(true);
+});
+
 test('six category cells always show, counting owned plus wanted, and a cell opens its category', async () => {
   mockFontScale(1);
   const onOpenCategory = jest.fn();

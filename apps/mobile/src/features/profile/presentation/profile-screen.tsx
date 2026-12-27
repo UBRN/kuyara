@@ -125,6 +125,7 @@ function CategoryCell({
           </View>
           <AppText
             colorRole={summary.count > 0 ? 'textPrimary' : 'textSecondary'}
+            fitSingleLine
             style={styles.cellCount}
             tabularNumbers
             testID={`profile-category-${category}-count`}
