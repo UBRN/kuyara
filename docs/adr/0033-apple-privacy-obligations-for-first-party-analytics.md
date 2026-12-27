@@ -512,9 +512,11 @@ The App Store privacy disclosure and the privacy policy must meet these conditio
   `EASClientID.uuid()` in `expo-eas-client`, stored in
   `UserDefaults.standard` under `expo.eas-client-id`), OS name and version, device model
   name and identifier, language tag, app identifier, version, build number, update id,
-  channel and runtime version, and the host of the slowest network request in the launch
-  window (`expo.network.requests.slowestHost`, from `expo-app-metrics`
-  `ios/Utils/MetricParamsBuilder.swift`). That rollup has no off switch in this version.
+  channel and runtime version, and a launch-window network rollup (`expo.network.*`, from
+  `expo-app-metrics` `ios/Utils/MetricParamsBuilder.swift`): connected, connection type,
+  expensive and constrained flags, request count, failures, bytes and total duration, and for
+  the slowest request its host, duration, status code, time to first byte and bytes, plus
+  throughput. That rollup has no off switch in this version.
   `expo-observe` declares five collected data types in its own `PrivacyInfo.xcprivacy`, each
   not linked and not tracking: Crash Data, Performance Data and Other Diagnostic Data for App
   Functionality, Device ID for App Functionality and Analytics, and Product Interaction for
@@ -570,20 +572,18 @@ The App Store privacy disclosure and the privacy policy must meet these conditio
   industrial design name, never the user-settable device name
   (`expo-app-metrics/android/src/main/java/expo/modules/appmetrics/AppMetadataProvider.kt`).
 
-  `dispatchingEnabled` gates delivery, not recording. The app's own `logEvent` and
-  `reportError` calls are gated on consent. The package can still record unhandled errors
-  before consent. On a grant, the adapter awaits `Observe.dispatchEvents()` while dispatch
-  is disabled, advancing the metric and log cursors past those records before enabling
-  delivery. This closes same-session replay of rows already recorded before the grant.
-  Three native limits remain: dispatch defaults to enabled before JavaScript configures it;
-  a MetricKit crash row from an earlier launch can arrive after the grant and cross the
-  cursor then; and the in-memory wait that follows a failed send is checked before the disabled
-  dispatch advances a cursor, so after a withdrawal and a re-grant in the same process while
-  Observe is waiting to retry a failed send, rows written while sharing was off can be sent
-  when the wait ends. The adapter's discard cannot clear that wait, and `dispatchEvents()`
-  resolves in every case, so JavaScript cannot tell. The package offers no iOS clearing API: `clearStoredEntries` is an
-  empty no-op there (`expo-app-metrics/ios/AppMetricsModule.swift`). These are upstream
-  gaps.
+  Observe has its own consent, which it reads as granted while `Info.plist` carries none
+  (`expo-app-metrics/ios/ObserveConsent.swift`). The `expo-observe` config plugin in
+  `app.json` sets `consent` to `not-granted`, so every install starts without it, and the
+  adapter hands Observe each answer through `Observe.setConsent`: the stored answer at launch,
+  a revoke on withdrawal, a grant after a grant has been stored. While not granted the package
+  stores nothing and sends nothing; a revoke stops collection and deletes the Observe data on
+  the device, keeping only the install identifier; a grant records its time, and MetricKit
+  crash reports from before it are dropped (`ios/MetricKitSubscriber.swift`). A grant after a
+  revoke in the same process starts collection at the next launch. `dispatchingEnabled` stays
+  as a second gate on delivery, and the app's own `logEvent` and `reportError` calls are gated
+  on consent too. On a grant, the adapter awaits `Observe.dispatchEvents()` while dispatch is
+  disabled before enabling delivery and handing over the grant.
 
   Linkage follows section 5: these rows are declared **linked to the user**, on the same
   reasoning that made the analytics identifier linked. Tracking stays "no": the identifier
@@ -593,7 +593,7 @@ The App Store privacy disclosure and the privacy policy must meet these conditio
   Errors kuyara reports itself reach Observe only as a code and coarse attributes, never
   with the caught error's own message. The package's automatic unhandled-error and MetricKit
   crash records carry `exception.type`, `exception.message` and `exception.stacktrace`.
-  `expo-app-metrics` 57.0.18 registers a MetricKit subscriber in
+  `expo-app-metrics` 58.1.2 registers a MetricKit subscriber in
   `ios/MetricKitSubscriber.swift`: `didReceive(_ payloads: [MXDiagnosticPayload])` turns
   each `crashDiagnostics` entry into a `CrashReport`, then `persistCrashReport` calls
   `storeCrashReportIfNew(sessionId:payload:log:)` to persist a log row.

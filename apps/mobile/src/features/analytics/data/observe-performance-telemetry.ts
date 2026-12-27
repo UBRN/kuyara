@@ -11,8 +11,12 @@
 //   a boolean, and the provider only throws when the integration is *toggled* after mount.
 // - `errorHandlingEnabled` is left at its default. Unhandled JS errors are recorded from the
 //   first import of `expo-app-metrics`; only dispatch is consent-gated.
-// - The library's own consent value is unset, which it reads as granted, so `dispatchingEnabled`
-//   stays the one gate. Network traces are opt-in and off.
+// - The library has its own consent, which it reads as granted while Info.plist carries none,
+//   and then it stores rows and later sends crash reports from before the answer. The config
+//   plugin in app.json starts every install at `not-granted`, and `handConsent()` gives Observe
+//   each answer: while not granted it stores nothing, and a revoke deletes what it kept. A grant
+//   after a revoke in the same process starts collection at the next launch. `dispatchingEnabled`
+//   stays as a second gate. Network traces are opt-in and off.
 // - Both packages call `requireNativeModule` at module scope, which throws wherever the
 //   native module is absent (web, a build without the module). The require below is guarded
 //   so importing this adapter is always safe and telemetry simply goes silent.
@@ -75,6 +79,14 @@ function apply(configuration: ObserveConfiguration): void {
   applied = configuration;
 }
 
+async function handConsent(granted: boolean): Promise<void> {
+  try {
+    await observe?.Observe.setConsent(granted ? 'granted' : 'not-granted');
+  } catch {
+    // Safe: the answer stays stored and `dispatchingEnabled` still gates delivery.
+  }
+}
+
 // A debug build dispatches nothing in normal operation. The flag exists so one verification
 // run can reach the dashboard, and it is off unless the environment sets it explicitly.
 function dispatchInDebugRequested(): boolean {
@@ -92,6 +104,7 @@ export function configureObserveTelemetry(
   }>,
 ): void {
   if (input.readConsent) readStoredConsent = input.readConsent;
+  void handConsent(input.dispatchingEnabled);
   try {
     apply({
       dispatchingEnabled: input.dispatchingEnabled,
@@ -144,8 +157,9 @@ export const observePerformanceTelemetry: PerformanceTelemetry = {
       dispatchInDebug: applied?.dispatchInDebug ?? dispatchInDebugRequested(),
     };
     if (!enabled) {
+      const revoke = handConsent(false);
       apply(configuration);
-      return Promise.resolve();
+      return revoke;
     }
     // A failed cursor flush must leave delivery disabled. A later withdrawal cancels
     // an in-flight grant so it cannot re-enable dispatch after consent changes.
@@ -153,7 +167,9 @@ export const observePerformanceTelemetry: PerformanceTelemetry = {
       .then(() => {
         if (change === dispatchChange && readStoredConsent() === 'granted') {
           apply(configuration);
+          return handConsent(true);
         }
+        return undefined;
       });
   },
 };

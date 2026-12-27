@@ -88,8 +88,10 @@ kuyara sends:
   diagnostics to the app after a later launch, and they are sent with the next dispatch
   while sharing is on. Unhandled JavaScript error reports and their stack traces also go
   to kuyara's analytics provider, PostHog, in the EU under the same consent answer.
-- **Network performance.** The host name of the slowest network request during the app
-  launch window.
+- **Network performance.** For the app launch window: whether the device is online, the
+  connection type and whether it is metered or in Low Data Mode, how many requests ran and
+  failed, their bytes and duration, and for the slowest request its host name, status code,
+  timing and size.
 - **Technical details.** A random per-installation identifier created by the Expo package,
   the OS name and version, generic device model name and model identifier (not the name you
   gave your device), language, app identifier, version, build number, runtime version, and

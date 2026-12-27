@@ -91,8 +91,10 @@ Kabul edersen kuyara şunları gönderir:
   uygulamaya sonraki bir açılışta verir; paylaşım açıkken bir sonraki gönderimle iletilir.
   Ele alınmamış JavaScript hatalarının raporları ve yığın izleri, aynı onay yanıtı kapsamında
   kuyara'nın analitik sağlayıcısı PostHog'a da, AB bölgesine gider.
-- **Ağ performansı.** Uygulamanın açılış aralığındaki en yavaş ağ isteğinin gittiği
-  sunucunun adı.
+- **Ağ performansı.** Uygulamanın açılış aralığı için: cihazın bağlı olup olmadığı,
+  bağlantı türü ve ücretli ya da Az Veri Modu'nda olup olmadığı, kaç isteğin çalışıp kaçının
+  başarısız olduğu, bunların bayt ve süreleri; en yavaş istek için sunucu adı, durum kodu,
+  süresi ve boyutu.
 - **Teknik bilgiler.** Expo paketinin oluşturduğu rastgele kurulum kimliği, işletim
   sisteminin adı ve sürümü, genel cihaz model adı ve model kimliği (cihazına verdiğin ad
   değil), dil, uygulama kimliği, sürüm, derleme numarası, çalışma zamanı sürümü, güncelleme
