@@ -2,7 +2,7 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { FlatList, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { AppText, Button, Entrance, Screen, useTextScaling } from '@/components/ui';
+import { AppText, Button, Entrance, RowSpace, Screen, useTextScaling } from '@/components/ui';
 import {
   GarmentBoard,
   type GarmentBoardPiece,
@@ -65,11 +65,6 @@ type HistoryRow =
   | Readonly<{ kind: 'days'; key: string; looks: readonly DayLook[] }>
   // An earlier day worn more than once: its date once, then its looks.
   | Readonly<{ kind: 'day'; key: string; dayKey: string; looks: readonly DayLook[] }>;
-
-// The space between two rows belongs to the row above it, never to a `gap` on the list's content:
-// the list does not know such a gap, and while an edge of what it keeps drawn falls in one it
-// draws every row there is.
-const rowSpace = () => <View style={styles.rowSpace} />;
 
 type HistoryBoard = Readonly<{ pieces: readonly GarmentBoardPiece[]; palette: GarmentOutfitPalette }>;
 
@@ -304,7 +299,7 @@ export function HistoryScreen({
       contentInsetAdjustmentBehavior="automatic"
       data={rows}
       initialNumToRender={8}
-      ItemSeparatorComponent={rowSpace}
+      ItemSeparatorComponent={RowSpace}
       keyExtractor={(row) => row.key}
       ListHeaderComponent={
         <Entrance waiting={!transitionLanded}>
@@ -413,7 +408,6 @@ export function HistoryScreen({
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   header: { paddingBottom: spacing.md },
-  rowSpace: { height: spacing.md },
   empty: { alignItems: 'center', gap: spacing.md, paddingTop: spacing.md },
   error: { alignItems: 'flex-start', gap: spacing.md },
   centered: { textAlign: 'center' },

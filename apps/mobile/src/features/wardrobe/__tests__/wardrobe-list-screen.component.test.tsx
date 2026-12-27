@@ -20,6 +20,8 @@ import { lightTheme } from '@/theme/theme';
 import { KuyaraThemeContext } from '@/theme/theme-context';
 import { EasierToSeeContext, SystemVisibilityContext } from '@/theme/easier-to-see';
 
+import { mostDrawnWhileScrolling } from '../../../../test/scrolled-list';
+
 // A tile is an expo-router `Link`, which navigates through the router's own `linkTo`; this
 // screen renders outside a router, so the test reads the navigation it asks for there.
 const mockLinkTo = jest.fn();
@@ -636,6 +638,21 @@ test('the first render arrives, a later mount rests, and only the saved tile arr
   // the whole grid.
   expect(tileEntranceIndex('a', 0, 'gone', true)).toBeNull();
 });
+
+// The list knows its rows but not a gap its content container puts between them. While the edge of
+// what it keeps drawn fell in such a gap, it took the whole category for near and drew every tile.
+test('a full category never draws every tile, wherever the scroll stands', async () => {
+  const many = Array.from({ length: 300 }, (_, index) => ({ ...ownedItem, id: `piece-${index}` }));
+  const result = await render(
+    <TestProviders>
+      <WardrobeListScreen itemHref={() => '/'} onAdd={() => undefined} onRetry={() => undefined}
+        state={readyState(many)} />
+    </TestProviders>,
+  );
+  const most = await mostDrawnWhileScrolling(result.getByTestId('wardrobe-list'),
+    () => result.queryAllByTestId(/^wardrobe-item-piece-\d+$/).length);
+  expect(most).toBeLessThan(60);
+}, 60_000);
 
 test('deleting a piece refills the grid at rest instead of replaying its arrival', async () => {
   const withDelay = jest.spyOn(Reanimated, 'withDelay');
