@@ -1,4 +1,4 @@
-import { act, cleanup, screen } from '@testing-library/react-native';
+import { act, cleanup, fireEvent, screen } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import { Text } from 'react-native';
 
@@ -42,9 +42,18 @@ jest.mock('@/features/weather/presentation/location-selection-controls', () => (
   LocationSelectionControls: () => null,
 }));
 jest.mock('@/features/profile/presentation/onboarding-screen', () => ({
+  // A step and an answer held by the screen itself, as setup holds them until it finishes.
   OnboardingScreen: () => {
-    const { Text: ScreenText } = jest.requireActual<typeof import('react-native')>('react-native');
-    return <ScreenText>setup step</ScreenText>;
+    const { useState } = jest.requireActual<typeof import('react')>('react');
+    const { Text: ScreenText, TextInput } = jest.requireActual<typeof import('react-native')>('react-native');
+    const [step, setStep] = useState(1);
+    const [name, setName] = useState('');
+    return (
+      <>
+        <ScreenText onPress={() => setStep(step + 1)}>{`setup step ${step}`}</ScreenText>
+        <TextInput testID="setup-name" value={name} onChangeText={setName} />
+      </>
+    );
   },
 }));
 
@@ -114,8 +123,12 @@ test.each([
 ])('%s leaves unfinished setup as it is', async (url) => {
   const app = await openLink('/', { setupFinished: false, routes: { onboarding: OnboardingRoute } });
   expect(stackedScreens(app)).toEqual(['onboarding']);
+  await fireEvent.press(screen.getByText('setup step 1'));
+  await fireEvent.changeText(screen.getByTestId('setup-name'), 'Deniz');
 
   await deliverLink(url);
 
   expect(stackedScreens(app)).toEqual(['onboarding']);
+  expect(screen.getByText('setup step 2')).toBeOnTheScreen();
+  expect(screen.getByTestId('setup-name').props.value).toBe('Deniz');
 });
