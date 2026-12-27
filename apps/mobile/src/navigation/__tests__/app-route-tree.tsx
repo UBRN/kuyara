@@ -1,6 +1,7 @@
 import { Redirect, Stack, Tabs } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
 import { act } from '@testing-library/react-native';
+import type { ReactNode } from 'react';
 import { Text } from 'react-native';
 
 import * as profileStackLayout from '@/app/(tabs)/(profile)/_layout';
@@ -50,17 +51,24 @@ jest.doMock('expo-linking', () => ({
   },
 }));
 
+type OpenOptions = Readonly<{
+  setupFinished?: boolean;
+  /** Real route files that take the place of their stand-ins. */
+  routes?: Readonly<Partial<Record<(typeof screenFiles)[number], () => ReactNode>>>;
+}>;
+
 /**
  * Opens `url` from a cold start on the app's whole route tree: the real stack layouts, link
  * intake and not-found route, over screens that only show their own file name. The tabs'
  * layout redirects to setup while it is unfinished, as the app's own does.
  */
-export async function openLink(url: string, { setupFinished = true }: Readonly<{ setupFinished?: boolean }> = {}) {
+export async function openLink(url: string, { setupFinished = true, routes = {} }: OpenOptions = {}) {
   launchLink = url;
   const screens = Object.fromEntries(screenFiles.map((file) => [file, () => <Text>{file}</Text>]));
-  await renderRouter(
+  return renderRouter(
     {
       ...screens,
+      ...routes,
       _layout: () => <Stack />,
       '+native-intent': nativeIntent,
       '+not-found': NotFoundRoute,
@@ -80,8 +88,13 @@ export async function openLink(url: string, { setupFinished = true }: Readonly<{
   );
 }
 
-/** Opens the app at Today, then hands it `url` through the router's own link listener. */
+/** Hands the running app `url` through the router's own link listener. */
+export async function deliverLink(url: string) {
+  await act(async () => receiveLink({ url }));
+}
+
+/** Opens the app at Today, then hands it `url`. */
 export async function openLinkWhileRunning(url: string) {
   await openLink('/');
-  await act(async () => receiveLink({ url }));
+  await deliverLink(url);
 }
