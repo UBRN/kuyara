@@ -42,7 +42,6 @@ import { followWritesWhileAccountsOpen } from '@/features/account/application/ac
 import {
   approvedTriggerAwaitsWeatherRefresh,
   createApprovedTriggerEvaluation,
-  firstOutfitAwaitsWeatherRefresh,
 } from '@/features/recommendation/application/approved-trigger-evaluation';
 import { refreshAfterPull } from '@/features/recommendation/application/pull-refresh';
 import { generationInput } from '@/features/recommendation/application/generation-input';
@@ -395,9 +394,6 @@ export function RecommendationApplicationProvider({
   }, [dayRollover]);
 
   const approvedTriggers = useMemo(() => createApprovedTriggerEvaluation(), []);
-  const awaitsWeatherRefresh = useCallback((dayKey: string) => firstOutfitAwaitsWeatherRefresh(
-    weatherApplication.getSnapshot?.() ?? weatherState, controller.getSnapshot(), dayKey,
-  ), [controller, weatherApplication, weatherState]);
   const triggerAwaitsWeatherRefresh = useCallback((
     triggerInput: RecommendationApplicationInput, trigger: RecommendationRefreshTrigger,
   ) => approvedTriggerAwaitsWeatherRefresh(
@@ -481,16 +477,9 @@ export function RecommendationApplicationProvider({
     const repository = writtenChoices(await loadChoiceRepository());
     const choice = await repository.upsert(localProfileId, key, formality, source, styleAesthetics);
     if (key !== localDay.key) return;
+    // The next render evaluates both answers together against the saved outfits.
     setDayChoiceState(writtenDayChoice(localProfileId, key, choice));
-    // Both answers ride one generation, with the styles the next render resolves too, so
-    // the approved triggers see nothing new and join this request instead of adding one.
-    const generationInput = currentInput();
-    if (generationInput && !awaitsWeatherRefresh(key)) void controller.refresh('dress-style-changed', {
-      ...generationInput, dressStyle: formality,
-      styleAesthetics: resolvedStyleAesthetics(choice, settingsStyles ?? []),
-    });
-  }, [awaitsWeatherRefresh, controller, currentInput, localDay.key, localProfileId, settingsStyles,
-    writtenChoices]);
+  }, [localDay.key, localProfileId, writtenChoices]);
 
   const answerSetupDay = useCallback(async (formality: DressStyle) => {
     const key = deviceLocalDay().key;

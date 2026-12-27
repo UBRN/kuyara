@@ -2855,6 +2855,55 @@ test.each([
   }
 });
 
+test.each([
+  ['usual', 'smart', undefined],
+  ['close', 'smart', undefined],
+  ['formal', 'formal', undefined],
+  ['pick-styles', 'smart', ['sporty']],
+] as const)('turning the questions back on checks for a change in formality or styles after %s', async (
+  action, formality, styles,
+) => {
+  const saved = recommendationReady();
+  if (saved.status !== 'ready' || !saved.snapshot) throw new Error('Expected saved fixture');
+  mockRecommendationSnapshot = { ...saved.snapshot, localDayKey: '2026-09-24' };
+  mockChoiceUpsert.mockImplementation(async (localProfileId, dayKey, formality, source, styleAesthetics) => ({
+    localProfileId, dayKey, formality, source, styleAesthetics: styleAesthetics ?? null,
+  }));
+  const history = jest.spyOn(SqliteOutfitHistoryRepository.prototype, 'lastSeven').mockResolvedValue([]);
+  const refresh = jest.spyOn(RecommendationApplicationController.prototype, 'refresh')
+    .mockImplementation(() => new Promise(() => undefined));
+  const props = { productAnalytics: createProductAnalytics(), recommendation: saved,
+    liveRecommendationProvider: true, wardrobe: wardrobeValue(), weather: weatherValue() };
+  const tree = (morningSheetEnabled: boolean) => (
+    <Providers {...props} profile={profileValue({ morningSheetEnabled })}><TodayRoute /></Providers>
+  );
+  try {
+    const view = await render(tree(false));
+    expect(await view.findByTestId('today-outfit-list')).toBeOnTheScreen();
+    expect(view.queryByTestId('daily-formality-sheet')).toBeNull();
+    await view.rerender(tree(true));
+    await fireEvent.press(await view.findByTestId(`daily-formality-${action}`));
+    if (styles) {
+      await fireEvent.press(view.getByTestId('daily-formality-styles-sporty'));
+      await fireEvent.press(view.getByTestId('daily-formality-styles-done'));
+    }
+    await waitFor(() => expect(view.queryByTestId('daily-formality-sheet')).toBeNull());
+    expect(mockChoiceUpsert).toHaveBeenCalledTimes(1);
+    expect(mockChoiceUpsert).toHaveBeenCalledWith('profile-one', '2026-09-24', formality, 'morning', styles);
+    if (formality === 'smart' && !styles) {
+      expect(refresh).not.toHaveBeenCalled();
+      expect(view.getByTestId('today-outfit-list')).toBeOnTheScreen();
+    } else {
+      expect(refresh).toHaveBeenCalledTimes(1);
+      expect(refresh).toHaveBeenCalledWith('dress-style-changed',
+        expect.objectContaining({ dressStyle: formality, styleAesthetics: styles ?? [] }));
+    }
+  } finally {
+    history.mockRestore();
+    refresh.mockRestore();
+  }
+});
+
 test('a morning answer given while the weather refreshes waits for that weather', async () => {
   const saved = recommendationReady();
   if (saved.status !== 'ready' || !saved.snapshot) throw new Error('Expected saved fixture');

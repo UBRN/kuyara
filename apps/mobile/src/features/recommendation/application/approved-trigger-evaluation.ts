@@ -108,8 +108,7 @@ export function createApprovedTriggerEvaluation(): ApprovedTriggerEvaluation {
     const persistedSnapshot = liveState.snapshot;
     const previous = persistedSnapshot ? signalsOfSnapshot(persistedSnapshot) : null;
 
-    // An unanswered day question holds automatic selection; its answer starts the one
-    // generation. The last look may carry another key's day-only styles, which are no change.
+    // Wait for the answer before comparing the day's resolved formality and styles.
     // No automatic generation runs while the app is not in front.
     if (dayQuestionPending || !appInFront()) return false;
 
