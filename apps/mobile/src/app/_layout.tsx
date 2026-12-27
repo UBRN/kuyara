@@ -64,6 +64,7 @@ import { WalkthroughProvider } from '@/features/walkthrough/application/walkthro
 import { isDeepLinkLaunch } from '@/features/walkthrough/domain/walkthrough-rules';
 import { defaultGarmentCut, GarmentCutProvider } from '@/garment-art';
 import { openKuyaraDatabaseSync } from '@/infrastructure/sqlite/expo-sqlite-database';
+import { StatusBarStack } from '@/navigation/status-bar-stack';
 import { useKuyaraTheme } from '@/theme/theme-context';
 
 // The one start mark every "since launch" duration is measured from, taken here once, ahead of
@@ -225,11 +226,7 @@ function ReadyApplicationShell({
                 {/* Phase 8: the coach-mark tour draws above the navigator, native tabs and
                     sheets included, and reads the launch it opens in. */}
                 <WalkthroughProvider sessionIndex={sessionIndex}>
-                <Stack
-                  screenOptions={{
-                    animation: 'default',
-                    headerShown: false,
-                  }}>
+                <StatusBarStack>
                   <Stack.Screen name="(tabs)" />
                   <Stack.Screen
                     name="onboarding"
@@ -248,7 +245,7 @@ function ReadyApplicationShell({
                       } : {}),
                     }}
                   />
-                </Stack>
+                </StatusBarStack>
                 </WalkthroughProvider>
                 </GarmentCutProvider>
               </ThemeProvider>
