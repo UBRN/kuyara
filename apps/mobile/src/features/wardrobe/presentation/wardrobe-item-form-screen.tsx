@@ -651,6 +651,7 @@ export function WardrobeItemFormScreen({
                 editable={!busy}
                 maxLength={WARDROBE_NAME_MAX_LENGTH}
                 onChangeText={(text) => {
+                  if (text !== phrase) settledPhraseRef.current = null;
                   setPhrase(text);
                   setPhraseProblem(null);
                 }}

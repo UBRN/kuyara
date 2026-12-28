@@ -2269,6 +2269,25 @@ test.each(['blur', 'Save'])('%s restores the choices after editing an unresolved
   expect(result.queryByTestId(choice)).toBeOnTheScreen();
 });
 
+test.each(['shirt', 'blazer'])('retyping an ambiguous phrase asks again before saving the previous %s', async (pick) => {
+  const onCreate = jest.fn(async () => undefined);
+  const result = await render(<CreateForm clothingPreference="mens" onCreate={onCreate} />);
+  const field = result.getByTestId(PHRASE);
+  const choice = 'wardrobe-phrase-choice-blazer';
+  await fireEvent.changeText(field, 'siyah ceket');
+  await fireEvent(field, 'submitEditing');
+  if (pick === 'shirt') await chooseType(result, 'top', 'shirt');
+  else await fireEvent.press(result.getByTestId(choice));
+  expect(result.queryByTestId(choice)).not.toBeOnTheScreen();
+
+  await fireEvent.changeText(field, '');
+  await fireEvent.changeText(field, 'siyah ceket');
+  await fireEvent.press(result.getByTestId(SAVE));
+
+  expect(onCreate).not.toHaveBeenCalled();
+  expect(result.getByTestId(choice)).toBeOnTheScreen();
+});
+
 test('an ambiguous phrase offers its types as buttons, and a chosen one fills like a match', async () => {
   const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation(() => undefined);
   announce.mockClear();
