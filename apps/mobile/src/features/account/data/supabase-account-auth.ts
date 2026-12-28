@@ -127,9 +127,6 @@ export function createSupabaseAccountAuth({ apple, client, google = null, nonce,
   removeStoredSession: () => Promise<void>;
 }>): AccountAuthPort {
   const auth = client.auth;
-  // A restored session can link immediately. Signing back in starts a distinct session, even for the same user.
-  let linkSession: symbol | null = Symbol();
-  let linking: Promise<AuthSession> | null = null;
 
   /**
    * The session as the auth service answers it, refreshed by the client when its access token is
@@ -193,16 +190,11 @@ export function createSupabaseAccountAuth({ apple, client, google = null, nonce,
     async signIn(provider) {
       const credential = await idToken(provider);
       if (credential === null) return null;
-      // Let a late link finish clearing its session before this exchange stores the new one.
-      if (linking) await linking.catch(() => { /* The caller of addProvider handles the link failure. */ });
       const { data, error } = await auth.signInWithIdToken(tokenRequest(provider, credential));
       if (error) throw new AccountProviderError('failed');
-      const session = sessionOrFail(data.session);
-      linkSession = Symbol();
-      return session;
+      return sessionOrFail(data.session);
     },
     async signOut() {
-      linkSession = null;
       // auth-js keeps the stored session when it cannot first read or refresh it (offline with an
       // expired access token), so the session is removed from storage whatever it answered.
       try {
@@ -215,20 +207,11 @@ export function createSupabaseAccountAuth({ apple, client, google = null, nonce,
     // The token the client sends with every request; without one it would send the publishable key.
     hasAccessToken: () => auth.getSession().then(({ data }) => data.session !== null, () => false),
     async addProvider(provider) {
-      const session = linkSession;
-      if (session === null) throw new AccountProviderError('cancelled');
       const credential = await idToken(provider);
-      if (credential === null || session !== linkSession) throw new AccountProviderError('cancelled');
-      linking = auth.linkIdentity(tokenRequest(provider, credential)).then(async ({ data, error }) => {
-        if (error) throw new AccountProviderError(error.code === 'identity_already_exists' ? 'identityTaken' : 'failed');
-        // The client stored the returned session before handing it to us, even after sign-out.
-        if (session !== linkSession) {
-          await removeStoredSession();
-          throw new AccountProviderError('cancelled');
-        }
-        return sessionOrFail(data.session);
-      }).finally(() => { linking = null; });
-      return linking;
+      if (credential === null) throw new AccountProviderError('cancelled');
+      const { data, error } = await auth.linkIdentity(tokenRequest(provider, credential));
+      if (error) throw new AccountProviderError(error.code === 'identity_already_exists' ? 'identityTaken' : 'failed');
+      return sessionOrFail(data.session);
     },
     async reauthorizeDeletion(holdsAppleCredential) {
       // Read from storage, not through the client: with an expired access token the client
