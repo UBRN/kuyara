@@ -87,6 +87,16 @@ test('a definitive end of the session at foreground signs out without deleting p
   assert.deepEqual(calls, [['sync', 'user-a'], ['signOut']]);
 });
 
+test('when the service ends the session, the open welcome and its email are forgotten', async () => {
+  const { manager } = setup({ auth: { refreshSession: async () => null } });
+  manager.openSignIn('settings');
+  await manager.signIn('apple');
+  assert.equal(manager.getSnapshot().result.email, identity.email);
+  await manager.foreground();
+  assert.equal(manager.getSnapshot().sheet, null);
+  assert.equal(manager.getSnapshot().result, null);
+});
+
 test('a foreground that cannot reach the auth service keeps the session signed in', async () => {
   const { manager, calls } = setup({ current: identity, auth: { refreshSession: async () => { calls.push(['refresh']); throw new Error('offline'); } } });
   await manager.start();

@@ -382,7 +382,7 @@ export function createAccountSessionManager({
   const holdsApple = async (session: AuthSession) => (await appleMark.userId().catch(() => null)) === session.userId;
   /**
    * What every end of a session on this phone clears: the session, a pass waiting for a token, a
-   * sign-in waiting for its consent question and the question with its sheet, the question's
+   * sign-in waiting for its consent question, the account sheet and its result, the question's
    * mark and the Apple mark.
    */
   const forgetSession = async () => {
@@ -394,9 +394,8 @@ export function createAccountSessionManager({
     resultHost = null;
     await markQuestion(false);
     await markApple(null);
-    const asking = snapshot.consent.prompt === 'signIn';
     update({ consent: noConsentPrompt, signIn: { kind: 'idle' }, addingProvider: false, deletion: 'idle',
-      ...(asking ? { sheet: null, result: null } : {}) });
+      sheet: null, result: null });
   };
   /**
    * ADR 0041 section 5, for a session the app restores: the app was closed while the consent

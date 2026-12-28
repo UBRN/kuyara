@@ -150,6 +150,16 @@ describe('the sign-in page (frames 02, 17, 18, 19, 33)', () => {
     expect(port.getSnapshot()).toMatchObject({ sheet: null, result: null, session: { kind: 'signedIn' } });
   });
 
+  test('ending the session closes the welcome and hides the email', async () => {
+    const port = portFor('welcome');
+    const screen = await renderWith(port, <AccountSheet host="profile" />);
+    expect(screen.getByTestId('account-result-email')).toBeTruthy();
+    await act(async () => { await port.signOut(); });
+    expect(screen.queryByTestId('account-result-email')).toBeNull();
+    expect(screen.queryByText(en.welcome.title)).toBeNull();
+    expect(screen.queryByTestId('account-sheet-profile')).toBeNull();
+  });
+
   test('a phone with nothing to add is welcomed without a count of none', async () => {
     const port = createInMemoryAccountScreens({
       ...accountScenarios.welcome,
