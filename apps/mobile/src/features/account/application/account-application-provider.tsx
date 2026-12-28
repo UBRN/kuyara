@@ -74,13 +74,12 @@ async function connectLiveAccounts(localProfileId: string, settings: SupabaseSet
  * screens off the app behaves as it does today.
  */
 export function AccountApplicationProvider({ children, localProfileId }: PropsWithChildren<{ localProfileId: string }>) {
-  const [port, setPort] = useState<AccountScreensPort | null>(null);
-  const [closed] = useState(createClosedAccountScreens);
+  const [settings] = useState(() => ACCOUNT_SCREENS_ENABLED ? resolveSupabaseSettings() : null);
+  const [port, setPort] = useState(() => createClosedAccountScreens(settings !== null));
   // The boundary is the shell's; a tree without it (a component test) reports nothing.
   const analytics = use(ProductAnalyticsContext)?.analytics;
 
   useEffect(() => {
-    const settings = ACCOUNT_SCREENS_ENABLED ? resolveSupabaseSettings() : null;
     if (settings === null) return undefined;
     let disconnect: (() => void) | null = null;
     let cancelled = false;
@@ -94,14 +93,14 @@ export function AccountApplicationProvider({ children, localProfileId }: PropsWi
       disconnect = live.disconnect;
       setPort(live.port);
     }, () => {
-      // Accounts could not be composed (the database or the configuration): the closed port stays.
+      if (!cancelled) setPort(createClosedAccountScreens(false));
     });
     return () => {
       cancelled = true;
       disconnect?.();
     };
-  }, [analytics, localProfileId]);
+  }, [analytics, localProfileId, settings]);
 
   if (!ACCOUNT_SCREENS_ENABLED) return children;
-  return <AccountScreensContext value={port ?? closed}>{children}</AccountScreensContext>;
+  return <AccountScreensContext value={port}>{children}</AccountScreensContext>;
 }

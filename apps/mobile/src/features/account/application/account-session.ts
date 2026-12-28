@@ -28,7 +28,7 @@ import type { CaptureAnalyticsEvent } from '@/features/analytics/domain/product-
 
 export const noConsentPrompt: ConsentStatus = { prompt: null, status: 'idle' };
 
-/** Where every session starts: signed out, online, no sheet and no question. */
+/** No stored session, online, no sheet and no question. */
 export const signedOut: AccountScreensSnapshot = {
   online: true,
   cardDismissed: false,
@@ -39,6 +39,12 @@ export const signedOut: AccountScreensSnapshot = {
   sheet: null,
   result: null,
   consent: noConsentPrompt,
+};
+
+/** Account routes wait for a definitive session read before leaving for Settings. */
+export const restoringSession: AccountScreensSnapshot = {
+  ...signedOut,
+  session: { kind: 'signedOut', notice: null, restoring: true },
 };
 
 export type AuthSession = Readonly<{
@@ -219,7 +225,7 @@ export function createAccountSessionManager({
   scenarioUserId?: string;
 }>): AccountSessionManager {
   const analytics = createAccountAnalytics(capture);
-  let snapshot: AccountScreensSnapshot = signedOut;
+  let snapshot: AccountScreensSnapshot = restoringSession;
   let identity: AuthSession | null = null;
   let signInRequest = 0;
   /** The sign-in request whose provider exchange is still running and may yet store a session. */
