@@ -1604,6 +1604,48 @@ test('a place picked while "Use my current location" is still finding the device
   assert.equal(harness.controller.getSnapshot().locationFlow, 'idle');
 });
 
+for (const first of ['city save', 'device cache read']) {
+  test(`a failed city pick keeps the device forecast when the ${first} finishes first`, async () => {
+    const active = getManualLocation('sample.ankara');
+    const device = snapshotFor(travelledFrom, '2026-07-30T09:55:00.000Z');
+    const { controller, repository, calls } = createHarness({
+      active, snapshots: [snapshotFor(active, '2026-07-30T10:00:00.000Z'), device],
+      locationResult: { kind: 'success', location: travelledFrom },
+    });
+    await controller.initialize();
+    const reading = Promise.withResolvers();
+    const resume = Promise.withResolvers();
+    const read = repository.getSnapshot;
+    repository.getSnapshot = async (profile, key) => {
+      reading.resolve();
+      await resume.promise;
+      return read(profile, key);
+    };
+    const lookup = controller.beginDeviceLocationSelection();
+    await reading.promise;
+    const save = Promise.withResolvers();
+    repository.setActiveLocation = () => save.promise;
+    const pick = controller.selectPlaceSearchResult(searchedPlace);
+    if (first === 'city save') {
+      save.reject(new Error('storage failure'));
+      await pick;
+      resume.resolve();
+    } else {
+      resume.resolve();
+      await settle();
+      save.reject(new Error('storage failure'));
+    }
+    await Promise.all([lookup, pick]);
+    const state = controller.getSnapshot();
+    assert.equal(state.locationFlow, 'selection-failed');
+    assert.equal(state.isSelectingLocation, false);
+    assert.deepEqual(state.activeLocation, await repository.getActiveLocation());
+    assert.equal(state.snapshot.locationKey, device.locationKey);
+    assert.equal(state.freshness, 'fresh');
+    assert.equal(calls.provider, 0);
+  });
+}
+
 for (const stage of ['permission check', 'permission request', 'device save', 'device cache read']) {
   test(`a city picked during the ${stage} wins in storage and on screen`, async () => {
     const { controller, repository, deviceLocation, calls } = createHarness();

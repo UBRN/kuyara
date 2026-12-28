@@ -92,7 +92,10 @@ type Dependencies = Readonly<{
 }>;
 
 type Listener = () => void;
-type DeviceSelection = { write?: Promise<ActiveLocation> };
+type DeviceSelection = {
+  write?: Promise<ActiveLocation>;
+  cityWrite?: Promise<ActiveLocation>;
+};
 
 function cachedWeatherFreshness(fetchedAt: string, now: string): WeatherFreshness | 'invalid' {
   const freshness = weatherFreshness(fetchedAt, now);
@@ -416,7 +419,8 @@ export class WeatherApplicationController {
   }
 
   private async selectLocation(location: ActiveLocation, selection: DeviceSelection | null = null): Promise<void> {
-    const previousWrite = this.deviceSelection?.write;
+    const previous = this.deviceSelection;
+    const previousWrite = previous?.write;
     this.deviceSelection = selection;
     this.setReady({ ...this.requireReady(), isSelectingLocation: true, locationFlow: 'idle' });
     // Wait for the device transaction to roll back or finish committing before saving the city.
@@ -428,13 +432,14 @@ export class WeatherApplicationController {
         this.localProfileId, location, selection ? () => this.deviceSelection === selection : undefined,
       );
       if (selection) selection.write = write;
+      else if (previous) previous.cityWrite = write;
       persisted = await write;
     } catch {
       if (this.deviceSelection !== selection) return;
       // A tap can arrive after SQLite started committing but before the device write returned.
-      // Undo only an unpublished fix. During the cache read it is already the active location.
+      // Only an unpublished fix still has a pending write to undo.
       const { activeLocation, snapshot } = this.requireReady();
-      if (displaced && displaced !== activeLocation) {
+      if (displaced) {
         try {
           await repository.undoDeviceLocation(this.localProfileId, displaced.locationKey, activeLocation, snapshot);
         } catch {
@@ -452,6 +457,7 @@ export class WeatherApplicationController {
     }
 
     if (this.deviceSelection !== selection) return;
+    if (selection) delete selection.write;
     const current = this.requireReady();
     const locationChanged = persisted.locationKey !== current.activeLocation?.locationKey
       || persisted.timeZone !== current.activeLocation?.timeZone;
@@ -466,7 +472,13 @@ export class WeatherApplicationController {
 
     // A cache that cannot be read is no cache: the new place still gets its fetch.
     const stored = await this.loadMatchingSnapshot(persisted).catch(() => null);
-    if (this.deviceSelection !== selection) return;
+    // A city can interrupt the cache read after the device location was published.
+    // If its save fails, the device still owns the forecast, whichever finishes first.
+    if (selection?.cityWrite) {
+      const city = await selection.cityWrite.catch(() => null);
+      if (city || this.state.status !== 'ready' || this.state.activeLocation !== persisted
+        || this.state.isSelectingLocation) return;
+    } else if (this.deviceSelection !== selection) return;
     this.deviceSelection = null;
     const ready = this.requireReady();
     // A refresh of this place that landed while the cache was read is newer than the read.
