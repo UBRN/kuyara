@@ -320,8 +320,8 @@ export function LocationSelectionControls({
                 chevron={false}
                 label={copy.placeSearchResultLabel(place.displayName, place.region)}
                 onPress={
-                  // A city can replace a device selection even before the permission answer.
-                  state.isSelectingLocation && !locatingHere
+                  // A city can take over any device lookup, including a silent foreground save.
+                  state.selectionSource === 'manual'
                     ? undefined
                     : () => {
                         const before = application.state;

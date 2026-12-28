@@ -61,6 +61,7 @@ export type WeatherReadyState = Readonly<{
   permission: LocationPermissionState;
   locationFlow: LocationFlowState;
   isSelectingLocation: boolean;
+  selectionSource?: ActiveLocation['source'];
   isRefreshing: boolean;
   refreshFailure: FailureCategory | null;
 }>;
@@ -219,7 +220,7 @@ export class WeatherApplicationController {
 
   async selectPlaceSearchResult(place: PlaceSearchResult): Promise<void> {
     if (place.timeZone === null || !isManualLocationId(place.id)) return;
-    if (this.requireReady().isSelectingLocation && !this.deviceSelection) return;
+    if (this.requireReady().selectionSource === 'manual') return;
     this.cancelSettingsTrip();
     await this.selectLocation({
       source: 'manual',
@@ -596,7 +597,8 @@ export class WeatherApplicationController {
   }
 
   private setReady(state: WeatherReadyState): void {
-    this.state = state;
+    const selectionSource = this.deviceSelection ? 'device' : 'manual';
+    this.state = { ...state, selectionSource: state.isSelectingLocation ? selectionSource : undefined };
     this.emit();
   }
 
