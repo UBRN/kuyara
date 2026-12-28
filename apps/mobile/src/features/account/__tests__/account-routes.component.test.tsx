@@ -143,29 +143,6 @@ describe('the Account route after the account ends', () => {
   });
 });
 
-test.each(['upToDate', 'signedOut'] as const)('a deletion link waits for the stored session to resolve to %s', async (scenario) => {
-  mockEnabled = true;
-  const { AccountScreensContext } = jest.requireActual('@/features/account/application/account-screens-context');
-  const { accountScenarios, createInMemoryAccountScreens } = jest.requireActual('@/features/account/application/account-screens');
-  const Route = routes[1][1]();
-  const port = createInMemoryAccountScreens({
-    ...accountScenarios.signedOut, session: { kind: 'signedOut', notice: null, restoring: true },
-  });
-  const screen = await renderRoute(() => <AccountScreensContext.Provider value={port}><Route /></AccountScreensContext.Provider>);
-  expect(router.dismissTo).not.toHaveBeenCalled();
-  expect(mockAnalytics.capture).not.toHaveBeenCalled();
-  await act(async () => port.load(accountScenarios[scenario]));
-  if (scenario === 'upToDate') {
-    expect(screen.getByTestId('delete-account-screen')).toBeTruthy();
-    expect(mockAnalytics.capture).toHaveBeenCalledTimes(1);
-    expect(mockAnalytics.capture).toHaveBeenCalledWith('screen_viewed', expect.objectContaining({ screen_name: 'settings_delete_account' }));
-    expect(router.dismissTo).not.toHaveBeenCalled();
-  } else {
-    expect(router.dismissTo).toHaveBeenCalledWith('/settings');
-    expect(mockAnalytics.capture).not.toHaveBeenCalled();
-  }
-});
-
 test('the deletion page, focused when the account ends, returns to Settings rather than staying blank', async () => {
   mockEnabled = true;
   const { AccountScreensContext } = jest.requireActual('@/features/account/application/account-screens-context');

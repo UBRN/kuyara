@@ -10,10 +10,10 @@ jest.mock('@/features/account/application/account-screens-flag', () => ({
     return mockEnabled;
   },
 }));
-let mockConfigured = false;
-jest.mock('@/config/supabase-settings', () => ({ resolveSupabaseSettings: () => mockConfigured ? {} : null }));
+// The settings are missing or invalid in this build.
+jest.mock('@/config/supabase-settings', () => ({ resolveSupabaseSettings: () => null }));
 jest.mock('@/infrastructure/sqlite/open-migrated-database', () => ({
-  openMigratedDatabase: () => { throw new Error('database unavailable'); },
+  openMigratedDatabase: () => Promise.reject(new Error('never opened without settings')),
 }));
 jest.mock('@/infrastructure/sqlite/expo-sqlite-database', () => ({ subscribeDatabaseWrites: () => () => undefined }));
 
@@ -26,22 +26,9 @@ function Probe() {
   );
 }
 
-describe('account setup', () => {
+describe('accounts switched on without valid Supabase settings', () => {
   afterEach(() => {
     mockEnabled = true;
-    mockConfigured = false;
-  });
-
-  test('account routes wait while the live port is composed but can leave if setup fails', async () => {
-    mockConfigured = true;
-    const seen = jest.fn();
-    function SessionProbe() {
-      seen(useAccountScreens().snapshot.session);
-      return null;
-    }
-    await render(<AccountApplicationProvider localProfileId="profile"><SessionProbe /></AccountApplicationProvider>);
-    expect(seen).toHaveBeenNthCalledWith(1, expect.objectContaining({ restoring: true }));
-    expect(seen).toHaveBeenLastCalledWith({ kind: 'signedOut', notice: null });
   });
 
   test('the screens get the closed port: a sign-in fails and nobody is signed in', async () => {

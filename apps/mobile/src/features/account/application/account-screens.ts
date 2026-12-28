@@ -1,7 +1,6 @@
 import {
   AccountProviderError,
   createAccountSessionManager,
-  restoringSession,
   signedOut,
   type AuthSession,
 } from '@/features/account/application/account-session';
@@ -27,7 +26,7 @@ export type AccountSync =
   | Readonly<{ kind: 'failed' }>;
 
 export type AccountSession =
-  | Readonly<{ kind: 'signedOut'; notice: 'signedOut' | 'deleted' | null; restoring?: true }>
+  | Readonly<{ kind: 'signedOut'; notice: 'signedOut' | 'deleted' | null }>
   | Readonly<{
     kind: 'signedIn';
     provider: AccountProvider;
@@ -318,9 +317,9 @@ export function createInMemoryAccountScreens(
 
 /**
  * The port while accounts cannot run although the screens are on: the Supabase settings are
- * pending, missing or invalid, or the live session could not be composed. It stays signed out and every
+ * missing or invalid, or the live session could not be composed. It stays signed out and every
  * sign-in fails closed, so a pretend account can never stand in for a real one.
  */
-export function createClosedAccountScreens(restoring: boolean, now: () => Date = systemDate): AccountScreensPort {
-  return createScenarioAccountScreens(restoring ? restoringSession : signedOut, now, async () => { throw new AccountProviderError('unavailable'); });
+export function createClosedAccountScreens(now: () => Date = systemDate): AccountScreensPort {
+  return createScenarioAccountScreens(signedOut, now, async () => { throw new AccountProviderError('unavailable'); });
 }

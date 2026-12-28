@@ -10,8 +10,7 @@ import { useAccountScreens } from '@/features/account/application/account-screen
  * pulling a person on Today or Weather into Settings. Returns whether the route shows content.
  */
 export function useLeaveEndedAccount() {
-  const { session } = useAccountScreens().snapshot;
-  const signedOut = session.kind === 'signedOut' && !session.restoring;
+  const signedOut = useAccountScreens().snapshot.session.kind === 'signedOut';
   useFocusEffect(useCallback(() => {
     if (signedOut) router.dismissTo('/settings');
   }, [signedOut]));
