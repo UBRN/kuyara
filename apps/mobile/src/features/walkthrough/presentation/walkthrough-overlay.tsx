@@ -176,7 +176,8 @@ export function WalkthroughOverlay({
   const measureStep = useCallback(async (step: TourStep) => ({
     lit: unionRects(await Promise.all(step.lit.map(measureTarget))),
     live: step.live ? await measureTarget(step.live) : null,
-  }), [measureTarget]);
+    wornToday: step.key === 'worn' && registry.get('worn')?.name() === latest.current.messages.today.wornToday,
+  }), [measureTarget, registry]);
   const labelOf = useCallback((id: TourTargetId | undefined) => {
     const current = latest.current.messages;
     if (id === 'nav-back') return current.navigation.today;
@@ -231,19 +232,17 @@ export function WalkthroughOverlay({
         }
       }
       if (cancelled) return;
-      const { lit, live } = await measureStep(step);
+      const measured = await measureStep(step);
       if (cancelled) return;
       setFrame({
         key: stepKey,
         stepIndex,
         position,
         total,
-        lit,
-        live,
+        ...measured,
         liveLabel: labelOf(step.live),
         pieceName: step.key === 'piece' ? registry.get('piece')?.name() : undefined,
         hasBadge: registry.has('badge'),
-        wornToday: step.key === 'worn' && registry.get('worn')?.name() === latest.current.messages.today.wornToday,
         bubbleVisible: false,
       });
       await wait(BUBBLE_DELAY_MS[entry]);
@@ -266,8 +265,8 @@ export function WalkthroughOverlay({
   const shownKey = bubbleShown && frame ? frame.key : null;
   const remeasure = useCallback(async () => {
     if (!frame || !shownKey) return;
-    const { lit, live } = await measureStep(tourSteps[frame.stepIndex]);
-    setFrame((current) => (current?.key === shownKey ? { ...current, lit, live } : current));
+    const measured = await measureStep(tourSteps[frame.stepIndex]);
+    setFrame((current) => (current?.key === shownKey ? { ...current, ...measured } : current));
   }, [frame, measureStep, shownKey]);
   const remeasureLatest = useRef(remeasure);
   useEffect(() => {

@@ -269,6 +269,32 @@ test.each([
   expect(textOf(bubble(context.result).body)).toBe(body);
 });
 
+test('step 4 follows a synced worn record without a layout change or a restart', async () => {
+  const context = setup();
+  const screen = (name: string) => shell(
+    <TourTargetsContext value={context.registry}>
+      <TourTarget id="worn" name={name}><Text>{name}</Text></TourTarget>
+      <Harness controller={context.controller} registry={context.registry} />
+    </TourTargetsContext>,
+  );
+  const measure = jest.spyOn(View.prototype as unknown as ViewInstance, 'measureInWindow')
+    .mockImplementation((callback) => callback(16, 250, 361, 56));
+  try {
+    const result = await render(screen(messages.en.today.wornAction));
+    await act(async () => { context.controller.start('auto'); });
+    await settle(result);
+    await walkTo({ ...context, result }, 3);
+    const copy = messages.en.walkthrough.steps.worn;
+    expect(textOf(bubble(result).body)).toBe(copy.body);
+    await result.rerender(screen(messages.en.today.wornToday));
+    await settle(result);
+    expect(textOf(bubble(result).body)).toBe(copy.bodyWorn);
+    expect(bubble(result).counter).toBe('Step 4 of 9');
+  } finally {
+    measure.mockRestore();
+  }
+});
+
 // Step 6 promises the morning and evening question only while that switch is on.
 test.each([
   ['en', 'If your plans change during the day, tap “Ask the stylist again” and choose casual, smart or formal.'],

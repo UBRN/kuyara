@@ -73,9 +73,9 @@ export function TourTarget({
   const registry = use(TourTargetsContext);
   const sheet = use(TourSheetContext);
   const view = useRef<ViewInstance>(null);
-  const latest = useRef({ activate, label, name, reveal, scrollBy, sheet });
+  const latest = useRef({ activate, label, reveal, scrollBy, sheet });
   useEffect(() => {
-    latest.current = { activate, label, name, reveal, scrollBy, sheet };
+    latest.current = { activate, label, reveal, scrollBy, sheet };
   });
 
   const revealable = reveal !== undefined;
@@ -95,12 +95,13 @@ export function TourTarget({
       },
       local: () => measureInWindow(view.current),
       label: () => latest.current.label,
-      name: () => latest.current.name,
+      // A changed name can change the bubble even if the control kept its size.
+      name: () => name,
       reveal: revealable ? () => latest.current.reveal?.() : undefined,
       activate: activatable ? () => latest.current.activate?.() : undefined,
       scrollBy: scrollable ? (dy) => latest.current.scrollBy?.(dy) : undefined,
     });
-  }, [activatable, id, registry, revealable, scrollable, sheetPending]);
+  }, [activatable, id, name, registry, revealable, scrollable, sheetPending]);
 
   return (
     <View
