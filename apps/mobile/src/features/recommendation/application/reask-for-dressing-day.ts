@@ -36,7 +36,6 @@ export async function reaskForDressingDay(
   dependencies: ReaskDependencies,
 ): Promise<Readonly<{
   choice: DressingDayChoice | null;
-  futureChoice: DressingDayChoice | null;
   departure: DressingDayDeparture | null;
   settled: Promise<void>;
 }>> {
@@ -77,7 +76,6 @@ export async function reaskForDressingDay(
   }
   return {
     choice: key === currentDayKey ? choice : null,
-    futureChoice: key !== currentDayKey ? choice : null,
     departure: departureKey === currentDayKey ? departure : null,
     settled: refresh.then(() => undefined, () => undefined),
   };
