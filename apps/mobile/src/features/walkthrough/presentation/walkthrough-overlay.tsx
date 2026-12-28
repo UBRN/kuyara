@@ -70,6 +70,8 @@ type Frame = Readonly<{
   liveLabel: string | undefined;
   pieceName: string | undefined;
   hasBadge: boolean;
+  /** The detail shows its worn state, not "Wore this today". */
+  wornToday: boolean;
   bubbleVisible: boolean;
 }>;
 
@@ -78,19 +80,25 @@ type Heights = Readonly<{ key: string; normal: number; tight: number }>;
 export type WalkthroughOverlayProps = Readonly<{
   state: WalkthroughState;
   registry: TourTargetRegistry;
+  /** The morning and evening questions are switched on, so step 6 may name them. */
+  dayQuestions?: boolean;
   onContinue: () => void;
   onSkip: () => void;
   /** VoiceOver activated the live control's stand-in. */
   onActivateLive: () => void;
 }>;
 
-function bubbleCopy(step: TourStep, messages: AppMessages, frame: Frame) {
+function bubbleCopy(step: TourStep, messages: AppMessages, frame: Frame, dayQuestions: boolean) {
   const steps = messages.walkthrough.steps;
   switch (step.key) {
     case 'outfit':
       return { title: steps.outfit.title, body: frame.hasBadge ? steps.outfit.body : steps.outfit.bodyNoBadge };
     case 'piece':
       return { title: steps.piece.title, body: steps.piece.body(frame.pieceName ?? '') };
+    case 'worn':
+      return { title: steps.worn.title, body: frame.wornToday ? steps.worn.bodyWorn : steps.worn.body };
+    case 'again':
+      return { title: steps.again.title, body: dayQuestions ? steps.again.body : steps.again.bodyNoQuestions };
     case 'history':
       return { title: messages.profile.historyLabel, body: steps.history.body };
     default:
@@ -128,7 +136,7 @@ function waitForTarget(
  * Skip and the live control's stand-in is hidden from assistive technologies.
  */
 export function WalkthroughOverlay({
-  onActivateLive, onContinue, onSkip, registry, state,
+  dayQuestions = true, onActivateLive, onContinue, onSkip, registry, state,
 }: WalkthroughOverlayProps) {
   const theme = useKuyaraTheme();
   const { messages } = useLocalization();
@@ -168,7 +176,8 @@ export function WalkthroughOverlay({
   const measureStep = useCallback(async (step: TourStep) => ({
     lit: unionRects(await Promise.all(step.lit.map(measureTarget))),
     live: step.live ? await measureTarget(step.live) : null,
-  }), [measureTarget]);
+    wornToday: step.key === 'worn' && registry.get('worn')?.name() === latest.current.messages.today.wornToday,
+  }), [measureTarget, registry]);
   const labelOf = useCallback((id: TourTargetId | undefined) => {
     const current = latest.current.messages;
     if (id === 'nav-back') return current.navigation.today;
@@ -223,15 +232,14 @@ export function WalkthroughOverlay({
         }
       }
       if (cancelled) return;
-      const { lit, live } = await measureStep(step);
+      const measured = await measureStep(step);
       if (cancelled) return;
       setFrame({
         key: stepKey,
         stepIndex,
         position,
         total,
-        lit,
-        live,
+        ...measured,
         liveLabel: labelOf(step.live),
         pieceName: step.key === 'piece' ? registry.get('piece')?.name() : undefined,
         hasBadge: registry.has('badge'),
@@ -257,8 +265,8 @@ export function WalkthroughOverlay({
   const shownKey = bubbleShown && frame ? frame.key : null;
   const remeasure = useCallback(async () => {
     if (!frame || !shownKey) return;
-    const { lit, live } = await measureStep(tourSteps[frame.stepIndex]);
-    setFrame((current) => (current?.key === shownKey ? { ...current, lit, live } : current));
+    const measured = await measureStep(tourSteps[frame.stepIndex]);
+    setFrame((current) => (current?.key === shownKey ? { ...current, ...measured } : current));
   }, [frame, measureStep, shownKey]);
   const remeasureLatest = useRef(remeasure);
   useEffect(() => {
@@ -293,7 +301,7 @@ export function WalkthroughOverlay({
     void remeasureLatest.current();
   }, [windowKey]);
 
-  const content = frame && shownStep ? bubbleCopy(shownStep, messages, frame) : null;
+  const content = frame && shownStep ? bubbleCopy(shownStep, messages, frame, dayQuestions) : null;
   const counter = frame ? copy.counter(frame.position, frame.total) : '';
   const lastStep = frame !== null && frame.position === frame.total;
   const announcement = content && shownKey ? `${content.title}. ${content.body} ${counter}` : null;

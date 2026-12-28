@@ -1668,7 +1668,7 @@ test('a successful create captures closet_item_created with profile segmentation
       {
         name: 'closet_item_created',
         properties: {
-          schema_version: 5,
+          schema_version: 6,
           state: 'owned',
           garment_type_id: 'rain_jacket',
           has_photo: false,
@@ -1680,7 +1680,7 @@ test('a successful create captures closet_item_created with profile segmentation
       },
       {
         name: 'feature_used_first_time',
-        properties: { schema_version: 5, feature_name: 'closet' },
+        properties: { schema_version: 6, feature_name: 'closet' },
         options: undefined,
       },
     ]),
@@ -1737,7 +1737,7 @@ test('a successful update captures closet_item_updated with only the fields that
       {
         name: 'closet_item_updated',
         properties: {
-          schema_version: 5,
+          schema_version: 6,
           fields_changed: ['state'],
           garment_type_id: plainItem.garmentTypeId,
           entry_point: 'closet_list',
@@ -1819,7 +1819,7 @@ test('a successful delete captures closet_item_deleted with the pre-delete state
     expect.arrayContaining([
       {
         name: 'closet_item_deleted',
-        properties: { schema_version: 5, state: 'owned', had_photo: true },
+        properties: { schema_version: 6, state: 'owned', had_photo: true },
         options: undefined,
       },
     ]),
@@ -1846,7 +1846,7 @@ test('one screen_viewed for closet_item_form fires on focus for the edit route',
   expect(analytics.captures).toEqual([
     {
       name: 'screen_viewed',
-      properties: { schema_version: 5, screen_name: 'closet_item_form' },
+      properties: { schema_version: 6, screen_name: 'closet_item_form' },
       options: undefined,
     },
   ]);
@@ -2080,7 +2080,7 @@ test('a womens Closet keeps all six tabs and opens an empty One-piece page', asy
 const PHRASE = 'wardrobe-phrase-input';
 const PHRASE_NOTICE = 'wardrobe-phrase-notice';
 
-test('a phrase fills the type, colour and empty name, says so to VoiceOver and saves nothing', async () => {
+test('a phrase fills the type and colour, leaves the name empty, says so to VoiceOver and saves nothing', async () => {
   const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation(() => undefined);
   announce.mockClear();
   const onCreate = jest.fn(async () => undefined);
@@ -2099,7 +2099,7 @@ test('a phrase fills the type, colour and empty name, says so to VoiceOver and s
   expect(result.getByTestId('wardrobe-color-selected', { includeHiddenElements: true }))
     .toHaveTextContent(copy.colorOptionNames.navy);
   expect(result.getByTestId('wardrobe-color-navy').props.accessibilityState.selected).toBe(true);
-  expect(result.getByTestId('wardrobe-name-input')).toHaveProp('value', 'lacivert keten gömlek');
+  expect(result.getByTestId('wardrobe-name-input')).toHaveProp('value', '');
   expect(result.queryByTestId(PHRASE_NOTICE)).not.toBeOnTheScreen();
   expect(announce).toHaveBeenLastCalledWith(copy.phraseFilled({ type: shirt, color: copy.colorOptionNames.navy }));
   expect(onCreate).not.toHaveBeenCalled();
@@ -2107,7 +2107,116 @@ test('a phrase fills the type, colour and empty name, says so to VoiceOver and s
 
   await fireEvent.press(result.getByTestId(SAVE));
   expect(onCreate).toHaveBeenCalledWith(expect.objectContaining({
-    garmentTypeId: 'shirt', colorChoice: { kind: 'option', id: 'navy' }, name: 'lacivert keten gömlek',
+    garmentTypeId: 'shirt', colorChoice: { kind: 'option', id: 'navy' }, name: '',
+  }));
+});
+
+test('a phrase never submitted fills the form when the field is left', async () => {
+  const result = await render(<CreateForm clothingPreference="mens" />);
+  const field = result.getByTestId(PHRASE);
+
+  await fireEvent.changeText(field, 'lacivert keten gömlek');
+  await fireEvent(field, 'blur');
+
+  const shirt = messages.en.catalog['catalog.garment_type.shirt.name'];
+  expect(result.getByTestId('wardrobe-type-row-name')).toHaveTextContent(shirt);
+  expect(result.getByTestId('wardrobe-color-navy').props.accessibilityState.selected).toBe(true);
+});
+
+test('Save applies a phrase never submitted, then saves what it filled', async () => {
+  const onCreate = jest.fn(async () => undefined);
+  const result = await render(<CreateForm clothingPreference="mens" onCreate={onCreate} />);
+
+  await fireEvent.changeText(result.getByTestId(PHRASE), 'lacivert keten gömlek');
+  await fireEvent.press(result.getByTestId(SAVE));
+
+  expect(result.queryByTestId('wardrobe-type-error')).not.toBeOnTheScreen();
+  expect(onCreate).toHaveBeenCalledWith(expect.objectContaining({
+    garmentTypeId: 'shirt', colorChoice: { kind: 'option', id: 'navy' },
+  }));
+});
+
+test.each(['type', 'type and colour'])('Save keeps the %s picked while a phrase is still pending', async (pick) => {
+  const onCreate = jest.fn(async () => undefined);
+  const result = await render(<CreateForm clothingPreference="mens" onCreate={onCreate} />);
+
+  await fireEvent.changeText(result.getByTestId(PHRASE), 'lacivert gömlek');
+  await chooseType(result, 'top', 'sweater');
+  if (pick === 'type and colour') await fireEvent.press(result.getByTestId('wardrobe-color-black'));
+  await fireEvent.press(result.getByTestId(SAVE));
+
+  expect(onCreate).toHaveBeenCalledWith(expect.objectContaining({
+    garmentTypeId: 'sweater',
+    ...(pick === 'type and colour' ? { colorChoice: { kind: 'option', id: 'black' } } : {}),
+  }));
+});
+
+test.each(['type', 'colour'])('Save keeps the same %s picked again while a phrase is pending', async (pick) => {
+  const onCreate = jest.fn(async () => undefined);
+  const result = await render(<CreateForm clothingPreference="mens" onCreate={onCreate} />);
+  await chooseType(result, 'top', 'sweater');
+  await fireEvent.press(result.getByTestId('wardrobe-color-black'));
+
+  await fireEvent.changeText(result.getByTestId(PHRASE), 'lacivert gömlek');
+  if (pick === 'type') await chooseType(result, 'top', 'sweater');
+  else await fireEvent.press(result.getByTestId('wardrobe-color-black'));
+  await fireEvent.press(result.getByTestId(SAVE));
+
+  expect(onCreate).toHaveBeenCalledWith(expect.objectContaining({
+    garmentTypeId: 'sweater', colorChoice: { kind: 'option', id: 'black' },
+  }));
+});
+
+test('a colour pick alone takes precedence over a pending phrase on blur and Save', async () => {
+  const onCreate = jest.fn(async () => undefined);
+  const result = await render(<CreateForm clothingPreference="mens" onCreate={onCreate} />);
+  await chooseType(result, 'top', 'sweater');
+  const field = result.getByTestId(PHRASE);
+  await fireEvent.changeText(field, 'lacivert gömlek');
+  await fireEvent.press(result.getByTestId('wardrobe-color-black'));
+  await fireEvent(field, 'blur');
+  await fireEvent.press(result.getByTestId(SAVE));
+
+  expect(onCreate).toHaveBeenCalledWith(expect.objectContaining({
+    garmentTypeId: 'sweater', colorChoice: { kind: 'option', id: 'black' },
+  }));
+});
+
+test('Save waits for a choice when a new phrase is ambiguous instead of saving the previous shirt', async () => {
+  const onCreate = jest.fn(async () => undefined);
+  const result = await render(<CreateForm clothingPreference="mens" onCreate={onCreate} />);
+  const field = result.getByTestId(PHRASE);
+  await fireEvent.changeText(field, 'lacivert gömlek');
+  await fireEvent(field, 'submitEditing');
+  await fireEvent.changeText(field, 'siyah ceket');
+  await fireEvent.press(result.getByTestId(SAVE));
+
+  expect(onCreate).not.toHaveBeenCalled();
+  expect(result.getByTestId(PHRASE_NOTICE)).toHaveTextContent(messages.en.wardrobe.phraseNotUnderstood.ambiguous);
+  await fireEvent.press(result.getByTestId(SAVE));
+  expect(onCreate).not.toHaveBeenCalled();
+  await fireEvent.press(result.getByTestId('wardrobe-phrase-choice-blazer'));
+  await fireEvent.press(result.getByTestId(SAVE));
+
+  expect(onCreate).toHaveBeenCalledTimes(1);
+  expect(onCreate).toHaveBeenCalledWith(expect.objectContaining({
+    garmentTypeId: 'blazer', colorChoice: { kind: 'option', id: 'black' },
+  }));
+});
+
+test('a phrase already applied is not applied again on Save, so a colour picked after it stays', async () => {
+  const onCreate = jest.fn(async () => undefined);
+  const result = await render(<CreateForm clothingPreference="mens" onCreate={onCreate} />);
+  const field = result.getByTestId(PHRASE);
+
+  await fireEvent.changeText(field, 'lacivert keten gömlek');
+  await fireEvent(field, 'submitEditing');
+  await fireEvent(field, 'blur');
+  await fireEvent.press(result.getByTestId('wardrobe-color-black'));
+  await fireEvent.press(result.getByTestId(SAVE));
+
+  expect(onCreate).toHaveBeenCalledWith(expect.objectContaining({
+    garmentTypeId: 'shirt', colorChoice: { kind: 'option', id: 'black' },
   }));
 });
 
@@ -2143,6 +2252,42 @@ test.each([
   expect(result.queryByTestId(PHRASE_NOTICE)).not.toBeOnTheScreen();
 });
 
+test.each(['blur', 'Save'])('%s restores the choices after editing an unresolved phrase back to its original text', async (event) => {
+  const result = await render(<CreateForm clothingPreference="mens" />);
+  const field = result.getByTestId(PHRASE);
+  const choice = 'wardrobe-phrase-choice-blazer';
+  await fireEvent.changeText(field, 'Siyah ceket');
+  await fireEvent(field, 'submitEditing');
+  expect(result.getByTestId(choice)).toBeOnTheScreen();
+
+  await fireEvent.changeText(field, 'Siyah ceket ');
+  await fireEvent.changeText(field, 'Siyah ceket');
+  expect(result.queryByTestId(choice)).not.toBeOnTheScreen();
+  if (event === 'blur') await fireEvent(field, 'blur');
+  else await fireEvent.press(result.getByTestId(SAVE));
+
+  expect(result.queryByTestId(choice)).toBeOnTheScreen();
+});
+
+test.each(['shirt', 'blazer'])('retyping an ambiguous phrase asks again before saving the previous %s', async (pick) => {
+  const onCreate = jest.fn(async () => undefined);
+  const result = await render(<CreateForm clothingPreference="mens" onCreate={onCreate} />);
+  const field = result.getByTestId(PHRASE);
+  const choice = 'wardrobe-phrase-choice-blazer';
+  await fireEvent.changeText(field, 'siyah ceket');
+  await fireEvent(field, 'submitEditing');
+  if (pick === 'shirt') await chooseType(result, 'top', 'shirt');
+  else await fireEvent.press(result.getByTestId(choice));
+  expect(result.queryByTestId(choice)).not.toBeOnTheScreen();
+
+  await fireEvent.changeText(field, '');
+  await fireEvent.changeText(field, 'siyah ceket');
+  await fireEvent.press(result.getByTestId(SAVE));
+
+  expect(onCreate).not.toHaveBeenCalled();
+  expect(result.getByTestId(choice)).toBeOnTheScreen();
+});
+
 test('an ambiguous phrase offers its types as buttons, and a chosen one fills like a match', async () => {
   const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation(() => undefined);
   announce.mockClear();
@@ -2166,7 +2311,7 @@ test('an ambiguous phrase offers its types as buttons, and a chosen one fills li
   const blazer = catalog['catalog.garment_type.blazer.name'];
   expect(result.getByTestId('wardrobe-type-row-name')).toHaveTextContent(blazer);
   expect(result.getByTestId('wardrobe-color-black').props.accessibilityState.selected).toBe(true);
-  expect(result.getByTestId('wardrobe-name-input')).toHaveProp('value', 'siyah ceket');
+  expect(result.getByTestId('wardrobe-name-input')).toHaveProp('value', '');
   expect(result.queryByTestId(PHRASE_NOTICE)).not.toBeOnTheScreen();
   expect(result.queryByTestId('wardrobe-phrase-choices')).not.toBeOnTheScreen();
   expect(announce).toHaveBeenLastCalledWith(copy.phraseFilled({ type: blazer, color: copy.colorOptionNames.black }));
@@ -2211,6 +2356,16 @@ test('an initial phrase shows in the field and fills the type and colour on arri
   await result.rerender(<CreateForm clothingPreference="mens" initialPhrase="lacivert keten gömlek" onCreate={onCreate} />);
   expect(announce).toHaveBeenCalledTimes(1);
   expect(onCreate).not.toHaveBeenCalled();
+});
+
+test('return on an unchanged Siri phrase keeps the colour picked after it arrived', async () => {
+  const result = await render(<CreateForm clothingPreference="mens" initialPhrase="lacivert gömlek" />);
+  expect(result.getByTestId('wardrobe-color-navy').props.accessibilityState.selected).toBe(true);
+
+  await fireEvent.press(result.getByTestId('wardrobe-color-black'));
+  await fireEvent(result.getByTestId(PHRASE), 'submitEditing');
+
+  expect(result.getByTestId('wardrobe-color-black').props.accessibilityState.selected).toBe(true);
 });
 
 test('a new initial phrase replaces the field and fills the form again', async () => {

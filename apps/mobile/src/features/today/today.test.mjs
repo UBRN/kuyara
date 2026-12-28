@@ -12,30 +12,31 @@ import {
   createTomorrowPreviewPresentation,
   eveningLaterReadyLine,
   formatDressingDate,
+  garmentPaletteDay,
 } from './presentation/today-presentation.ts';
-import { previewIsThisMorning, tomorrowForecastDay } from './application/outfit-detail-state.ts';
+import { previewPeriod, tomorrowForecastDay } from './application/outfit-detail-state.ts';
 import { recommendOutfits } from '../recommendation/application/recommend-outfits.ts';
-import { clothingRequirementReasonCodes } from '../recommendation/domain/weather-to-clothing-requirements.ts';
 import { messages } from '../../localization/messages.ts';
 import { createKuyaraTheme } from '../../theme/theme.ts';
 import { composeGarmentBoard } from '../../garment-art/compose-garment-board.ts';
 import { getDeviceTimeZone } from '../../domain/intl-format.ts';
 import { formatClockTime, formatLastUpdated } from '../../presentation/format-clock-time.ts';
 
-// The fixture's 20 C rain asks for no warmth, so its strong wind is an optional wish: its
-// reason follows the mandatory water ones and claims no requirement.
-const weatherReasons = [
-  'Likely precipitation requires water protection.',
-  'Drizzle calls for light water protection.',
-  'Rain requires water protection.',
-  'Strong wind makes a wind-resistant layer worth wearing.',
-];
 // `pnpm --filter @kuyara/mobile test` pins the device zone to UTC unless TZ names another;
 // the fixture location is Europe/Istanbul. A freshness label is expected in the device zone,
 // read through the formatter with that zone named, so the run holds in any zone and under
 // the pin a label in UTC is the proof it followed the device and not the city.
 const deviceZone = getDeviceTimeZone();
 const fixtureNow = Date.parse('2026-08-13T06:30:00.000Z');
+
+test('an outfit without a stored palette basis is coloured by the reading for now', () => {
+  const stale = { ...todayWeatherSnapshot, fetchedAt: '2026-08-12T06:00:00.000Z',
+    current: { ...todayWeatherSnapshot.current, temperatureCelsius: 6, condition: 'rain' },
+    hourly: [{ ...todayWeatherSnapshot.hourly[0], forecastAt: '2026-08-13T06:00:00.000Z',
+      temperatureCelsius: 24, condition: 'clear' }] };
+  const { temperatureC, condition } = garmentPaletteDay(stale, fixtureNow);
+  assert.deepEqual({ temperatureC, condition }, { temperatureC: 24, condition: 'clear' });
+});
 
 test('tomorrow weather follows the preview departure on the place clock', () => {
   const preview = {
@@ -70,11 +71,29 @@ test('the overnight preview says this morning in both languages', () => {
   assert.match(turkish?.accessibilityLabel ?? '', /^Bu sabah:/);
 });
 
+test('an eastern preview says Today once the place has reached the forecast day at 04:00', () => {
+  const preview = { localDayKey: '2026-08-14', recommendation: todayScreenState.snapshot.recommendation,
+    coverageStart: '2026-08-13T23:00:00.000Z' };
+  const weather = { ...todayWeatherSnapshot, timeZone: 'Asia/Tokyo', daily: [{
+    dateKey: '2026-08-14', condition: 'rain', minimumTemperatureCelsius: 15,
+    maximumTemperatureCelsius: 23, precipitationProbability: 0.6, precipitationMillimetres: 4,
+  }] };
+  const now = Date.parse('2026-08-13T19:00:00.000Z');
+  const english = createTomorrowPreviewPresentation(preview, weather, 'en', 'celsius', now);
+  const turkish = createTomorrowPreviewPresentation(preview, weather, 'tr', 'celsius', now);
+  assert.equal(english.heading, 'Today');
+  assert.match(english.accessibilityLabel, /^Today:/);
+  assert.equal(english.accessibilityHint, 'Opens today’s outfit');
+  assert.equal(turkish.heading, 'Bugün');
+  assert.match(turkish.accessibilityLabel, /^Bugün:/);
+  assert.equal(turkish.accessibilityHint, 'Bugünün kombinini açar');
+});
+
 test('the preview is this morning only between midnight and 04:00 on the place clock', () => {
   const at = (iso) => Date.parse(iso);
-  assert.equal(previewIsThisMorning(at('2026-08-13T22:30:00.000Z'), 'Europe/Istanbul', '2026-08-14'), true);
-  assert.equal(previewIsThisMorning(at('2026-08-14T01:00:00.000Z'), 'Europe/Istanbul', '2026-08-14'), false);
-  assert.equal(previewIsThisMorning(at('2026-08-13T22:30:00.000Z'), 'Europe/Istanbul', '2026-08-15'), false);
+  assert.equal(previewPeriod(at('2026-08-13T22:30:00.000Z'), 'Europe/Istanbul', '2026-08-14'), 'morning');
+  assert.equal(previewPeriod(at('2026-08-14T01:00:00.000Z'), 'Europe/Istanbul', '2026-08-14'), 'today');
+  assert.equal(previewPeriod(at('2026-08-13T22:30:00.000Z'), 'Europe/Istanbul', '2026-08-15'), 'tomorrow');
 });
 
 test('the evening Later note uses the saved choice times in both languages', () => {
@@ -91,6 +110,19 @@ test('the evening Later note uses the saved choice times in both languages', () 
     '19:00 için kombinin saat 18:00 itibarıyla hazır');
   assert.equal(eveningLaterReadyLine({ ...departure,
     updatedAt: '2026-08-13T14:00:00.000Z' }, now, 'en', false), null);
+});
+
+test('the evening Later note follows the western place even on a daytime device key', () => {
+  const departure = {
+    dayKey: '2026-08-14', timeZone: 'America/Los_Angeles',
+    departureAt: '2026-08-14T06:00:00.000Z',
+    updatedAt: '2026-08-14T05:00:00.000Z',
+  };
+  const now = Date.parse('2026-08-14T05:30:00.000Z');
+  assert.equal(eveningLaterReadyLine(departure, now, 'en', false),
+    'Your outfit for 23:00 has been ready since 22:00');
+  assert.equal(eveningLaterReadyLine({ ...departure, dayKey: '2026-08-13:evening',
+    departureAt: '2026-08-14T11:00:00.000Z' }, now, 'en', false), null);
 });
 
 test('the evening Later note stays until a departure past midnight, and a small-hours Later gets one', () => {
@@ -121,12 +153,20 @@ function loadedPresentation(
   return presentation;
 }
 
+test('outfits explain the weather with garment links without a second list of reasons', () => {
+  for (const language of ['en', 'tr']) {
+    for (const suggestion of loadedPresentation(todayScreenState, language).suggestions) {
+      assert.ok(suggestion.weatherLinks.some(({ cause }) => cause === 'rain'));
+      assert.equal('reasons' in suggestion, false);
+    }
+  }
+});
+
 test('Today converts displayed weather and spoken units to Fahrenheit', () => {
   const presentation = loadedPresentation(todayScreenState, 'en', false, fixtureNow, 'fahrenheit');
   assert.equal(presentation.weather.temperature, '68.0°');
-  assert.match(presentation.weather.accessibilityLabel, /degrees Fahrenheit/);
   assert.match(presentation.titleAccessibilityLabel, /degrees Fahrenheit/);
-  assert.match(presentation.weather.recapAccessibilityLabel, /degrees Fahrenheit/);
+  assert.match(presentation.weather.recapAccessibilityLabel, /68\.0 degrees Fahrenheit/);
   assert.match(presentation.stageAccessibilityLabel, /degrees Fahrenheit/);
 });
 
@@ -171,37 +211,33 @@ test('test input is frozen, domain-shaped, and recommended through the real appl
   );
 });
 
-test('loaded mapping uses localized catalog names, slot order, positions, and no emphasis on any option', () => {
+test('loaded mapping uses localized catalog names, slot order, and no emphasis on any option', () => {
   const english = loadedPresentation();
 
   assert.deepEqual(
-    english.suggestions.map(({ id, positionLabel, title, summary, ...rest }) => ({
+    english.suggestions.map(({ id, title, pieces, ...rest }) => ({
       id,
-      positionLabel,
       title,
-      summary,
+      items: pieces.map(({ item }) => item),
       hasEmphasis: 'emphasis' in rest,
     })),
     [
       {
         id: todayScreenState.snapshot.recommendation.outfits[0].optionId,
-        positionLabel: 'Option 1 of 3',
         title: 'Rain Ready',
-        summary: 'Blouse + Jeans + Rain jacket + Rain boots',
+        items: ['Blouse', 'Jeans', 'Rain jacket', 'Rain boots'],
         hasEmphasis: false,
       },
       {
         id: todayScreenState.snapshot.recommendation.outfits[1].optionId,
-        positionLabel: 'Option 2 of 3',
         title: 'Wind Guard',
-        summary: 'T-shirt + Long skirt + Rain jacket + Rain boots',
+        items: ['T-shirt', 'Long skirt', 'Rain jacket', 'Rain boots'],
         hasEmphasis: false,
       },
       {
         id: todayScreenState.snapshot.recommendation.outfits[2].optionId,
-        positionLabel: 'Option 3 of 3',
         title: 'Easygoing',
-        summary: 'Jumpsuit + Rain jacket + Rain boots',
+        items: ['Jumpsuit', 'Rain jacket', 'Rain boots'],
         hasEmphasis: false,
       },
     ],
@@ -212,12 +248,6 @@ test('loaded mapping uses localized catalog names, slot order, positions, and no
     { slot: 'Outer layer', item: 'Rain jacket', category: 'outerwear', garmentTypeId: 'rain_jacket', changed: false },
     { slot: 'Footwear', item: 'Rain boots', category: 'footwear', garmentTypeId: 'rain_boots', changed: false },
   ]);
-  assert.equal(
-    english.suggestions.every(({ reasons }) =>
-      weatherReasons.every((reason, index) => reasons[index] === reason),
-    ),
-    true,
-  );
 });
 
 test('loaded presentation derives the atmosphere from the device clock, not fetch time', () => {
@@ -276,7 +306,7 @@ test('loaded presentation gives visible and accessible weather the same rain out
 
   const presentation = loadedPresentation(highRainLaterToday);
   assert.equal(presentation.weather.rainProbability, '90% chance of rain');
-  assert.match(presentation.weather.accessibilityLabel, /90 percent chance of rain/);
+  assert.match(presentation.weather.recapAccessibilityLabel, /90 percent chance of rain/);
 });
 
 function assignedGarment(slot, garmentTypeId, category) {
@@ -334,23 +364,21 @@ test('pieces keep mid layer before outer layer even though the board paints oute
   ]);
 });
 
-test('shared weather reasons lead every outfit and per-outfit composition reasons follow', () => {
+test('each board names its own pieces in both languages', () => {
   const english = loadedPresentation();
   const turkish = loadedPresentation(todayScreenState, 'tr');
 
-  assert.deepEqual(english.suggestions[0].reasons, weatherReasons);
-  assert.deepEqual(english.suggestions[1].reasons, weatherReasons);
   assert.equal(
-    english.suggestions[0].accessibilityLabel,
-    'Option 1 of 3. Rain Ready. Top: Blouse. Bottom: Jeans. Outer layer: Rain jacket. Footwear: Rain boots. Why this outfit: Likely precipitation requires water protection. Drizzle calls for light water protection. Rain requires water protection. Strong wind makes a wind-resistant layer worth wearing.',
+    english.suggestions[0].boardAccessibilityLabel,
+    'Rain Ready. Blouse, Jeans, Rain jacket, Rain boots.',
   );
   assert.equal(
-    turkish.suggestions[0].accessibilityLabel,
-    '3 seçenekten birincisi. Yağmura Hazır. Üst: Bluz. Alt: Kot pantolon. Dış katman: Yağmurluk. Ayakkabı: Yağmur botu. Neden bu kombin: Yağış bekleniyor, su koruması gerekiyor. Çiselemede hafif bir su koruması gerekiyor. Yağmurda su koruması gerekiyor. Rüzgâr kuvvetli, rüzgâr geçirmeyen bir katman iyi olur.',
+    turkish.suggestions[0].boardAccessibilityLabel,
+    'Yağmura Hazır. Bluz, Kot pantolon, Yağmurluk, Yağmur botu.',
   );
 });
 
-test('a mandatory requirement explains the outfit before an optional one', () => {
+test('rain leads the weather links on a warm wet day', () => {
   // Warm enough to prefer breathability (optional below 28) and wet enough to require water
   // protection. The derivation lists temperature first, which would explain a rain-led
   // outfit by the heat.
@@ -391,81 +419,7 @@ test('a mandatory requirement explains the outfit before an optional one', () =>
     snapshot: { ...todayScreenState.snapshot, weather, recommendation },
   });
 
-  // The mandatory reasons lead; the two optional ones keep the derivation's order behind them
-  // and read as advice.
-  assert.deepEqual(presentation.suggestions[0].reasons.slice(0, 4), [
-    'Likely precipitation requires water protection.',
-    'Rain requires water protection.',
-    'Warmer hours make breathable clothing a good choice.',
-    'It may feel warm enough that breathable clothing is a good choice.',
-  ]);
-});
-
-test('strong wind says it requires wind protection only on a day that makes it mandatory', () => {
-  const windyAt = (temperatureCelsius) => {
-    const measurements = {
-      temperatureCelsius,
-      apparentTemperatureCelsius: temperatureCelsius,
-      condition: 'clear',
-      precipitationProbability: 0,
-      windSpeedMetersPerSecond: 10,
-    };
-    const weather = {
-      ...todayWeatherSnapshot,
-      current: { ...todayWeatherSnapshot.current, ...measurements },
-      minimumTemperatureCelsius: temperatureCelsius - 1,
-      maximumTemperatureCelsius: temperatureCelsius + 1,
-      hourly: [{ ...todayWeatherSnapshot.hourly[0], ...measurements, forecastAt: '2026-08-13T07:00:00.000Z' }],
-    };
-    const recommendation = recommendOutfits({
-      snapshot: weather,
-      now: todayWeatherSnapshot.current.observedAt,
-      clothingPreference: 'womens',
-      dayVariant: 0,
-    });
-    const state = { ...todayScreenState, snapshot: { ...todayScreenState.snapshot, weather, recommendation } };
-    return [loadedPresentation(state), loadedPresentation(state, 'tr')]
-      .map(({ suggestions }) => suggestions[0].reasons);
-  };
-
-  const [coldEn, coldTr] = windyAt(10);
-  assert.ok(coldEn.includes('Strong wind requires wind protection.'), coldEn.join(' | '));
-  assert.ok(coldTr.includes('Rüzgâr kuvvetli, rüzgâr koruması gerekiyor.'), coldTr.join(' | '));
-  const [warmEn, warmTr] = windyAt(22);
-  assert.equal(warmEn[0], 'Strong wind makes a wind-resistant layer worth wearing.');
-  assert.equal(warmTr[0], 'Rüzgâr kuvvetli, rüzgâr geçirmeyen bir katman iyi olur.');
-  assert.equal(warmEn.includes('Strong wind requires wind protection.'), false);
-  assert.equal(warmTr.includes('Rüzgâr kuvvetli, rüzgâr koruması gerekiyor.'), false);
-});
-
-// A reason carried only by optional requirements is advice: whatever the code, its sentence
-// comes from the optional set and never says the outfit requires or needs anything.
-test('every reason claims a requirement only when a mandatory requirement carries it', () => {
-  const requirementWords = { en: /\brequire|\bcalls? for\b|\bneed/i, tr: /gerek/i };
-  const { recommendation, weather } = todayScreenState.snapshot;
-  for (const code of clothingRequirementReasonCodes) {
-    for (const priority of ['mandatory', 'optional']) {
-      const requirements = {
-        requirements: [{ kind: 'thermal', minimum: 'light', priority, reasonCodes: [code] }],
-        reasonCodes: [code],
-      };
-      const state = { ...todayScreenState, snapshot: { ...todayScreenState.snapshot,
-        recommendation: { ...recommendation, requirements } } };
-      for (const language of ['en', 'tr']) {
-        const copy = messages[language].today;
-        const [sentence] = loadedPresentation(state, language).suggestions[0].reasons;
-        const expected = priority === 'mandatory'
-          ? copy.requirementReasons[code]
-          : copy.optionalRequirementReasons?.[code];
-        assert.equal(sentence, expected, `${code} ${priority} ${language}`);
-        if (priority === 'optional') {
-          assert.doesNotMatch(sentence, requirementWords[language], `${code} ${language}`);
-        }
-      }
-    }
-  }
-  assert.ok(weather.maximumTemperatureCelsius - weather.minimumTemperatureCelsius < 8,
-    'the fixture day adds no wide-range reason of its own');
+  assert.equal(presentation.suggestions[0].weatherLinks[0].cause, 'rain');
 });
 
 test('the unavailable branch offers a retry and says when the cause is being offline', () => {
@@ -512,8 +466,6 @@ test('the unavailable branch offers a retry and says when the cause is being off
   assert.equal(noLocation.actionLabel, 'Choose a location');
 });
 
-// A day whose measurements ask for nothing: no clothing requirement is derived, and the
-// rationale falls through to the sentence that says exactly that.
 const mildMeasurements = {
   temperatureCelsius: 20,
   apparentTemperatureCelsius: 20,
@@ -529,7 +481,7 @@ const mildWeather = {
   hourly: [{ ...todayWeatherSnapshot.hourly[0], ...mildMeasurements }],
 };
 
-function mildPresentation(weather, now, language = 'en') {
+function mildPresentation(weather, now) {
   const recommendation = recommendOutfits({
     snapshot: weather,
     now,
@@ -544,13 +496,11 @@ function mildPresentation(weather, now, language = 'en') {
     presentation: loadedPresentation({
       ...todayScreenState,
       snapshot: { ...todayScreenState.snapshot, weather, recommendation },
-    }, language),
+    }),
   };
 }
 
-test('a mild day falls back to the deterministic status sentence', () => {
-  // A mild day derives no requirement and therefore no reason code, so the rationale line
-  // would render empty without the sentence that names the absence.
+test('a mild day links no weather to the outfit', () => {
   const liveForecast = {
     ...mildWeather,
     hourly: [{ ...mildWeather.hourly[0], forecastAt: '2026-08-13T07:00:00.000Z' }],
@@ -561,44 +511,7 @@ test('a mild day falls back to the deterministic status sentence', () => {
   assert.equal(recommendation.outfits[0].penaltyPoints, 0);
   assert.deepEqual(recommendation.requirements.reasonCodes, []);
   assert.deepEqual(recommendation.outfits[0].reasonCodes, []);
-  assert.deepEqual(presentation.suggestions[0].reasons, [
-    'Nothing in the weather ahead asks for special protection.',
-  ]);
-  assert.deepEqual(
-    mildPresentation(liveForecast, now, 'tr').presentation.suggestions[0].reasons,
-    ['Havada özel bir koruma isteyen bir şey yok.'],
-  );
-});
-
-test('a wide day spread shows its reason for a stored or AI-chosen result as it does for a fresh one', () => {
-  // 13 to 24 C spread over a mild 20 C window: no requirement carries `daily_range_wide`,
-  // so a result rebuilt from its requirements (a restart, an AI or on-device answer) has
-  // lost the one code derivation added globally, and the day's own spread must restore it.
-  const wide = {
-    ...mildWeather,
-    minimumTemperatureCelsius: 13,
-    maximumTemperatureCelsius: 24,
-    hourly: [{ ...mildWeather.hourly[0], forecastAt: '2026-08-13T07:00:00.000Z' }],
-  };
-  const now = todayWeatherSnapshot.current.observedAt;
-  const { recommendation, presentation: fresh } = mildPresentation(wide, now);
-  assert.deepEqual(recommendation.requirements.reasonCodes, ['daily_range_wide']);
-  // No requirement carries it, so it is advice.
-  const sentence = 'A wide temperature range makes layers you can adjust worth wearing.';
-  assert.deepEqual(fresh.suggestions[0].reasons, [sentence]);
-
-  const restored = loadedPresentation({
-    ...todayScreenState,
-    snapshot: {
-      ...todayScreenState.snapshot,
-      weather: wide,
-      recommendation: {
-        ...recommendation,
-        requirements: { ...recommendation.requirements, reasonCodes: [] },
-      },
-    },
-  });
-  assert.deepEqual(restored.suggestions[0].reasons, [sentence]);
+  assert.deepEqual(presentation.suggestions[0].weatherLinks, []);
 });
 
 // ADR 0034 section 4: the two AI modes badge themselves, each with its own mode so the
@@ -742,11 +655,11 @@ test('stale freshness and outfit copy localize in both languages', () => {
     ['Yağmura Hazır', 'Rüzgâra Karşı', 'Keyifli Gün'],
   );
   assert.deepEqual(
-    turkish.suggestions.map(({ summary }) => summary),
+    turkish.suggestions.map(({ pieces }) => pieces.map(({ item }) => item)),
     [
-      'Bluz + Kot pantolon + Yağmurluk + Yağmur botu',
-      'Tişört + Uzun etek + Yağmurluk + Yağmur botu',
-      'Tulum + Yağmurluk + Yağmur botu',
+      ['Bluz', 'Kot pantolon', 'Yağmurluk', 'Yağmur botu'],
+      ['Tişört', 'Uzun etek', 'Yağmurluk', 'Yağmur botu'],
+      ['Tulum', 'Yağmurluk', 'Yağmur botu'],
     ],
   );
   assert.equal(english.header.location, 'Istanbul');
@@ -839,9 +752,10 @@ test('an AI-authored insight stays with its outfit when weather refreshes', () =
   };
   const state = {
     ...todayScreenState,
-    snapshot: { ...original, recommendation },
+    snapshot: { ...original, recommendation, coverageStart: new Date(fixtureNow).toISOString() },
   };
   const before = loadedPresentation(state);
+  assert.equal(before.dayInsight, recommendation.insightSentence);
   const after = loadedPresentation({
     ...state,
     snapshot: { ...state.snapshot, weather: {
@@ -852,6 +766,30 @@ test('an AI-authored insight stays with its outfit when weather refreshes', () =
   });
   assert.equal(after.dayInsight, before.dayInsight);
   assert.deepEqual(withoutPaletteDay(after.suggestions), withoutPaletteDay(before.suggestions));
+});
+
+test('three hours after the outfit starts, the insight looks ahead again even with fresh weather', () => {
+  const snapshot = todayScreenState.snapshot;
+  const recommendation = { ...snapshot.recommendation, insightLocale: 'en',
+    insightSentence: 'Take a jacket for the morning rain.' };
+  const weather = {
+    ...snapshot.weather,
+    fetchedAt: '2026-08-13T09:29:00.000Z',
+    hourly: Array.from({ length: 11 }, (_, index) => ({
+      ...snapshot.weather.hourly[3], condition: 'clear', precipitationProbability: 0,
+      forecastAt: new Date(Date.UTC(2026, 7, 13, index + 10)).toISOString(),
+    })),
+  };
+  const state = { ...todayScreenState, snapshot: { ...snapshot, weather, recommendation,
+    coverageStart: '2026-08-13T06:30:00.000Z', coverageEnd: '2026-08-13T16:00:00.000Z' } };
+  const expires = Date.parse('2026-08-13T09:30:00.000Z');
+  const before = loadedPresentation(state, 'en', false, expires - 1);
+  const after = loadedPresentation(state, 'en', false, expires);
+  assert.equal(before.dayInsight, recommendation.insightSentence);
+  assert.equal(after.dayInsight, messages.en.today.dayInsight.sentences.clear_day);
+  assert.deepEqual(after.suggestions, before.suggestions);
+  const undated = { ...state, snapshot: { ...snapshot, weather, recommendation } };
+  assert.equal(loadedPresentation(undated, 'en', false, expires).dayInsight, after.dayInsight);
 });
 
 test('a device location shows its locality name, and the generic copy without one', () => {
@@ -890,7 +828,8 @@ test('loading, unavailable, and semantic theme behavior remains explicit', () =>
   const dark = createKuyaraTheme('dark');
 
   assert.equal(loading.kind, 'loading');
-  assert.match(loading.accessibilityLabel, /loading/i);
+  assert.equal(loading.title, messages.en.today.loadingTitle);
+  assert.equal(loading.body, messages.en.today.loadingBody);
   assert.equal(unavailable.kind, 'unavailable');
   assert.match(unavailable.title, /kullanılamıyor/);
   assert.notEqual(light.colors.background, dark.colors.background);

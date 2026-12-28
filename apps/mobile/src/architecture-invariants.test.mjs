@@ -641,6 +641,22 @@ test('the zoned wall clock and the locale tag each have one owner', () => {
   assert.deepEqual(found, [], 'read a zone\'s clock with zonedClock and a language\'s tag with localeTag');
 });
 
+// The recent looks a recommendation avoids repeating: the repository reads that many, and the
+// composition and its key take the same number of them.
+test('the number of recent looks a recommendation avoids has one owner', () => {
+  const read = (relativePath) => readFileSync(path.join(sourceRoot, relativePath), 'utf8');
+  const owner = 'features/recommendation/domain/outfit-offer.ts';
+  const inline = sourceFiles().filter((relativePath) => relativePath !== owner &&
+    /recentWorn\.slice\(0, \d|recentLookCount = \d/.test(read(relativePath)));
+
+  assert.deepEqual(inline, [], 'take the number of recent looks from recentLookCount');
+  assert.match(read(owner), /export const recentLookCount = 7;/);
+  for (const reader of [
+    'features/recommendation/data/sqlite-outfit-history-repository.ts',
+    'features/recommendation/application/pool-composition-key.ts',
+  ]) assert.match(read(reader), /\brecentLookCount\b/);
+});
+
 // Intl formatters are built only by the cached helpers in domain/intl-format.ts, and the device
 // locale is read once in localization/device-locale.ts. A call site building its own formatter
 // pays the ICU construction cost on every render and can disagree with the others on order.
@@ -1188,7 +1204,7 @@ test('the dressing-day key suffix is spelled only in weather/domain/wardrobe-day
 // with an exact count so a new unread key cannot hide behind them.
 const computedlyReadMessageKeys = {
   'TodayMessages.dailyStyle': 3, 'TodayMessages.drift': 3, 'TodayMessages.driftNow': 3,
-  'PreferenceMessages': 5, 'AppMessages.weather': 4, 'WalkthroughMessages.steps': 6,
+  'PreferenceMessages': 5, 'AppMessages.weather': 4, 'WalkthroughMessages.steps': 4,
 };
 
 test('every message key has a production reader or a counted computed read', () => {
@@ -1259,11 +1275,12 @@ const productAiIdentifierPattern = new RegExp([
   ['\\bplatform\\.cl', 'aude\\.com/docs/en/(?:about-cl', 'aude/pricing|build-with-cl', 'aude/structured-outputs|api/errors)\\b'],
 ].map((parts) => parts.join('')).join('|'), 'gi');
 // Private notes stores, the private design-spec label and the maintainer's personal handle and
-// first name stay out of tracked text; the legal pages and licence notice name the controller.
+// first name stay out of tracked text; only the legal pages name the controller, and the licence
+// notice names the public handle.
 const privateIdentityPattern = new RegExp([
   ['\\bva', 'ult\\b'], ['final', '-spec'], ['ubar', 'in'], ['ut', 'ku'],
 ].map((parts) => parts.join('')).join('|'), 'i');
-const privateIdentityAllowlist = new Set(['LICENSE', 'docs/privacy-policy.md', 'docs/tr/privacy-policy.md']);
+const privateIdentityAllowlist = new Set(['docs/privacy-policy.md', 'docs/tr/privacy-policy.md']);
 const processTraceAllowlist = new Set([
   'apps/mobile/src/features/recommendation/domain/insight-sentence.ts',
   'apps/mobile/src/features/recommendation/domain/insight-sentence.test.mjs',

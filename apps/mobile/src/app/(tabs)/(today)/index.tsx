@@ -44,7 +44,6 @@ const outfitDetailHref = (id: string, fromBand?: boolean, colors?: PaintedColors
 
 export default function TodayRoute() {
   const { language, hour12 } = useLocalization();
-  const clock = useForegroundClock();
   const tap = useSingleTap();
   const push = tap.push;
   const {
@@ -55,6 +54,7 @@ export default function TodayRoute() {
     resolvedDressStyle,
     activeDeparture,
   } = useRecommendationApplication();
+  const clock = useForegroundClock(undefined, activeDeparture?.updatedAt);
   const { state: weatherState } = useWeatherApplication();
   const { state: profileState } = useProfileApplication();
   const namePrompt = useNamePrompt();
@@ -133,6 +133,7 @@ export default function TodayRoute() {
       laterReadyLine={showsLaterReadyLine(state, activeDeparture)
         ? eveningLaterReadyLine(activeDeparture ?? null, clock, language, hour12) : null}
       updatingDayType={dayTypeUpdating(recommendationState, resolvedDressStyle)}
+      updatingEvening={currentDressingDayKey !== null && isEveningDressingDayKey(currentDressingDayKey)}
       firstDressingDay={isFirstDressingDay(profile, currentDressingDayKey)}
       awaitingDayQuestion={pendingDayQuestion !== null}
       state={state}

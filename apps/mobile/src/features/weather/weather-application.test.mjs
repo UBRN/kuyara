@@ -1315,7 +1315,7 @@ test('weather_refreshed reports each trigger and condition on success', async ()
   assert.deepEqual(captured, [{
     name: 'weather_refreshed',
     properties: {
-      schema_version: 5,
+      schema_version: 6,
       trigger_method: 'automatic_no_cache',
       result: 'success',
       condition_category: 'clear',
@@ -1327,7 +1327,7 @@ test('weather_refreshed reports each trigger and condition on success', async ()
   assert.deepEqual(captured, [{
     name: 'weather_refreshed',
     properties: {
-      schema_version: 5,
+      schema_version: 6,
       trigger_method: 'manual',
       result: 'success',
       condition_category: 'clear',
@@ -1416,7 +1416,7 @@ test('weather_refreshed reports failure_no_snapshot and failure_kept_last_known'
   await settle();
   assert.deepEqual(captured, [{
     name: 'weather_refreshed',
-    properties: { schema_version: 5, trigger_method: 'automatic_no_cache', result: 'failure_no_snapshot' },
+    properties: { schema_version: 6, trigger_method: 'automatic_no_cache', result: 'failure_no_snapshot' },
   }]);
 
   const cached = snapshotFor(istanbul, '2026-07-30T09:00:00.000Z');
@@ -1431,7 +1431,7 @@ test('weather_refreshed reports failure_no_snapshot and failure_kept_last_known'
   await settle();
   assert.deepEqual(captured, [{
     name: 'weather_refreshed',
-    properties: { schema_version: 5, trigger_method: 'automatic_stale', result: 'failure_kept_last_known' },
+    properties: { schema_version: 6, trigger_method: 'automatic_stale', result: 'failure_kept_last_known' },
   }]);
 });
 
@@ -1578,3 +1578,115 @@ test('a snapshot read failure while selecting a place is treated as no cache and
   assert.equal(harness.controller.getSnapshot().snapshot.locationKey, london.locationKey);
   assert.equal(harness.controller.getSnapshot().refreshFailure, null);
 });
+
+test('a place picked while "Use my current location" is still finding the device wins, and the late fix is dropped', async () => {
+  const harness = createHarness({ permissionState: { kind: 'granted', accuracy: 'approximate' } });
+  await harness.controller.initialize();
+  let answerLookup;
+  harness.deviceLocation.getCurrentLocation = () => new Promise((resolve) => { answerLookup = resolve; });
+  const lookup = harness.controller.beginDeviceLocationSelection();
+  await settle();
+  assert.equal(harness.controller.getSnapshot().isSelectingLocation, true);
+  await harness.controller.selectPlaceSearchResult(searchedPlace);
+  assert.equal(harness.controller.getSnapshot().activeLocation?.catalogId, searchedPlace.id);
+  answerLookup({
+    kind: 'success',
+    location: {
+      source: 'device', accuracy: 'approximate', locationKey: 'device:3998:3277',
+      coordinates: { latitudeE2: 3998, longitudeE2: 3277 }, timeZone: 'Europe/Istanbul',
+    },
+  });
+  await lookup;
+  await settle();
+  assert.equal(harness.controller.getSnapshot().activeLocation.catalogId, searchedPlace.id);
+  assert.equal((await harness.repository.getActiveLocation()).catalogId, searchedPlace.id);
+  assert.equal(harness.controller.getSnapshot().isSelectingLocation, false);
+  assert.equal(harness.controller.getSnapshot().locationFlow, 'idle');
+});
+
+for (const timing of ['before the save', 'after the save', 'during a retry']) {
+  test(`a failed city pick keeps the device forecast when the cache read finishes ${timing}`, async () => {
+    const active = getManualLocation('sample.ankara');
+    const device = snapshotFor(travelledFrom, '2026-07-30T09:55:00.000Z');
+    const { controller, repository, calls } = createHarness({
+      active, snapshots: [snapshotFor(active, '2026-07-30T10:00:00.000Z'), device],
+      locationResult: { kind: 'success', location: travelledFrom },
+    });
+    await controller.initialize();
+    const reading = Promise.withResolvers();
+    const resume = Promise.withResolvers();
+    const read = repository.getSnapshot;
+    repository.getSnapshot = async (profile, key) => {
+      reading.resolve();
+      await resume.promise;
+      return read(profile, key);
+    };
+    const lookup = controller.beginDeviceLocationSelection();
+    await reading.promise;
+    if (timing === 'during a retry') {
+      repository.setActiveLocation = async () => { throw new Error('storage failure'); };
+      await controller.selectPlaceSearchResult(searchedPlace);
+      assert.equal(controller.getSnapshot().locationFlow, 'selection-failed');
+    }
+    const save = Promise.withResolvers();
+    repository.setActiveLocation = () => save.promise;
+    const pick = controller.selectPlaceSearchResult(searchedPlace);
+    if (timing === 'after the save') {
+      save.reject(new Error('storage failure'));
+      await pick;
+      resume.resolve();
+    } else {
+      resume.resolve();
+      await settle();
+      assert.equal(controller.getSnapshot().selectionSource, 'manual');
+      save.reject(new Error('storage failure'));
+    }
+    await Promise.all([lookup, pick]);
+    const state = controller.getSnapshot();
+    assert.equal(state.locationFlow, 'selection-failed');
+    assert.equal(state.isSelectingLocation, false);
+    assert.deepEqual(state.activeLocation, travelledFrom);
+    assert.deepEqual(state.activeLocation, await repository.getActiveLocation());
+    assert.equal(state.snapshot.locationKey, device.locationKey);
+    assert.equal(state.freshness, 'fresh');
+    assert.equal(calls.provider, 0);
+  });
+}
+
+for (const stage of ['permission check', 'permission request', 'device save', 'device cache read']) {
+  test(`a city picked during the ${stage} wins in storage and on screen`, async () => {
+    const { controller, repository, deviceLocation, calls } = createHarness();
+    await controller.initialize();
+    const held = Promise.withResolvers();
+    const granted = { kind: 'granted', accuracy: 'approximate' };
+    if (stage === 'permission check') deviceLocation.getPermissionState = () => held.promise;
+    if (stage === 'permission request') deviceLocation.requestForegroundPermission = () => held.promise;
+    if (stage === 'device save') {
+      const save = repository.setActiveLocation;
+      repository.setActiveLocation = async (profile, location) => {
+        if (location.source === 'device') await held.promise;
+        return save(profile, location);
+      };
+    }
+    if (stage === 'device cache read') {
+      repository.getSnapshot = async (_profile, key) => {
+        if (key.startsWith('device:')) await held.promise;
+        return null;
+      };
+    }
+    const lookup = controller.beginDeviceLocationSelection();
+    await settle();
+    assert.equal(controller.getSnapshot().isSelectingLocation, true);
+    const pick = controller.selectPlaceSearchResult(searchedPlace);
+    await settle();
+    held.resolve(granted);
+    await Promise.all([lookup, pick]);
+    await settle();
+    assert.equal(controller.getSnapshot().activeLocation?.catalogId, searchedPlace.id);
+    assert.equal((await repository.getActiveLocation()).catalogId, searchedPlace.id);
+    assert.equal(controller.getSnapshot().snapshot.locationKey, 'manual:place.745044');
+    assert.equal(controller.getSnapshot().isSelectingLocation, false);
+    assert.equal(calls.provider, 1);
+    if (stage.startsWith('permission')) assert.equal(calls.lookups, 0);
+  });
+}

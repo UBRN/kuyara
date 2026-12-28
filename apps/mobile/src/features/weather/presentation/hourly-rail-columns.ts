@@ -1,7 +1,12 @@
 import { weatherLocalDateKey } from '@kuyara/contracts';
 
 import { resolveDaypart } from '@/features/weather/domain/atmosphere-state';
-import type { HourlyWeather, NormalizedCoordinates, WeatherSnapshot } from '@/features/weather/domain/weather';
+import {
+  readingForNow,
+  type HourlyWeather,
+  type NormalizedCoordinates,
+  type WeatherSnapshot,
+} from '@/features/weather/domain/weather';
 import type { TemperatureUnit } from '@/localization/device-locale';
 import type { AppMessages, SupportedLanguage } from '@/localization/messages';
 import { formatClockTime, formatSpokenClockTime } from '@/presentation/format-clock-time';
@@ -46,7 +51,8 @@ export function hourlyTimeEmphasis(index: number, newLocalDay: boolean): HourlyT
 
 /**
  * The rail's columns: every hour of the snapshot not yet ended at `now`, read in the
- * place's own time zone. Built from frozen inputs only, so the screen can keep them while
+ * place's own time zone. "Now" shows the reading that stands for now, so it agrees with the
+ * hero while the snapshot is fresh: the observation, and once stale the hour's forecast. Built from frozen inputs only, so the screen can keep them while
  * only its refresh state changes.
  */
 export function hourlyRailColumns(
@@ -58,7 +64,10 @@ export function hourlyRailColumns(
   const { copy, hour12, language, temperatureUnit, unitName } = wording;
   const { timeZone } = snapshot;
   const hours = remainingHourlyForecast(snapshot.hourly, now);
-  return hours.map((hour, index): HourlyRailColumn => {
+  return hours.map((forecastHour, index): HourlyRailColumn => {
+    const hour = index === 0
+      ? { ...readingForNow(snapshot, new Date(now).toISOString()), forecastAt: forecastHour.forecastAt }
+      : forecastHour;
     const newLocalDay = startsNewLocalDay(hours, index, timeZone);
     const timeEmphasis = hourlyTimeEmphasis(index, newLocalDay);
     const clockTime = formatClockTime(hour.forecastAt, language, hour12, timeZone);

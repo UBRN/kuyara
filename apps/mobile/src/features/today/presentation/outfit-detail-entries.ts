@@ -1,7 +1,7 @@
 import { garmentColorFamiliesBySlot, type GarmentOutfitPalette } from '@/garment-art';
 import type { ColorFamily } from '@/features/catalog/domain/garment-taxonomy';
 import type { createTodayPresentation } from '@/features/today/presentation/today-presentation';
-import { matchPieceOwnership } from '@/features/wardrobe/domain/garment-type-ownership';
+import { matchPieceOwnership, pieceSheetMatch } from '@/features/wardrobe/domain/garment-type-ownership';
 import type { WardrobeItem } from '@/features/wardrobe/domain/wardrobe-item';
 import type { PieceSheetTarget } from '@/features/wardrobe/presentation/piece-edit-sheet';
 import type { getMessages } from '@/localization/messages';
@@ -44,7 +44,7 @@ export function pieceEntries(
       name: piece.item,
       slot: piece.slot,
       suggestedColorFamily: colorFamily,
-      match,
+      match: pieceSheetMatch(match, colorFamily, wardrobeItems),
     };
     return [{
       piece,

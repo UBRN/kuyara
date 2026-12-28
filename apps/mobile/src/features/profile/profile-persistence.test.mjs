@@ -702,7 +702,7 @@ test('application controller classifies and logs each bootstrap failure stage on
     const expectedMessage = originalMessage.replace(/[\r\n]+/g, ' ').slice(0, 200);
     assert.deepEqual(controller.getSnapshot(), {
       status: 'error',
-      report: { stage: reason, errorName: 'BootstrapFailure', errorMessage: expectedMessage },
+      report: { stage: reason, errorName: 'BootstrapFailure', errorMessage: expectedMessage, databaseFailure: null },
     });
     assert.equal(expectedMessage.length, 200);
     assert.equal(expectedMessage.includes('\n'), false);
@@ -719,6 +719,32 @@ test('application controller classifies and logs each bootstrap failure stage on
 
   assert.equal(consoleCalls.length, 3);
   assert.equal(telemetryCalls.length, 3);
+});
+
+test('application controller names a full disk or a damaged database file at any stage', async (t) => {
+  const originalConsoleError = console.error;
+  console.error = () => undefined;
+  t.after(() => { console.error = originalConsoleError; });
+  // The shapes expo-sqlite rejects with: a statement names its result code, exec only SQLite's errmsg.
+  const statementError = (code, errmsg) => new Error(`Calling the 'runAsync' function has failed\n→ Caused by: Error code ${code}: ${errmsg}`);
+  const execError = (errmsg) => new Error(`Calling the 'execAsync' function has failed\n→ Caused by: ${errmsg}`);
+
+  for (const [reason, cause, databaseFailure] of [
+    ['migration', execError('database or disk is full'), 'disk-full'],
+    ['database-open', statementError(26, 'file is not a database'), 'corrupt'],
+    ['profile-load', statementError(11, 'database disk image is malformed'), 'corrupt'],
+    ['migration', execError('database disk image is malformed'), 'corrupt'],
+    ['migration', statementError(5, 'database is locked'), null],
+  ]) {
+    const controller = new ProfileApplicationController(
+      reason === 'profile-load'
+        ? async () => ({ getOrCreateProfile: async () => { throw cause; } })
+        : async () => { throw new ProfileBootstrapError(reason, cause); },
+    );
+    await controller.initialize();
+    assert.equal(controller.getSnapshot().report.stage, reason);
+    assert.equal(controller.getSnapshot().report.databaseFailure, databaseFailure);
+  }
 });
 
 test('application controller retry reaches ready and coalesces a concurrent retry', async (t) => {

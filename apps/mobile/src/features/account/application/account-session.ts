@@ -34,6 +34,7 @@ export const signedOut: AccountScreensSnapshot = {
   cardDismissed: false,
   session: { kind: 'signedOut', notice: null },
   signIn: { kind: 'idle' },
+  addingProvider: false,
   deletion: 'idle',
   sheet: null,
   result: null,
@@ -221,6 +222,8 @@ export function createAccountSessionManager({
   let snapshot: AccountScreensSnapshot = signedOut;
   let identity: AuthSession | null = null;
   let signInRequest = 0;
+  /** A link survives a token refresh, but not signing out and back in to the same account. */
+  let providerRequest = 0;
   /** The sign-in request whose provider exchange is still running and may yet store a session. */
   let exchanging: number | null = null;
   /** An abandoned exchange stored a session nothing adopted; the next sign-in to settle ends it. */
@@ -373,19 +376,20 @@ export function createAccountSessionManager({
   const holdsApple = async (session: AuthSession) => (await appleMark.userId().catch(() => null)) === session.userId;
   /**
    * What every end of a session on this phone clears: the session, a pass waiting for a token, a
-   * sign-in waiting for its consent question and the question with its sheet, the question's
+   * sign-in waiting for its consent question, the account sheet and its result, the question's
    * mark and the Apple mark.
    */
   const forgetSession = async () => {
     identity = null;
+    providerRequest += 1;
     waitingForToken = null;
     awaitingConsent = null;
     unfinishedAppleDeletion = null;
     resultHost = null;
     await markQuestion(false);
     await markApple(null);
-    const asking = snapshot.consent.prompt === 'signIn';
-    update({ consent: noConsentPrompt, signIn: { kind: 'idle' }, deletion: 'idle', ...(asking ? { sheet: null, result: null } : {}) });
+    update({ consent: noConsentPrompt, signIn: { kind: 'idle' }, addingProvider: false, deletion: 'idle',
+      sheet: null, result: null });
   };
   /**
    * ADR 0041 section 5, for a session the app restores: the app was closed while the consent
@@ -672,16 +676,31 @@ export function createAccountSessionManager({
     },
     syncNow: () => { void runSync('manual'); },
     async addProvider(provider) {
-      if (!identity || identity.providers.includes(provider)) return 'unchanged';
+      if (!identity || snapshot.addingProvider || identity.providers.includes(provider)) return 'unchanged';
+      const session = identity;
+      const request = ++providerRequest;
+      const current = () => request === providerRequest && isCurrent(session);
+      update({ addingProvider: true });
+      if (signedIn()?.addFailed) updateSession({ addFailed: undefined });
       try {
-        identity = await auth.addProvider(provider);
+        const linked = await auth.addProvider(provider);
+        if (!current() || linked.userId !== session.userId) return 'unchanged';
+        identity = linked;
         updateSession({ providers: identity.providers });
         if (provider === 'apple') await markApple(identity.userId);
         return 'linked';
       } catch (error) {
-        // ADR 0041 section 1: an identity another account owns gets the system alert; any other
-        // failure leaves the current session unchanged without a word.
-        return error instanceof AccountProviderError && error.code === 'identityTaken' ? 'identityTaken' : 'unchanged';
+        if (!current()) return 'unchanged';
+        // ADR 0041 section 1: an identity another account owns gets the system alert, a cancel
+        // changes nothing, and any other failure leaves the link unconfirmed.
+        if (error instanceof AccountProviderError) {
+          if (error.code === 'identityTaken') return 'identityTaken';
+          if (error.code === 'cancelled') return 'unchanged';
+        }
+        updateSession({ addFailed: provider });
+        return 'failed';
+      } finally {
+        if (request === providerRequest) update({ addingProvider: false });
       }
     },
     async signOut() {

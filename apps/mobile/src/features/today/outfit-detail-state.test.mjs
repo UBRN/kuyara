@@ -8,8 +8,8 @@ import {
   detailOutfit,
   ideaDetail,
   outfitWornState,
-  previewIsThisMorning,
-  tomorrowDetailIsThisMorning,
+  previewPeriod,
+  tomorrowDetailPeriod,
   tomorrowDetailState,
   wornOutfitOrNull,
 } from './application/outfit-detail-state.ts';
@@ -60,10 +60,10 @@ test('tomorrow detail is unavailable without the preview, the place, its forecas
 
 test('tomorrow detail is titled this morning only between midnight and 04:00 of its own day', () => {
   const state = tomorrowDetailState(weather, preview, '2026-08-13T06:10:00.000Z');
-  assert.equal(tomorrowDetailIsThisMorning(state, Date.parse('2026-08-13T22:30:00.000Z')), true);
-  assert.equal(tomorrowDetailIsThisMorning(state, Date.parse('2026-08-14T02:00:00.000Z')), false);
-  assert.equal(tomorrowDetailIsThisMorning(state, Date.parse('2026-08-13T18:00:00.000Z')), false);
-  assert.equal(tomorrowDetailIsThisMorning({ kind: 'unavailable' }, Date.parse('2026-08-13T22:30:00.000Z')), false);
+  assert.equal(tomorrowDetailPeriod(state, Date.parse('2026-08-13T22:30:00.000Z')), 'morning');
+  assert.equal(tomorrowDetailPeriod(state, Date.parse('2026-08-14T02:00:00.000Z')), 'today');
+  assert.equal(tomorrowDetailPeriod(state, Date.parse('2026-08-13T18:00:00.000Z')), 'tomorrow');
+  assert.equal(tomorrowDetailPeriod({ kind: 'unavailable' }, Date.parse('2026-08-13T22:30:00.000Z')), 'tomorrow');
 });
 
 test('a detail route finds its outfit by option id, with its place among the three', () => {
@@ -114,11 +114,11 @@ test('the Closet seed offer stands while the Closet is empty and once after it f
 });
 
 test('the coming morning is "this morning" up to 03:59 and not from 04:00', () => {
-  const morning = (iso) => previewIsThisMorning(Date.parse(iso), 'UTC', '2026-08-14');
-  assert.equal(morning('2026-08-14T03:59:00.000Z'), true);
-  assert.equal(morning('2026-08-14T04:00:00.000Z'), false);
-  assert.equal(morning('2026-08-13T17:59:00.000Z'), false);
-  assert.equal(morning('2026-08-13T18:00:00.000Z'), false);
+  const period = (iso) => previewPeriod(Date.parse(iso), 'UTC', '2026-08-14');
+  assert.equal(period('2026-08-14T03:59:00.000Z'), 'morning');
+  assert.equal(period('2026-08-14T04:00:00.000Z'), 'today');
+  assert.equal(period('2026-08-13T17:59:00.000Z'), 'tomorrow');
+  assert.equal(period('2026-08-13T18:00:00.000Z'), 'tomorrow');
 });
 
 test('an idea from "More ideas" opens as kuyara\'s on-device outfit, alone and without a place among the three', () => {

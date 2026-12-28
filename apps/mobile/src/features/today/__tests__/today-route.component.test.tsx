@@ -146,6 +146,7 @@ jest.mock('expo-router/build/global-state/useRouterActions', () => ({
 }));
 
 const mockStackScreen = jest.fn();
+const mockDismissTo = jest.fn();
 const mockDispatch = jest.fn();
 const mockNavigationListeners = new Map<string, (event: { data: { closing: boolean } }) => void>();
 let mockFocused = true;
@@ -154,6 +155,7 @@ jest.mock('expo-router', () => {
   return {
     // Today's alternatives are the library's own links.
     Link: jest.requireActual('expo-router').Link,
+    router: { dismissTo: (href: string) => mockDismissTo(href) },
     usePreventZoomTransitionDismissal: jest.fn(),
     Stack: {
       Screen: (props: unknown) => { mockStackScreen(props); return null; },
@@ -682,11 +684,11 @@ test('Today offers the alert opt-in once, and each action answers the offer', as
   expect(acceptAnalytics.analytics.captures
     .filter(({ name }) => name !== 'screen_viewed' && name !== 'recommendation_viewed')
     .map(({ properties }) => properties)).toEqual([
-    { schema_version: 5, outcome: 'accepted', kind: 'precipitation_onset' },
-    { schema_version: 5, outcome: 'enabled' },
-    { schema_version: 5, setting_name: 'notifications_enabled', new_value: true },
-    { schema_version: 5, setting_name: 'morning_briefing_enabled', new_value: true },
-    { schema_version: 5, feature_name: 'notifications' },
+    { schema_version: 6, outcome: 'accepted', kind: 'precipitation_onset' },
+    { schema_version: 6, outcome: 'enabled' },
+    { schema_version: 6, setting_name: 'notifications_enabled', new_value: true },
+    { schema_version: 6, setting_name: 'morning_briefing_enabled', new_value: true },
+    { schema_version: 6, feature_name: 'notifications' },
   ]);
   // ADR 0004: an accepted offer ends on the Notifications surface, where both kinds are on.
   expect(mockPush).toHaveBeenCalledWith('/settings/notifications');
@@ -710,7 +712,7 @@ test('Today offers the alert opt-in once, and each action answers the offer', as
   expect(dismissAnalytics.analytics.captures
     .filter(({ name }) => name === 'weather_alert_offer_resolved')
     .map(({ properties }) => properties)).toEqual([
-    { schema_version: 5, outcome: 'dismissed', kind: 'morning_briefing' },
+    { schema_version: 6, outcome: 'dismissed', kind: 'morning_briefing' },
   ]);
 });
 
@@ -946,7 +948,7 @@ test('Today reports screen_viewed and recommendation_viewed once while a recomme
   expect(names.filter((name) => name === 'recommendation_viewed')).toHaveLength(1);
   const viewed = productAnalytics.analytics.captures.find((c) => c.name === 'recommendation_viewed');
   expect(viewed?.properties).toEqual({
-    schema_version: 5,
+    schema_version: 6,
     generation_mode: todayRecommendation.generationMode === 'ai-assisted' ? 'ai_assisted' : 'deterministic_fallback',
     cache_state: 'fresh',
     outfit_count: 3,
@@ -1936,8 +1938,8 @@ test('a pending morning answer with a recommendation failure stays unavailable a
     ({ name }) => name === 'error_shown' || name === 'error_recovered',
   );
   expect(errors.map(({ properties }) => properties)).toEqual([
-    { schema_version: 5, surface: 'recommendation', failure_category: 'unavailable', occurrence_count: 1 },
-    { schema_version: 5, surface: 'recommendation', failure_category: 'unavailable' },
+    { schema_version: 6, surface: 'recommendation', failure_category: 'unavailable', occurrence_count: 1 },
+    { schema_version: 6, surface: 'recommendation', failure_category: 'unavailable' },
   ]);
 });
 
@@ -2212,7 +2214,7 @@ test.each(['smart', 'formal'] as const)(
       'profile-one', '2026-09-24', dayType, 'morning', ['minimal']);
     // Taxonomy 5.5: one written choice, one event, the styles never reported.
     expect(capturesOf(productAnalytics, 'day_style_changed'))
-      .toEqual([{ schema_version: 5, dress_style: dayType, choice_source: 'morning' }]);
+      .toEqual([{ schema_version: 6, dress_style: dayType, choice_source: 'morning' }]);
     await act(async () => { await Promise.resolve(); });
     // Every generation after the answer asks for both answers; none for the old day.
     for (const [, input] of refresh.mock.calls) {
@@ -2786,7 +2788,7 @@ test.each([
     expect(mockChoiceUpsert).toHaveBeenCalledTimes(1);
     expect(mockChoiceUpsert).toHaveBeenCalledWith('profile-one', nextKey, 'smart', 'chip');
     expect(capturesOf(productAnalytics, 'day_style_changed'))
-      .toEqual([{ schema_version: 5, dress_style: 'smart', choice_source: 'chip' }]);
+      .toEqual([{ schema_version: 6, dress_style: 'smart', choice_source: 'chip' }]);
     expect(refresh).toHaveBeenCalledTimes(1);
     expect(refresh.mock.calls[0][0]).toBe('regenerate');
     expect(refresh.mock.calls[0][1]).toMatchObject({ localDayKey: nextKey, dressStyle: 'smart' });
@@ -2850,6 +2852,87 @@ test.each([
   } finally {
     history.mockRestore();
     refresh.mockRestore();
+  }
+});
+
+test.each([
+  ['usual', 'smart', undefined],
+  ['close', 'smart', undefined],
+  ['formal', 'formal', undefined],
+  ['pick-styles', 'smart', ['sporty']],
+] as const)('turning the questions back on checks for a change in formality or styles after %s', async (
+  action, formality, styles,
+) => {
+  const saved = recommendationReady();
+  if (saved.status !== 'ready' || !saved.snapshot) throw new Error('Expected saved fixture');
+  mockRecommendationSnapshot = { ...saved.snapshot, localDayKey: '2026-09-24' };
+  mockChoiceUpsert.mockImplementation(async (localProfileId, dayKey, formality, source, styleAesthetics) => ({
+    localProfileId, dayKey, formality, source, styleAesthetics: styleAesthetics ?? null,
+  }));
+  const history = jest.spyOn(SqliteOutfitHistoryRepository.prototype, 'lastSeven').mockResolvedValue([]);
+  const refresh = jest.spyOn(RecommendationApplicationController.prototype, 'refresh')
+    .mockImplementation(() => new Promise(() => undefined));
+  const props = { productAnalytics: createProductAnalytics(), recommendation: saved,
+    liveRecommendationProvider: true, wardrobe: wardrobeValue(), weather: weatherValue() };
+  const tree = (morningSheetEnabled: boolean) => (
+    <Providers {...props} profile={profileValue({ morningSheetEnabled })}><TodayRoute /></Providers>
+  );
+  try {
+    const view = await render(tree(false));
+    expect(await view.findByTestId('today-outfit-list')).toBeOnTheScreen();
+    expect(view.queryByTestId('daily-formality-sheet')).toBeNull();
+    await view.rerender(tree(true));
+    await fireEvent.press(await view.findByTestId(`daily-formality-${action}`));
+    if (styles) {
+      await fireEvent.press(view.getByTestId('daily-formality-styles-sporty'));
+      await fireEvent.press(view.getByTestId('daily-formality-styles-done'));
+    }
+    await waitFor(() => expect(view.queryByTestId('daily-formality-sheet')).toBeNull());
+    expect(mockChoiceUpsert).toHaveBeenCalledTimes(1);
+    expect(mockChoiceUpsert).toHaveBeenCalledWith('profile-one', '2026-09-24', formality, 'morning', styles);
+    if (formality === 'smart' && !styles) {
+      expect(refresh).not.toHaveBeenCalled();
+      expect(view.getByTestId('today-outfit-list')).toBeOnTheScreen();
+    } else {
+      expect(refresh).toHaveBeenCalledTimes(1);
+      expect(refresh).toHaveBeenCalledWith('dress-style-changed',
+        expect.objectContaining({ dressStyle: formality, styleAesthetics: styles ?? [] }));
+    }
+  } finally {
+    history.mockRestore();
+    refresh.mockRestore();
+  }
+});
+
+test('a usual answer after the hour starts the first outfit at the answer time', async () => {
+  jest.useFakeTimers({ now: new Date('2026-09-24T10:59:00.000Z'),
+    doNotFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'] });
+  const answeredAt = '2026-09-24T11:01:00.000Z';
+  mockChoiceUpsert.mockImplementation(async (localProfileId, dayKey, formality, source) => ({
+    localProfileId, dayKey, formality, source, styleAesthetics: null, updatedAt: answeredAt,
+  }));
+  const history = jest.spyOn(SqliteOutfitHistoryRepository.prototype, 'lastSeven').mockResolvedValue([]);
+  const refresh = jest.spyOn(RecommendationApplicationController.prototype, 'refresh')
+    .mockImplementation(() => new Promise(() => undefined));
+  try {
+    const view = await render(
+      <Providers productAnalytics={createProductAnalytics()}
+        profile={profileValue({ morningSheetEnabled: true, styleAesthetics: ['classic'] })}
+        recommendation={recommendationReady()} liveRecommendationProvider
+        wardrobe={wardrobeValue()} weather={weatherValue()}>
+        <TodayRoute />
+      </Providers>,
+    );
+    const usual = await view.findByTestId('daily-formality-usual');
+    expect(refresh).not.toHaveBeenCalled();
+    jest.setSystemTime(new Date(answeredAt));
+    await fireEvent.press(usual);
+    await waitFor(() => expect(refresh).toHaveBeenCalledTimes(1));
+    expect(refresh.mock.calls[0][1].now).toBe(answeredAt);
+  } finally {
+    history.mockRestore();
+    refresh.mockRestore();
+    jest.useRealTimers();
   }
 });
 
@@ -3246,6 +3329,19 @@ test('a day-type change dims the outfit and says it is updating until the new on
   expect(view.queryByTestId('today-updating-status')).toBeNull();
 });
 
+// The evening answer says so: its updating line names an evening, not a day.
+test('an evening day-type change says it is updating for an evening', async () => {
+  const view = await render(
+    <Providers productAnalytics={createProductAnalytics()} profile={profileValue()}
+      recommendation={recommendationReady({ isRefreshing: true })} resolvedDressStyle="formal"
+      dressingDayKey="2026-08-13:evening" dressingDayChoiceReady
+      wardrobe={wardrobeValue()} weather={weatherValue()}>
+      <TodayRoute />
+    </Providers>,
+  );
+  expect(view.getByTestId('today-updating-status')).toHaveTextContent('Updating for a Formal evening…');
+});
+
 test('Today marks a rendered recommendation for the consent gate once', async () => {
   const markRecommendationShown = jest.fn();
   const props = {
@@ -3391,7 +3487,7 @@ test('pull-to-refresh retries an unavailable recommendation after weather settle
   ).toBe(false));
   expect(productAnalytics.analytics.captures.find(({ name }) =>
     name === 'retry_after_failure_triggered')?.properties).toEqual({
-    schema_version: 5, surface: 'today', attempt_number: 1, result: 'failure',
+    schema_version: 6, surface: 'today', attempt_number: 1, result: 'failure',
   });
 });
 
@@ -3425,7 +3521,7 @@ test('pull-to-refresh skips retry when an outfit arrives during weather refresh'
   expect(recommendationRefresh).not.toHaveBeenCalled();
   expect(productAnalytics.analytics.captures.find(({ name }) =>
     name === 'retry_after_failure_triggered')?.properties).toEqual({
-    schema_version: 5, surface: 'today', attempt_number: 1, result: 'success',
+    schema_version: 6, surface: 'today', attempt_number: 1, result: 'success',
   });
 });
 
@@ -3465,7 +3561,7 @@ test('pull-to-refresh clears a saved outfit failure when its approved inputs are
   expect(result.getByTestId('today-freshness')).not.toHaveTextContent(/Couldn’t refresh/);
   expect(productAnalytics.analytics.captures.find(({ name }) =>
     name === 'retry_after_failure_triggered')?.properties).toEqual({
-    schema_version: 5, surface: 'today', attempt_number: 1, result: 'success',
+    schema_version: 6, surface: 'today', attempt_number: 1, result: 'success',
   });
 });
 
@@ -3507,7 +3603,7 @@ test('a failed weather refresh with the same snapshot skips recommendation regen
   expect(result.getByTestId('today-freshness')).toHaveTextContent(/Couldn’t refresh/);
   expect(productAnalytics.analytics.captures.find(({ name }) =>
     name === 'retry_after_failure_triggered')?.properties).toEqual({
-    schema_version: 5, surface: 'today', attempt_number: 1, result: 'failure',
+    schema_version: 6, surface: 'today', attempt_number: 1, result: 'failure',
   });
 });
 
@@ -3667,6 +3763,38 @@ test('a Today mounted with the app active evaluates as foreground once at focus'
   }
 });
 
+test('a Later choice made seconds after opening Today shows its ready time without refocusing', async () => {
+  const ready = recommendationReady();
+  if (ready.status !== 'ready' || !ready.snapshot) throw new Error('fixture');
+  const updatedAt = '2026-08-13T18:30:20.000Z';
+  const departure = {
+    id: 'departure-one', localProfileId: 'profile-one', dayKey: '2026-08-13:evening',
+    departureAt: '2026-08-13T19:00:00.000Z', timeZone: 'Europe/Istanbul',
+    createdAt: updatedAt, updatedAt, deletedAt: null,
+  };
+  const props = {
+    productAnalytics: createProductAnalytics(), profile: profileValue(),
+    wardrobe: wardrobeValue(), weather: weatherValue(),
+  };
+  jest.useFakeTimers({ now: new Date('2026-08-13T18:30:00.000Z'),
+    doNotFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'] });
+  try {
+    const view = await render(<Providers {...props} recommendation={ready}><TodayRoute /></Providers>);
+    expect(view.queryByTestId('today-later-ready')).toBeNull();
+    jest.setSystemTime(new Date(updatedAt));
+    await view.rerender(
+      <Providers {...props} activeDeparture={departure}
+        recommendation={{ ...ready, snapshot: { ...ready.snapshot, coverageStart: departure.departureAt } }}>
+        <TodayRoute />
+      </Providers>,
+    );
+    expect(view.getByTestId('today-later-ready')).toHaveTextContent(
+      'Your outfit for 22:00 has been ready since 21:30');
+  } finally {
+    jest.useRealTimers();
+  }
+});
+
 test('an evening Later choice explains its departure and ready times on Today', async () => {
   const ready = recommendationReady();
   if (ready.status !== 'ready' || !ready.snapshot) throw new Error('fixture');
@@ -3694,6 +3822,31 @@ test('an evening Later choice explains its departure and ready times on Today', 
   } finally {
     jest.useRealTimers();
   }
+});
+
+// A one-part path the app does not have reaches detail as an outfit id, never the not-found route.
+test.each([
+  ['a text no outfit id is written as', 'settingz', true],
+  ['a text with a colon that no outfit id is written as', 'settings:foo', true],
+  ['the hashed form of an outfit id', 'outfit:0123456789abcdef', false],
+])('outfit detail opened on %s', async (_name, id, leaves) => {
+  mockParams = { id };
+  mockDismissTo.mockClear();
+
+  const view = await render(
+    <Providers
+      productAnalytics={createProductAnalytics()}
+      profile={profileValue()}
+      recommendation={recommendationReady()}
+      wardrobe={wardrobeValue()}
+      weather={weatherValue()}>
+      <OutfitDetailRoute />
+    </Providers>,
+  );
+
+  // An id of a released form that is no longer offered still says so.
+  expect(view.queryByText(messages.en.today.replacedOutfitTitle) === null).toBe(leaves);
+  expect(mockDismissTo.mock.calls).toEqual(leaves ? [['/']] : []);
 });
 
 test('focusing outfit detail re-evaluates the local day and weather freshness', async () => {
@@ -3788,7 +3941,7 @@ test('refreshing while Today shows stale weather and a failed attempt reports re
   ).toBe(true));
   const retry = productAnalytics.analytics.captures.find((c) => c.name === 'retry_after_failure_triggered');
   expect(retry?.properties).toEqual({
-    schema_version: 5, surface: 'today', attempt_number: 1, result: 'failure',
+    schema_version: 6, surface: 'today', attempt_number: 1, result: 'failure',
   });
   expect(productAnalytics.analytics.captures.some((c) => c.name === 'manual_refresh_triggered')).toBe(false);
 });
@@ -3843,11 +3996,11 @@ test('a fully unavailable Today buffers error_shown until recovery, which emits 
 
   const shown = productAnalytics.analytics.captures.find((c) => c.name === 'error_shown');
   expect(shown?.properties).toEqual({
-    schema_version: 5, surface: 'today', failure_category: 'offline', occurrence_count: 1,
+    schema_version: 6, surface: 'today', failure_category: 'offline', occurrence_count: 1,
   });
   expect(productAnalytics.analytics.captures).toContainEqual({
     name: 'error_recovered',
-    properties: { schema_version: 5, surface: 'today', failure_category: 'offline' },
+    properties: { schema_version: 6, surface: 'today', failure_category: 'offline' },
     options: undefined,
   });
   // `error_shown` is emitted before `error_recovered` for the same pair (taxonomy 5.10).
@@ -3883,8 +4036,8 @@ test('a visible recommendation failure uses only the recommendation error surfac
     ({ name }) => name === 'error_shown' || name === 'error_recovered',
   );
   expect(errors.map(({ properties }) => properties)).toEqual([
-    { schema_version: 5, surface: 'recommendation', failure_category: 'unavailable', occurrence_count: 1 },
-    { schema_version: 5, surface: 'recommendation', failure_category: 'unavailable' },
+    { schema_version: 6, surface: 'recommendation', failure_category: 'unavailable', occurrence_count: 1 },
+    { schema_version: 6, surface: 'recommendation', failure_category: 'unavailable' },
   ]);
 });
 
@@ -3906,7 +4059,7 @@ test('opening an outfit reports screen_viewed and outfit_detail_opened with its 
   expect(names.filter((name) => name === 'screen_viewed')).toHaveLength(1);
   const opened = productAnalytics.analytics.captures.find((c) => c.name === 'outfit_detail_opened');
   expect(opened?.properties).toEqual({
-    schema_version: 5,
+    schema_version: 6,
     outfit_position: 2,
     archetype: todayRecommendation.outfits[1].archetypeId,
     generation_mode: todayRecommendation.generationMode === 'ai-assisted' ? 'ai_assisted' : 'deterministic_fallback',
@@ -4162,7 +4315,7 @@ test('the piece sheet adds an untracked piece to the Closet with entry_point out
   await waitFor(() => expect(result.queryByTestId('piece-edit-sheet')).toBeNull());
   const createdCapture = productAnalytics.analytics.captures.find((c) => c.name === 'closet_item_created');
   expect(createdCapture?.properties).toEqual({
-    schema_version: 5,
+    schema_version: 6,
     state: 'owned',
     garment_type_id: firstDetailGarmentTypeId,
     has_photo: false,
@@ -4215,7 +4368,7 @@ test('the piece sheet edits the matching record, with a photo from the library',
   await waitFor(() => expect(productAnalytics.analytics.captures).toContainEqual({
     name: 'closet_item_updated',
     properties: {
-      schema_version: 5,
+      schema_version: 6,
       fields_changed: ['color_family', 'state', 'photo'],
       garment_type_id: firstDetailGarmentTypeId,
       entry_point: 'outfit_detail',
@@ -4304,7 +4457,7 @@ test('tomorrow\'s preview opens in detail read-only, with its own forecast', asy
   // Its screen view is not recorded either; only its opening is, once.
   expect(productAnalytics.analytics.names()).not.toContain('screen_viewed');
   expect(capturesOf(productAnalytics, 'tomorrow_preview_opened')).toEqual([{
-    schema_version: 5,
+    schema_version: 6,
     generation_mode: todayRecommendation.generationMode === 'ai-assisted' ? 'ai_assisted' : 'deterministic_fallback',
   }]);
 
@@ -4334,8 +4487,9 @@ test('tomorrow detail opens from its preview when today has no recommendation', 
 
 // Between 00:00 and 04:00 the strip says "This morning", and the detail's title follows it.
 test.each([
-  ['2026-08-13T22:30:00.000Z', messages.en.today.tomorrow.morningHeading],
-  ['2026-08-13T17:30:00.000Z', messages.en.today.tomorrow.heading],
+  ['2026-08-13T22:30:00.000Z', 'This morning'],
+  ['2026-08-13T17:30:00.000Z', 'Tomorrow'],
+  ['2026-08-14T01:00:00.000Z', 'Today'],
 ])('tomorrow detail at %s is titled %s', async (at, title) => {
   const saved = recommendationReady();
   if (saved.status !== 'ready' || !saved.snapshot) throw new Error('fixture');
@@ -4403,7 +4557,7 @@ test('wore this today records each look of the day beside the earlier ones', asy
   expect(result.queryByTestId('outfit-detail-wore-this')).toBeNull();
   // Taxonomy 5.6: the write succeeded, so the look is reported with closed values only.
   expect(capturesOf(props.productAnalytics, 'outfit_worn_logged')).toEqual([{
-    schema_version: 5,
+    schema_version: 6,
     worn_source: 'recommended',
     archetype: todayRecommendation.outfits[0].archetypeId,
     dress_style: todayRecommendation.outfits[0].formality,
@@ -4678,7 +4832,7 @@ test('a changed outfit records as manual, turns the full-screen back swipe off w
   // Taxonomy 5.6: the one swap is reported with its slot and the outfit's place, and the
   // look worn afterwards as edited.
   expect(capturesOf(props.productAnalytics, 'outfit_piece_changed'))
-    .toEqual([{ schema_version: 5, slot: 'footwear', outfit_position: 1 }]);
+    .toEqual([{ schema_version: 6, slot: 'footwear', outfit_position: 1 }]);
   expect(capturesOf(props.productAnalytics, 'outfit_worn_logged')).toEqual([
     expect.objectContaining({ worn_source: 'edited', archetype: pick.archetypeId }),
   ]);
@@ -4757,7 +4911,7 @@ test('accepting the offer with the briefing already on records only the alert pr
   await waitFor(() => expect(productAnalytics.analytics.captures
     .filter(({ name }) => name === 'setting_changed')
     .map(({ properties }) => properties)).toEqual([
-    { schema_version: 5, setting_name: 'notifications_enabled', new_value: true },
+    { schema_version: 6, setting_name: 'notifications_enabled', new_value: true },
   ]));
   expect(mockPush).toHaveBeenCalledWith('/settings/notifications');
 });
@@ -5296,7 +5450,7 @@ describe('compose around chosen pieces on detail', () => {
     const screen = await result;
     await composeSkirt(screen);
     expect(capturesOf(productAnalytics, 'outfit_composed'))
-      .toEqual([{ schema_version: 5, piece_count: 1, result: 'composed' }]);
+      .toEqual([{ schema_version: 6, piece_count: 1, result: 'composed' }]);
     const total = want.options.length;
     const position = await screen.findByTestId('compose-result-position');
     expect(position).toHaveTextContent(`1 / ${total}`);
@@ -5327,6 +5481,31 @@ describe('compose around chosen pieces on detail', () => {
     // Back to kuyara's pick forgets the composed result.
     await fireEvent.press(screen.getByTestId('outfit-detail-reset-button'));
     expect(screen.queryByTestId('compose-result-position')).toBeNull();
+  });
+
+  // The person built it while signed in, so signing out leaves it on detail, still to be worn.
+  test('a result built before sign-out stays on detail and can still be recorded', async () => {
+    mockAccountsOpen = true;
+    const want = expected();
+    if (want.status !== 'composed') throw new Error('fixture');
+    const outfitHistory = {
+      list: jest.fn(async () => []),
+      day: jest.fn(async () => []),
+      log: jest.fn(async (_day: string, outfit: WornOutfit) => ({ outfit }) as never),
+    };
+    const { port, result } = renderDetail('upToDate', outfitHistory);
+    const screen = await result;
+    await composeSkirt(screen);
+    expect(await screen.findByTestId('compose-result-position')).toHaveTextContent(`1 / ${want.options.length}`);
+    await act(async () => { await port.signOut(); });
+    expect(port.getSnapshot().session.kind).toBe('signedOut');
+    expect(screen.getByTestId('compose-entry-row').props.accessibilityLabel).toBe(`${copy.compose.entry}, ${copy.compose.membersChip}`);
+    expect(screen.getByTestId('compose-result-position')).toHaveTextContent(`1 / ${want.options.length}`);
+    expect(screen.getByTestId('outfit-detail-changed-from')).toHaveTextContent(copy.compose.builtFrom);
+    await waitFor(() => expect(outfitHistory.day).toHaveBeenCalled());
+    await fireEvent.press(await screen.findByTestId('outfit-detail-wore-this'));
+    expect(outfitHistory.log).toHaveBeenCalledWith('2026-08-13', wornOutfitFrom(want.options[0].outfit, 'manual'),
+      expect.any(Object));
   });
 
   // The colour the reader chose is the one drawn, whatever the composed pin or the other paints
@@ -5379,7 +5558,7 @@ describe('compose around chosen pieces on detail', () => {
     await composeSkirt(screen);
     await waitFor(() => expect(spy).toHaveBeenCalled());
     expect(capturesOf(productAnalytics, 'outfit_composed'))
-      .toEqual([{ schema_version: 5, piece_count: 1, result: 'no_match' }]);
+      .toEqual([{ schema_version: 6, piece_count: 1, result: 'no_match' }]);
     expect(screen.queryByTestId('compose-result-position')).toBeNull();
     expect(screen.getByTestId('outfit-detail-screen')).toBeOnTheScreen();
     expect(within(screen.getByTestId('outfit-detail-heading-group')).queryByText(copy.manualMix.title)).toBeNull();
@@ -5425,7 +5604,7 @@ describe('like and dislike on detail', () => {
   const copy = messages.en.today.rating;
   const generationMode = todayRecommendation.generationMode === 'ai-assisted' ? 'ai_assisted' : 'deterministic_fallback';
   const rated = (position: 1 | 2 | 3) => ({
-    schema_version: 5,
+    schema_version: 6,
     outfit_position: position,
     archetype: todayRecommendation.outfits[position - 1].archetypeId,
     generation_mode: generationMode,

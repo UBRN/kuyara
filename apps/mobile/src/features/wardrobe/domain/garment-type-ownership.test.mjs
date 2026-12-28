@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { closetWearCounts, matchPieceOwnership } from './garment-type-ownership.ts';
+import { closetWearCounts, matchPieceOwnership, pieceSheetMatch } from './garment-type-ownership.ts';
 
 function item({ id, entryState = 'owned', garmentTypeId = 'jeans', colorFamily = null }) {
   return { id, entryState, garmentTypeId, colorFamily };
@@ -34,6 +34,19 @@ test('owned outranks wanted, wanted outranks nothing, and other types never matc
   assert.deepEqual(matchPieceOwnership('jeans', 'blue', [item({ id: 'x', garmentTypeId: 'trousers' })]),
     { kind: 'none' });
   assert.deepEqual(matchPieceOwnership('jeans', 'blue', []), { kind: 'none' });
+});
+
+test('a similar piece opens a wanted record of its type in its own colour; otherwise the match', () => {
+  const owned = item({ id: 'navy', colorFamily: 'blue' });
+  const wantedBlack = item({ id: 'wanted-black', entryState: 'wanted', colorFamily: 'black' });
+  const items = [owned, wantedBlack, item({ id: 'black-trousers', garmentTypeId: 'trousers', entryState: 'wanted', colorFamily: 'black' })];
+  const similar = matchPieceOwnership('jeans', 'black', items);
+  assert.deepEqual(similar, { kind: 'similar', item: owned });
+  assert.deepEqual(pieceSheetMatch(similar, 'black', items), { kind: 'wanted', item: wantedBlack });
+  const grey = matchPieceOwnership('jeans', 'grey', items);
+  assert.deepEqual(pieceSheetMatch(grey, 'grey', items), grey);
+  const exact = matchPieceOwnership('jeans', 'blue', items);
+  assert.deepEqual(pieceSheetMatch(exact, 'blue', items), exact);
 });
 
 test('a worn day counts once for the one owned record of each type it wore', () => {

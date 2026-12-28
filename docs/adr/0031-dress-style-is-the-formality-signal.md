@@ -60,7 +60,7 @@ formal composed garment; the formality-consistency gate still applies.
 
 A daily answer overrides `dressStyle` for its dressing-day key only and uses the same three-value permutation table in section 2. An unanswered or dismissed day resolves to the persistent default. The strict request keeps `dressStyle` optional for older clients and defaults an absent value to `smart`. Aesthetics cross only as a closed sorted identifier list; they add one low-cardinality field to the Worker cache key and are applied by the deterministic fallback too.
 
-Recommendation context carries the day's resolved formality and aesthetics. Changing the profile default, the aesthetic choices or the day's answer regenerates the recommendation. Birth date, birth year, display name and derived age never enter the request or cache key and never trigger generation. [ADR 0037](0037-daily-formality-and-style-aesthetics.md) owns the morning and evening sheets, the re-ask day-type choice and the plan-tomorrow interaction.
+Recommendation context carries the day's resolved formality and aesthetics. Changes to the profile default, the aesthetic choices or the day's resolved formality trigger generation. Saving an answer that repeats the current formality and aesthetics does not. Birth date, birth year, display name and derived age never enter the request or cache key and never trigger generation. [ADR 0037](0037-daily-formality-and-style-aesthetics.md) owns the morning and evening sheets, the re-ask day-type choice and the plan-tomorrow interaction.
 
 ### 4. Birth date is a demographic fact only
 

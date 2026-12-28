@@ -17,6 +17,10 @@ jest.mock('@expo/ui/community/bottom-sheet', () => {
   };
 });
 jest.mock('@/navigation/primary-tabs', () => ({ PrimaryTabs: () => null }));
+const mockAnalytics = { capture: jest.fn() };
+jest.mock('@/features/analytics/application/use-product-analytics', () => ({
+  useProductAnalytics: () => ({ analytics: mockAnalytics }),
+}));
 jest.mock('@/features/profile/application/profile-context', () => ({
   useProfileApplication: () => ({ state: { status: 'ready', profile: {} } }),
 }));
@@ -71,11 +75,21 @@ afterEach(() => {
   mockEnabled = false;
   mockFocused = true;
   jest.mocked(router.dismissTo).mockClear();
+  mockAnalytics.capture.mockClear();
 });
 
 test.each(routes)('while the switch is off, the %s route sends a link back to Settings', async (_name, load) => {
   const screen = await renderRoute(load());
   expect(screen.getByTestId('redirect')).toHaveTextContent('/settings');
+});
+
+test.each(routes)('a signed-out %s link returns to Settings without recording a screen view', async (_name, load) => {
+  mockEnabled = true;
+  const screen = await renderRoute(load());
+  expect(screen.queryByTestId('account-screen')).toBeNull();
+  expect(screen.queryByTestId('delete-account-screen')).toBeNull();
+  expect(router.dismissTo).toHaveBeenCalledWith('/settings');
+  expect(mockAnalytics.capture).not.toHaveBeenCalled();
 });
 
 test('with the switch on, the routes draw their screens', async () => {
@@ -91,6 +105,8 @@ test('with the switch on, the routes draw their screens', async () => {
     ));
     expect(screen.queryByTestId('redirect')).toBeNull();
     expect(screen.queryByTestId('account-screen') ?? screen.queryByTestId('delete-account-screen')).toBeTruthy();
+    expect(mockAnalytics.capture).toHaveBeenCalledTimes(1);
+    mockAnalytics.capture.mockClear();
     await screen.unmount();
   }
 });
@@ -125,6 +141,18 @@ describe('the Account route after the account ends', () => {
     expect(router.dismissTo).toHaveBeenCalledTimes(1);
     expect(router.dismissTo).toHaveBeenCalledWith('/settings');
   });
+});
+
+test('the deletion page, focused when the account ends, returns to Settings rather than staying blank', async () => {
+  mockEnabled = true;
+  const { AccountScreensContext } = jest.requireActual('@/features/account/application/account-screens-context');
+  const { accountScenarios, createInMemoryAccountScreens } = jest.requireActual('@/features/account/application/account-screens');
+  const Route = routes[1][1]();
+  const port = createInMemoryAccountScreens(accountScenarios.upToDate);
+  await renderRoute(() => <AccountScreensContext.Provider value={port}><Route /></AccountScreensContext.Provider>);
+  expect(router.dismissTo).not.toHaveBeenCalled();
+  await act(async () => { await port.signOut(); });
+  expect(router.dismissTo).toHaveBeenCalledWith('/settings');
 });
 
 describe('the tab layout', () => {

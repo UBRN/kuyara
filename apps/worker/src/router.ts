@@ -8,9 +8,11 @@ import {
   aiRecommendV1Path,
   aiRecommendV2Path,
   aiV1ErrorSchema,
+  appConfigV1ErrorSchema,
   healthV1Path,
   healthV1SuccessSchema,
   feedbackV1Path,
+  feedbackV1ErrorSchema,
   weatherV1Path,
   weatherV2Path,
   placeSearchV1Path,
@@ -41,6 +43,12 @@ type Dependencies = Readonly<{
 }>;
 
 const errorResponse = createErrorResponse<AiV1ErrorCode>(aiV1ErrorSchema);
+// The failure each route's own contract lists for what it cannot name: feedback and app config
+// have no `internal_error`, only `unavailable`.
+const unexpectedFailure: Readonly<Record<string, () => Response>> = {
+  [feedbackV1Path]: () => createErrorResponse<'unavailable'>(feedbackV1ErrorSchema)(503, 'unavailable'),
+  [appConfigV1Path]: () => createErrorResponse<'unavailable'>(appConfigV1ErrorSchema)(503, 'unavailable'),
+};
 
 export function createRouter({
   weatherHandler,
@@ -53,7 +61,7 @@ export function createRouter({
   appConfigHandler,
   aiReady,
 }: Dependencies): Handler {
-  return async (request: Request, ctx: ExecutionContext): Promise<Response> => {
+  const route = async (request: Request, ctx: ExecutionContext): Promise<Response> => {
     const pathname = new URL(request.url).pathname;
     if (pathname === placeSearchV1Path) return placeSearchHandler(request, ctx);
     if (pathname === accountDeleteV1Path) return accountDeleteHandler(request, ctx);
@@ -88,4 +96,29 @@ export function createRouter({
 
     return errorResponse(404, 'not_found');
   };
+
+  // An unexpected throw answers with the stable envelope instead of workerd's HTML error page.
+  // The log keeps the route and a fixed class word only: a message, or a name any code can set,
+  // can quote a provider response or a request value.
+  return async (request, ctx) => {
+    try {
+      return await route(request, ctx);
+    } catch (error) {
+      const pathname = new URL(request.url).pathname;
+      console.warn({
+        event: 'route_threw',
+        route: pathname,
+        error: errorClass(error),
+      });
+      return unexpectedFailure[pathname]?.() ?? errorResponse(500, 'internal_error');
+    }
+  };
+}
+
+const builtInErrors = [TypeError, RangeError, SyntaxError, ReferenceError] as const;
+
+function errorClass(error: unknown): string {
+  const builtIn = builtInErrors.find((type) => error instanceof type);
+  if (builtIn) return builtIn.prototype.name;
+  return error instanceof Error ? 'Error' : 'other';
 }

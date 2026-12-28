@@ -38,8 +38,17 @@ export const en = {
       migration: 'Your data could not be updated to this version.',
       'profile-load': 'Your profile could not be read.',
     },
+    databaseFailureBodies: {
+      'disk-full': 'Your phone is out of storage. Free up some space, then try again.',
+      corrupt: 'The data file on this phone is damaged. Tap Report a problem to get help.',
+    },
     retryAction: 'Try again',
     reportAction: 'Report a problem',
+  },
+  routeError: {
+    title: 'Something went wrong',
+    body: 'This screen could not be shown. Your data is safe.',
+    retryAction: 'Try again',
   },
   onboarding: {
     stepPosition: (position: number, total: number) => `Step ${position} of ${total}`,
@@ -207,6 +216,7 @@ export const en = {
     identifierFooter: 'You can quote this identifier in a request about your data.',
     withdrawnIdentifierFooter: 'Sharing is off and this identifier is no longer used. It stays on this device and its backups, and kuyara never sends it anywhere, so you can quote it when you ask for the data collected under it to be deleted.',
     removeIdentifier: 'Remove identifier from this phone',
+    removeIdentifierFailed: 'The identifier could not be removed. Try again.',
     privacyPolicyLabel: 'Privacy policy',
   },
   profile: {
@@ -519,7 +529,7 @@ export const en = {
     typeRequiredError: 'Choose what kind of piece this is before saving.',
     phraseLabel: 'Describe the piece',
     phrasePlaceholder: 'For example, navy linen shirt',
-    phraseHint: 'Press the keyboard’s return key to fill in the type and color below. You can still change them.',
+    phraseHint: 'The type and color below fill in when you press return or leave this field. You can still change them.',
     phraseFilled: ({ type, color }: { type: string; color: string | null }) =>
       color === null ? `The type is set to ${type}.` : `The type is set to ${type} and the color to ${color}.`,
     phraseNotUnderstood: {
@@ -628,6 +638,11 @@ export const en = {
         smart: 'Updating for a Smart day…',
         formal: 'Updating for a Formal day…',
       },
+      updatingEvening: {
+        casual: 'Updating for a Casual evening…',
+        smart: 'Updating for a Smart evening…',
+        formal: 'Updating for a Formal evening…',
+      },
       usualQuestion: {
         casual: 'A usual Casual day?',
         smart: 'A usual Smart day?',
@@ -642,10 +657,13 @@ export const en = {
       differentQuestion: 'Or is today different?',
       differentQuestionEvening: 'Or is this evening different?',
       pickStyles: 'Pick styles for today',
+      pickStylesEvening: 'Pick styles for this evening',
       close: 'Close',
       saveError: 'Your choice could not be saved. Try again.',
       stylesQuestion: 'Any styles for today?',
+      stylesQuestionEvening: 'Any styles for this evening?',
       stylesNote: 'Only for today. Your settings stay as they are.',
+      stylesNoteEvening: 'Only for this evening. Your settings stay as they are.',
     },
     greetingNamed: (name) => `Welcome back, ${name}`,
     greetingFirstNamed: (name) => `Welcome, ${name}`,
@@ -701,16 +719,27 @@ export const en = {
         : `${count} more outfits that suit today’s weather.`),
     },
     tomorrow: {
-      heading: 'Tomorrow',
-      morningHeading: 'This morning',
+      labels: {
+        tomorrow: {
+          heading: 'Tomorrow',
+          stripAccessibilityLabel: ({ outfit, weather }) => `Tomorrow: ${outfit} ${weather}`,
+          stripAccessibilityHint: 'Opens tomorrow’s outfit',
+        },
+        morning: {
+          heading: 'This morning',
+          stripAccessibilityLabel: ({ outfit, weather }) => `This morning: ${outfit} ${weather}`,
+          stripAccessibilityHint: 'Opens this morning’s outfit',
+        },
+        today: {
+          heading: 'Today',
+          stripAccessibilityLabel: ({ outfit, weather }) => `Today: ${outfit} ${weather}`,
+          stripAccessibilityHint: 'Opens today’s outfit',
+        },
+      },
       weather: ({ condition, minimum, maximum }) => `${condition}, ${minimum}\u00a0to\u00a0${maximum}`,
       range: ({ minimum, maximum }) => `${minimum}\u00a0to\u00a0${maximum}`,
       weatherAccessibilityLabel: ({ condition, minimum, maximum, unitName }) =>
         `${condition}. Low ${minimum} ${unitName}, high ${maximum} ${unitName}.`,
-      stripAccessibilityLabel: ({ outfit, weather }) => `Tomorrow: ${outfit} ${weather}`,
-      stripAccessibilityHint: 'Opens tomorrow’s outfit',
-      morningStripAccessibilityLabel: ({ outfit, weather }) => `This morning: ${outfit} ${weather}`,
-      morningStripAccessibilityHint: 'Opens this morning’s outfit',
       recapAccessibilityLabel: ({ condition, minimum, maximum, unitName, rainProbability, coverageCaption }) =>
         `${condition}, ${minimum} to ${maximum} ${unitName}, ${rainProbability} percent chance of rain` +
         (coverageCaption ? `. ${coverageCaption}` : ''),
@@ -862,6 +891,8 @@ export const en = {
       back: 'Back',
       limitHint: (limit) =>
         `You’ve chosen ${numberWord(limit, 'en')} pieces. Remove one to add this one.`,
+      limitNote: (limit) =>
+        `You’ve chosen ${numberWord(limit, 'en')} pieces. Swap a piece or remove one to make room.`,
       colorLabel: {
         primary_top: 'Color of the top',
         bottom: 'Color of the bottom',
@@ -934,48 +965,6 @@ export const en = {
       `${requirement}: ${garments.join(', ')}.`,
     requirementTradeoffRow: ({ garments }) =>
       `This layer may feel warm in the heat, but it keeps the weather off you: ${garments.join(', ')}.`,
-    requirementReasons: {
-      temperature_low: 'The temperature calls for warmth.',
-      apparent_temperature_low: 'It feels cold enough to require insulation.',
-      temperature_high: 'High temperatures require breathable clothing.',
-      apparent_temperature_high: 'It feels hot enough to require breathable clothing.',
-      daily_range_wide: 'A wide temperature range calls for adjustable layers.',
-      daily_extrema_fallback: 'The daily temperature range is based on current conditions.',
-      wind_elevated: 'Elevated wind calls for wind protection.',
-      wind_strong: 'Strong wind requires wind protection.',
-      precipitation_possible: 'Possible precipitation calls for water protection.',
-      precipitation_likely: 'Likely precipitation requires water protection.',
-      condition_drizzle: 'Drizzle calls for light water protection.',
-      condition_rain: 'Rain requires water protection.',
-      condition_heavy_rain: 'Heavy rain requires waterproof protection.',
-      condition_sleet: 'Sleet requires warmth, water protection, and traction.',
-      condition_snow: 'Snow requires warmth, water protection, and traction.',
-      condition_thunderstorm: 'Thunderstorms require water protection and traction.',
-    },
-    optionalRequirementReasons: {
-      temperature_low: 'Cooler hours make a warm layer worth having.',
-      apparent_temperature_low: 'It may feel cool enough that a warm layer is worth having.',
-      temperature_high: 'Warmer hours make breathable clothing a good choice.',
-      apparent_temperature_high: 'It may feel warm enough that breathable clothing is a good choice.',
-      daily_range_wide: 'A wide temperature range makes layers you can adjust worth wearing.',
-      daily_extrema_fallback: 'The daily temperature range is based on current conditions.',
-      wind_elevated: 'Elevated wind makes a wind-resistant layer worth wearing.',
-      wind_strong: 'Strong wind makes a wind-resistant layer worth wearing.',
-      precipitation_possible: 'Possible precipitation makes a water-resistant layer worth having.',
-      precipitation_likely: 'Likely precipitation makes a waterproof layer worth having.',
-      condition_drizzle: 'Drizzle makes light water protection worth having.',
-      condition_rain: 'Rain makes water protection worth having.',
-      condition_heavy_rain: 'Heavy rain makes waterproof protection worth having.',
-      condition_sleet: 'Sleet makes warmth, water protection, and traction worth having.',
-      condition_snow: 'Snow makes warmth, water protection, and traction worth having.',
-      condition_thunderstorm: 'Thunderstorms make water protection and traction worth having.',
-    },
-    compositionReasons: {
-      breathability_protection_tradeoff: 'Protection is prioritized over breathability.',
-      thermal_over_protection: 'This outfit carries more warmth than the day calls for.',
-      unnecessary_water_protection: 'This outfit includes more water protection than required.',
-    },
-    mildWeatherRationale: 'Nothing in the weather ahead asks for special protection.',
     dayInsight: {
       sentences: {
       clear_day: 'Sunny all day.',
@@ -1031,13 +1020,9 @@ export const en = {
     refreshingStatus: 'Refreshing…',
     refreshFailedAt: (time: string) => `Couldn’t refresh · Showing last update from ${time}`,
     refreshAction: 'Refresh',
-    apparentTemperature: (temperature: string) => `Feels like ${temperature}`,
-    temperatureRange: (minimum: string, maximum: string) => `Low ${minimum} · High ${maximum}`,
     rainProbability: (probability: string) => `${probability} chance of rain`,
-    optionPosition: (position: number, total: number) => `Option ${position} of ${total}`,
     loadingTitle: 'Preparing today’s outfit',
     loadingBody: 'Your weather summary and outfit options will appear here.',
-    loadingAccessibilityLabel: 'Preparing today’s outfit. Content is loading.',
     generatingStatus: 'Choosing today’s outfits.',
     generatingLongWaitStatus: 'Choosing today’s outfits. This can take a little longer.',
     loading: {
@@ -1069,17 +1054,6 @@ export const en = {
     noOutfitBody: 'No complete outfit can be recommended for these conditions.',
     replacedOutfitTitle: 'This outfit was replaced',
     replacedOutfitBody: 'Today has a new outfit for you. Go back to see it.',
-    weatherAccessibilityLabel: ({
-      condition,
-      current,
-      apparent,
-      minimum,
-      maximum,
-      rainProbability,
-      unitName,
-    }) =>
-      `${condition}. ${current} ${unitName}, feels like ${apparent} ${unitName}. ` +
-      `Low ${minimum} ${unitName}, high ${maximum} ${unitName}. ${rainProbability} percent chance of rain.`,
     titleAccessibilityLabel: ({ temperature, unitName, condition }) =>
       `Today, ${temperature} ${unitName}, ${condition}`,
     weatherRecapAccessibilityLabel: ({ temperature, unitName, condition, rainProbability, coverageCaption }) =>
@@ -1088,20 +1062,6 @@ export const en = {
     boardAccessibilityLabel: ({ archetype, pieces }) => `${archetype}. ${pieces.join(', ')}.`,
     stageAccessibilityLabel: ({ temperature, unitName, condition, pieces, archetype }) =>
       `${temperature} ${unitName}. ${condition}. ${pieces.join(', ')}. ${archetype}.`,
-    outfitAccessibilityLabel: ({
-      position,
-      total,
-      archetype,
-      pieces,
-      reasons,
-    }) => {
-      return [
-        `Option ${position} of ${total}.`,
-        `${archetype}.`,
-        ...pieces.map(({ slot, item }) => `${slot}: ${item}.`),
-        reasons.length > 0 ? `Why this outfit: ${reasons.join(' ')}` : null,
-      ].filter(Boolean).join(' ');
-    },
   },
   walkthrough: {
     name: 'Get to know kuyara step by step',
@@ -1125,6 +1085,7 @@ export const en = {
       worn: {
         title: 'On the day you wear it',
         body: 'When you wear this outfit, tap “Wore this today”. History then lists it under that day. You do not need to tap it now.',
+        bodyWorn: 'You wore this outfit today, so History already lists it under today.',
       },
       back: {
         title: 'Back to Today',
@@ -1133,6 +1094,7 @@ export const en = {
       again: {
         title: 'If your day changes',
         body: 'Each morning and evening, kuyara asks whether your day is casual, smart or formal. If your plans change during the day, tap “Ask the stylist again”.',
+        bodyNoQuestions: 'If your plans change during the day, tap “Ask the stylist again” and choose casual, smart or formal.',
       },
       profileTab: {
         title: 'Your Closet and History',
@@ -1212,6 +1174,7 @@ export const en = {
         `${enPieces(pieces)} from your Closet and ${enDays(days)} of History are now in your account.`,
       withoutRecords: 'Your name and gender are now in your account. You can sync your Closet and History later in Settings > Account.',
       notYet: 'Your account is ready. Your details will be added to it at the next sync.',
+      empty: 'Your account is ready. What you add to your Closet and History from now on is added to it too.',
       done: 'Done',
     },
     method: { apple: 'Using Sign in with Apple', google: 'Using Sign in with Google' },
@@ -1259,6 +1222,10 @@ export const en = {
       connected: 'Connected',
       add: { apple: 'Add Apple', google: 'Add Google' },
       methodsFooter: 'Add a second way to sign in to the same account.',
+      addFailed: {
+        apple: 'kuyara couldn’t confirm the link to Apple. Check your sign-in methods again in a moment.',
+        google: 'kuyara couldn’t confirm the link to Google. Check your sign-in methods again in a moment.',
+      },
       signOut: 'Sign out',
       delete: 'Delete account',
       deleteFooter: 'Deletes your account and everything saved to it.',
@@ -1287,7 +1254,7 @@ export const en = {
       },
       action: 'Delete account',
       deleting: 'Deleting your account. This can take up to a minute.',
-      failed: 'kuyara could not delete your account. Nothing was deleted. Try again.',
+      failed: 'kuyara could not confirm that your account was deleted. Check your connection and try again.',
       offline: 'You are offline. You can delete your account once you are connected.',
     },
     deleteAlert: {

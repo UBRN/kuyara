@@ -70,6 +70,17 @@ describe('the sync consent sheet after sign-in (ADR 0041 section 5)', () => {
     expect(screen.getByText(en.welcome.withoutRecords)).toBeTruthy();
   });
 
+  test.each([0, 2])('an open welcome with %i pieces follows a withdrawal on another phone', async (pieces) => {
+    const welcome = accountScenarios.welcome;
+    const port = createInMemoryAccountScreens({ ...welcome, result: { ...welcome.result, pieces, days: 0 } });
+    const screen = await renderWith(port, <AccountSheet host="profile" />);
+    const original = pieces ? en.welcome.summary(pieces, 0) : en.welcome.empty;
+    expect(screen.getByText(original)).toBeTruthy();
+    await act(async () => port.load({ ...port.getSnapshot(), session: accountScenarios.recordsWithdrawn.session }));
+    expect(screen.queryByText(original)).toBeNull();
+    expect(screen.getByText(en.welcome.withoutRecords)).toBeTruthy();
+  });
+
   test.each(['en', 'tr'] as const)('after a first sync that failed, the welcome claims nothing reached the account yet (%s)', async (language) => {
     const welcome = accountScenarios.welcomeWithoutRecords;
     if (welcome.result?.kind !== 'signedIn') throw new Error('the scenario shows the welcome');
@@ -238,6 +249,21 @@ describe('the Account screen records group (ADR 0041 section 10)', () => {
     }
   });
 
+  test('while the consent is not known yet the Closet, History and preferences rows show no value', async () => {
+    const { session } = accountScenarios.upToDate;
+    if (session.kind !== 'signedIn') throw new Error('upToDate is signed in');
+    const port = createInMemoryAccountScreens(
+      { ...accountScenarios.upToDate, online: false, session: { ...session, syncConsent: null } },
+      () => new Date('2026-10-04T07:05:00.000Z'),
+    );
+    const screen = await renderWith(port, <AccountScreen onOpenDelete={jest.fn()} />);
+    expect(screen.queryByText(en.account.notIncluded)).toBeNull();
+    expect(screen.queryByText(en.account.included)).toBeNull();
+    expect(screen.queryByText(en.account.pieces(session.closetPieces))).toBeNull();
+    expect(screen.queryByText(en.account.days(session.historyDays))).toBeNull();
+    expect(screen.getByTestId('account-closet-row')).toBeTruthy();
+  });
+
   test('the withdrawal confirmation names every phone, the deleted copies and what stays, and no device-only promise', () => {
     for (const body of [en.withdrawAlert.body, tr.withdrawAlert.body]) {
       expect(body).not.toMatch(/server|sunucu|cloud|bulut|Supabase|Frankfurt|USA|ABD/i);
@@ -263,6 +289,15 @@ describe('the Account screen records group (ADR 0041 section 10)', () => {
     await fireEvent.press(screen.getByTestId('account-consent-continue'));
     expect(port.getSnapshot().consent.prompt).toBeNull();
     expect(port.getSnapshot().session).toMatchObject({ syncConsent: 'none' });
+  });
+
+  test('while its answer is saved the sheet cannot be swiped away, so a failure stays in reach', async () => {
+    const port = createInMemoryAccountScreens({ ...accountScenarios.consentFromAccount, consent: { prompt: 'account', status: 'saving' } });
+    const screen = await renderWith(port, <AccountScreen onOpenDelete={jest.fn()} />);
+    expect(screen.getByTestId('sheet-host').props.enablePanDownToClose).toBe(false);
+    await act(async () => port.load({ ...accountScenarios.consentFromAccount, consent: { prompt: 'account', status: 'failed' } }));
+    expect(screen.getByTestId('sheet-host').props.enablePanDownToClose).toBe(true);
+    expect(screen.getByTestId('account-consent-failed')).toHaveTextContent(en.consent.failed);
   });
 
   test('ticking the box there gives the consent', async () => {

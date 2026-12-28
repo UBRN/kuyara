@@ -3,8 +3,11 @@ import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router
 
 import { useAnalyticsConsentTrigger } from '@/features/analytics/application/analytics-consent-trigger';
 import { useAnalyticsConsent } from '@/features/analytics/application/use-analytics-consent';
-import { useScreenViewed } from '@/features/analytics/application/use-screen-viewed';
 import { AnalyticsConsentScreen } from '@/features/analytics/presentation/analytics-consent-screen';
+import { useHoldOffIncomingLinks } from '@/navigation/incoming-link-hold';
+
+// A failure to draw this route shows a short message with Try again in its place.
+export { RouteErrorBoundary as ErrorBoundary } from '@/navigation/route-error-boundary';
 
 export default function AnalyticsConsentRoute() {
   const consent = useAnalyticsConsent();
@@ -62,7 +65,8 @@ function ConsentQuestion({ answerPending, onAccept, onDecline }: Readonly<{
   onAccept: () => Promise<void>;
   onDecline: () => Promise<void>;
 }>) {
-  useScreenViewed('analytics_consent_sheet');
+  // Accept and decline are the only ways past the question (ADR 0033 section 3).
+  useHoldOffIncomingLinks();
 
   return (
     <>

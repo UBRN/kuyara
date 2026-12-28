@@ -7,7 +7,7 @@ ref: privacy-policy
 
 # kuyara privacy policy
 
-Effective date: 11 October 2026.
+Effective date: 28 December 2026.
 
 kuyara is a weather and outfit recommendation app for iOS and Android. This policy
 describes what data the app sends off your device, why, and what you can do about it.
@@ -219,6 +219,12 @@ procedure is confirmed.
 To show weather and build outfits, the app talks to kuyara's own server, which in turn
 calls weather and AI providers. This is a live request, not a record of you:
 
+- **kuyara's server.** The server runs on Cloudflare (Cloudflare, Inc., USA), which processes
+  every request the app sends to it on kuyara's behalf, including your IP address. The server
+  limits requests to prevent abuse. It uses your IP address only for this purpose and does
+  not log it. The limit per minute can apply to a single address. In some cases, several
+  addresses on the same network share that limit. If more than 20 requests come from one
+  address in 10 seconds, Cloudflare can block requests from that address for 10 seconds.
 - **Weather.** The server receives your chosen location rounded to a hundredth of a degree
   (roughly one kilometre) and its time zone, uses them to fetch the forecast from a
   weather provider (Apple WeatherKit, Open-Meteo or OpenWeather), and returns it. The
@@ -245,10 +251,18 @@ calls weather and AI providers. This is a live request, not a record of you:
   your daily member allowance. The sign-in token also contains your account's email address and,
   for Google, the name and picture Google sent. The server reads only the account identifier
   from it, for that count, and logs none of it; none of it reaches the AI provider.
+- **AI providers.** The server asks these providers in turn and stops at the first valid
+  answer: the paid Haiku model through its developer's API, which does not use these requests
+  for training by default; then models run on Cloudflare Workers AI; then free models through
+  OpenRouter. Free models can be run by providers that may use what they receive to train their
+  models, which is why the request carries only the fields listed above. If none of them
+  answers, kuyara picks the outfits without AI.
 - **On the device.** Your profile, including an optional display name, Closet entries and
   photos, worn outfit history, daily formality and style aesthetics choices, Later departure
-  plans, cached weather, and weather alert schedules are stored in the app's private storage
-  on your device. Closet and outfit history photos are not uploaded. Weather alerts are
+  plans, the place you chose for the weather, cached weather, your latest outfit
+  recommendations, and weather alert schedules are stored in the app's private storage on your
+  device. If you sign in, your sign-in session is kept there too, encrypted with a key that
+  stays on that phone, so a backup restored to another phone cannot open it. Closet and outfit history photos are not uploaded. Weather alerts are
   scheduled locally; no push token or device registration is sent anywhere. This on-device
   data, including the app's local database and any photos, is included in your own device
   backup, such as an iCloud backup, under your own backup settings; that backup is yours and
@@ -298,6 +312,9 @@ Your birth date, the analytics consent and your other consent choices, notificat
 language and appearance settings, locations and photos never go to the account. Account data
 never enters an AI request. Analytics is never linked to your account: kuyara never connects
 the analytics identifier to your account, so the analytics processor holds no account data.
+
+**Age.** kuyara sets no minimum age of its own for an account. It relies on the age limits of
+the Apple or Google account you sign in with and asks for no age declaration.
 
 **Purposes and legal bases.**
 

@@ -5,7 +5,7 @@ import {
 } from '@kuyara/contracts';
 
 import { isValidTimeZone } from '@/domain/intl-format';
-import type { WeatherLocalDataSource } from '@/features/weather/data/weather-local-data-source';
+import type { LocationWriteOptions, WeatherLocalDataSource } from '@/features/weather/data/weather-local-data-source';
 import type {
   ActiveLocationRecord,
   HourlyWeatherRecord,
@@ -17,6 +17,7 @@ import {
   type WeatherRepository,
 } from '@/features/weather/domain/weather-repository';
 import {
+  activeLocationSnapshot,
   deviceLocationDisplayName,
   deviceLocationKey,
   isManualLocationId,
@@ -311,7 +312,13 @@ export class LocalWeatherRepository implements WeatherRepository {
     });
   }
 
-  setActiveLocation(localProfileId: string, location: ActiveLocation): Promise<ActiveLocation> {
+  setActiveLocation(localProfileId: string, location: ActiveLocation, isCurrent?: () => boolean): Promise<ActiveLocation> {
+    return this.writeLocation(localProfileId, location, { isCurrent });
+  }
+
+  private writeLocation(
+    localProfileId: string, location: ActiveLocation, options: LocationWriteOptions,
+  ): Promise<ActiveLocation> {
     return this.execute(async () => {
       if (!localProfileId || !location.locationKey || !isValidTimeZone(location.timeZone)) {
         throw new WeatherValidationError();
@@ -345,9 +352,23 @@ export class LocalWeatherRepository implements WeatherRepository {
         deviceAccuracy: location.source === 'device' ? location.accuracy : null,
         createdAt: existing?.createdAt ?? now,
         updatedAt: now,
-      });
+      }, options);
       if (record.localProfileId !== localProfileId) throw new WeatherMappingError();
       return mapLocation(record);
+    });
+  }
+
+  undoDeviceLocation(
+    localProfileId: string, deviceKey: string, previous: ActiveLocation | null, snapshot: WeatherSnapshot | null,
+  ): Promise<void> {
+    return this.execute(async () => {
+      if (!previous) return this.dataSource.clearDeviceLocation(localProfileId, deviceKey);
+      // The device write may have pruned this forecast. Keep its ID and any newer stored reading.
+      const cached = activeLocationSnapshot(snapshot, previous);
+      await this.writeLocation(localProfileId, previous, {
+        restoreSnapshot: cached?.localProfileId === localProfileId
+          ? toRecord(cached.id, localProfileId, cached) : undefined,
+      });
     });
   }
 

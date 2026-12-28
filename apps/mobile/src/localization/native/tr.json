@@ -1,7 +1,7 @@
 {
   "ios": {
     "NSLocationWhenInUseUsageDescription": "kuyara, kombin önerileri için hava durumunu bulmak üzere uygulamayı kullanırken yaklaşık konumunu kullanır.",
-    "NSMotionUsageDescription": "kuyara, uygulamayı kullanırken hava durumu için yaklaşık konumunu tahmin etmeye yardımcı olmak üzere hareket verilerini kullanır.",
+    "NSMotionUsageDescription": "kuyara hareket verilerini kullanmaz ve hiç istemez. kuyara’daki konum bileşeni bu izni içerdiği için iOS bu metni ister.",
     "NSCameraUsageDescription": "kuyara, Gardırop fotoğrafı çekebilmen için kamerayı kullanır.",
     "NSPhotoLibraryUsageDescription": "kuyara, Gardırop fotoğrafı seçebilmen için fotoğraf kitaplığını kullanır."
   }

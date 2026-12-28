@@ -1,5 +1,6 @@
 import {
   WeatherDataSourceError,
+  type LocationWriteOptions,
   type WeatherLocalDataSource,
 } from '@/features/weather/data/weather-local-data-source';
 import type {
@@ -179,7 +180,9 @@ export class SqliteWeatherLocalDataSource implements WeatherLocalDataSource {
     return readLocation(this.database, localProfileId);
   }
 
-  async setActiveLocation(record: ActiveLocationRecord): Promise<ActiveLocationRecord> {
+  async setActiveLocation(
+    record: ActiveLocationRecord, { isCurrent, restoreSnapshot }: LocationWriteOptions,
+  ): Promise<ActiveLocationRecord> {
     let result: ActiveLocationRecord | null = null;
     await this.database.withExclusiveTransactionAsync(async (transaction) => {
       await transaction.runAsync(
@@ -204,10 +207,20 @@ export class SqliteWeatherLocalDataSource implements WeatherLocalDataSource {
         ],
       );
       await pruneSnapshots(transaction, record.localProfileId);
+      if (restoreSnapshot) await writeSnapshotIfNewer(transaction, restoreSnapshot);
       result = await readLocation(transaction, record.localProfileId);
+      // Roll back the selection and its snapshot pruning together if a city took over.
+      if (isCurrent && !isCurrent()) throw new WeatherDataSourceError();
     });
     if (!result) throw new WeatherDataSourceError();
     return result;
+  }
+
+  async clearDeviceLocation(localProfileId: string, locationKey: string): Promise<void> {
+    await this.database.runAsync(
+      "DELETE FROM active_locations WHERE local_profile_id = ? AND source = 'device' AND location_key = ?",
+      [localProfileId, locationKey],
+    );
   }
 
   getSnapshot(localProfileId: string, locationKey: string): Promise<WeatherSnapshotRecord | null> {
@@ -217,58 +230,64 @@ export class SqliteWeatherLocalDataSource implements WeatherLocalDataSource {
   async replaceSnapshot(record: WeatherSnapshotRecord): Promise<WeatherSnapshotRecord> {
     let result: WeatherSnapshotRecord | null = null;
     await this.database.withExclusiveTransactionAsync(async (transaction) => {
-      const current = await readSnapshot(transaction, record.localProfileId, record.locationKey);
-      if (current && current.fetchedAt >= record.fetchedAt) {
-        result = current;
-        return;
-      }
-      // This explicit delete owns the removal of the hourly rows; the wrapper enforces foreign
-      // keys on the transaction connection, so ON DELETE CASCADE now fires as well and finds none.
-      await transaction.runAsync(
-        `DELETE FROM weather_hourly_entries WHERE snapshot_id IN (
-           SELECT id FROM weather_snapshots WHERE local_profile_id = ? AND location_key = ?
-         )`,
-        [record.localProfileId, record.locationKey],
-      );
-      await transaction.runAsync(
-        `DELETE FROM weather_snapshots WHERE local_profile_id = ? AND location_key = ?`,
-        [record.localProfileId, record.locationKey],
-      );
-      await transaction.runAsync(
-        `INSERT INTO weather_snapshots (
-          id, local_profile_id, location_key, time_zone, fetched_at, observed_at,
-          origin_kind, source_id, temperature_c, apparent_temperature_c,
-          minimum_temperature_c, maximum_temperature_c, condition_code,
-          precipitation_probability, wind_speed_mps, humidity, uv_index, daily_json
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        [
-          record.id, record.localProfileId, record.locationKey, record.timeZone,
-          record.fetchedAt, record.observedAt, record.originKind, record.sourceId,
-          record.temperatureCelsius, record.apparentTemperatureCelsius,
-          record.minimumTemperatureCelsius, record.maximumTemperatureCelsius,
-          record.condition, record.precipitationProbability,
-          record.windSpeedMetersPerSecond, record.humidity, record.uvIndex,
-          record.dailyJson,
-        ],
-      );
-      for (const hourly of record.hourly) {
-        await transaction.runAsync(
-          `INSERT INTO weather_hourly_entries (
-            snapshot_id, forecast_at, temperature_c, apparent_temperature_c,
-            condition_code, precipitation_probability, wind_speed_mps, humidity, uv_index
-          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-          [
-            record.id, hourly.forecastAt, hourly.temperatureCelsius,
-            hourly.apparentTemperatureCelsius, hourly.condition,
-            hourly.precipitationProbability, hourly.windSpeedMetersPerSecond,
-            hourly.humidity, hourly.uvIndex,
-          ],
-        );
-      }
+      result = await writeSnapshotIfNewer(transaction, record);
+      if (result) return;
       await pruneSnapshots(transaction, record.localProfileId);
       result = await readSnapshot(transaction, record.localProfileId, record.locationKey);
     });
     if (!result) throw new WeatherDataSourceError();
     return result;
   }
+}
+
+// Return the retained reading, or null when the caller must read back the new rows after pruning.
+async function writeSnapshotIfNewer(
+  transaction: SqliteExecutor, record: WeatherSnapshotRecord,
+): Promise<WeatherSnapshotRecord | null> {
+  const current = await readSnapshot(transaction, record.localProfileId, record.locationKey);
+  if (current && current.fetchedAt >= record.fetchedAt) return current;
+  // This explicit delete owns the removal of the hourly rows; the wrapper enforces foreign
+  // keys on the transaction connection, so ON DELETE CASCADE now fires as well and finds none.
+  await transaction.runAsync(
+    `DELETE FROM weather_hourly_entries WHERE snapshot_id IN (
+       SELECT id FROM weather_snapshots WHERE local_profile_id = ? AND location_key = ?
+     )`,
+    [record.localProfileId, record.locationKey],
+  );
+  await transaction.runAsync(
+    `DELETE FROM weather_snapshots WHERE local_profile_id = ? AND location_key = ?`,
+    [record.localProfileId, record.locationKey],
+  );
+  await transaction.runAsync(
+    `INSERT INTO weather_snapshots (
+      id, local_profile_id, location_key, time_zone, fetched_at, observed_at,
+      origin_kind, source_id, temperature_c, apparent_temperature_c,
+      minimum_temperature_c, maximum_temperature_c, condition_code,
+      precipitation_probability, wind_speed_mps, humidity, uv_index, daily_json
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    [
+      record.id, record.localProfileId, record.locationKey, record.timeZone,
+      record.fetchedAt, record.observedAt, record.originKind, record.sourceId,
+      record.temperatureCelsius, record.apparentTemperatureCelsius,
+      record.minimumTemperatureCelsius, record.maximumTemperatureCelsius,
+      record.condition, record.precipitationProbability,
+      record.windSpeedMetersPerSecond, record.humidity, record.uvIndex,
+      record.dailyJson,
+    ],
+  );
+  for (const hourly of record.hourly) {
+    await transaction.runAsync(
+      `INSERT INTO weather_hourly_entries (
+        snapshot_id, forecast_at, temperature_c, apparent_temperature_c,
+        condition_code, precipitation_probability, wind_speed_mps, humidity, uv_index
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        record.id, hourly.forecastAt, hourly.temperatureCelsius,
+        hourly.apparentTemperatureCelsius, hourly.condition,
+        hourly.precipitationProbability, hourly.windSpeedMetersPerSecond,
+        hourly.humidity, hourly.uvIndex,
+      ],
+    );
+  }
+  return null;
 }

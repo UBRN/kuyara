@@ -34,29 +34,36 @@ function harness() {
   };
 }
 
-// The device runs in UTC here (the package script pins TZ). 20:00 UTC is evening on the
-// device but 16:00 in New York, where the same instant is still the day period.
+// The keys are read off the device clock, whatever zone the place keeps: the same 10:00 UTC
+// departure is this evening on a phone in Tokyo and last night's on one in Los Angeles.
 test('a Later departure is keyed by the device dressing day, not the place time zone', async () => {
-  const { calls, refreshes, dependencies } = harness();
+  for (const [deviceZone, dayKey] of [
+    ['Asia/Tokyo', '2026-09-29:evening'],
+    ['America/Los_Angeles', '2026-09-28:evening'],
+  ]) {
+    process.env.TZ = deviceZone;
+    const { calls, refreshes, dependencies } = harness();
 
-  const result = await reaskForDressingDay({
-    formality: 'formal',
-    departureAt: '2026-09-29T20:00:00.000Z',
-    timeZone: 'America/New_York',
-  }, dependencies);
-  await result.settled;
+    const result = await reaskForDressingDay({
+      formality: 'formal',
+      departureAt: '2026-09-29T10:00:00.000Z',
+      timeZone: 'America/New_York',
+    }, { ...dependencies, currentDayKey: dayKey, now: () => '2026-09-29T09:30:00.000Z' });
+    await result.settled;
 
-  assert.deepEqual(calls, [
-    ['choice', '2026-09-29:evening', 'formal'],
-    ['departure', '2026-09-29:evening', '2026-09-29T20:00:00.000Z', 'America/New_York'],
-  ]);
-  assert.equal(refreshes.length, 1);
-  assert.equal(refreshes[0].dressStyle, 'formal');
-  assert.equal(refreshes[0].departureAt, '2026-09-29T20:00:00.000Z');
-  assert.equal(result.departure.dayKey, '2026-09-29:evening');
+    assert.deepEqual(calls, [
+      ['choice', dayKey, 'formal'],
+      ['departure', dayKey, '2026-09-29T10:00:00.000Z', 'America/New_York'],
+    ], deviceZone);
+    assert.equal(refreshes.length, 1);
+    assert.equal(refreshes[0].dressStyle, 'formal');
+    assert.equal(refreshes[0].departureAt, '2026-09-29T10:00:00.000Z');
+    assert.equal(result.departure.dayKey, dayKey);
+  }
 });
 
 test('a Later departure in a slash-less zone is stored, and an invalid zone writes nothing at all', async () => {
+  process.env.TZ = 'UTC';
   const stored = harness();
   const result = await reaskForDressingDay({
     formality: 'formal', departureAt: '2026-09-29T20:00:00.000Z', timeZone: 'UTC',

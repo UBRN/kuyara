@@ -67,7 +67,7 @@ function StepFade({
  * The morning sheet and the 18:00 evening sheet. Step 1 asks whether the day is the profile's
  * usual day type: the large button answers yes in one tap, and the other two day types below,
  * none checked, each answer in one tap too. The evening sheet asks the same about the profile's
- * day type and never carries the morning answer (N20). "Pick styles for today" opens step 2
+ * day type and never carries the morning answer (N20). "Pick styles" opens step 2
  * (M18) at the large detent (N7): the three day types, the usual one checked, above the styles;
  * Done writes the day type and the styles together, once. A tile on that step only picks.
  * Closing the sheet answers with the usual day type on either step.
@@ -96,6 +96,7 @@ export function DailyFormalitySheet({
   confirmLabel?: string;
 }>) {
   const copy = getMessages(language).today.dailyStyle;
+  const evening = period === 'evening';
   const stylesStep = step === 'styles';
   // Each step change mounts the step's title and content afresh, so they fade in together.
   const [stepSwap, setStepSwap] = useState({ step, changes: 0 });
@@ -116,8 +117,8 @@ export function DailyFormalitySheet({
         <View style={styles.head}>
           <StepFade animate={stepFades} key={`question-${stepSwap.changes}`} style={styles.questionSlot}>
             <AppText accessibilityRole="header" style={styles.question} variant="title">
-              {stylesStep ? copy.stylesQuestion
-                : (period === 'evening' ? copy.usualQuestionEvening : copy.usualQuestion)[usual]}
+              {stylesStep ? (evening ? copy.stylesQuestionEvening : copy.stylesQuestion)
+                : (evening ? copy.usualQuestionEvening : copy.usualQuestion)[usual]}
             </AppText>
           </StepFade>
           <GlassButton
@@ -133,14 +134,14 @@ export function DailyFormalitySheet({
               {onStylesDayType ? (
                 <View style={styles.different}>
                   <AppText colorRole="textSecondary" testID="daily-formality-styles-day-type" variant="caption">
-                    {period === 'evening' ? copy.questionEvening : copy.question}
+                    {evening ? copy.questionEvening : copy.question}
                   </AppText>
                   <DayTypeTiles language={language} onSelect={onStylesDayType}
                     selected={stylesDayType ?? usual} testID="daily-formality-day-type" />
                 </View>
               ) : null}
               <AppText colorRole="textSecondary" testID="daily-formality-styles-note" variant="caption">
-                {copy.stylesNote}
+                {evening ? copy.stylesNoteEvening : copy.stylesNote}
               </AppText>
               {styleOptions}
               {errorLine}
@@ -155,13 +156,13 @@ export function DailyFormalitySheet({
                 testID="daily-formality-usual" />
               <View style={styles.different}>
                 <AppText colorRole="textSecondary" testID="daily-formality-different" variant="caption">
-                  {period === 'evening' ? copy.differentQuestionEvening : copy.differentQuestion}
+                  {evening ? copy.differentQuestionEvening : copy.differentQuestion}
                 </AppText>
                 <DayTypeTiles except={usual} language={language} onSelect={onChoose} selected={null}
                   testID="daily-formality" />
               </View>
               {errorLine}
-              <Button label={copy.pickStyles} onPress={onPickStyles} style={styles.pickStyles}
+              <Button label={evening ? copy.pickStylesEvening : copy.pickStyles} onPress={onPickStyles} style={styles.pickStyles}
                 testID="daily-formality-pick-styles" variant="plain" />
             </>
           )}

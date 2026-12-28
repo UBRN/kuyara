@@ -18,7 +18,7 @@ const mockConsent = {
   decline: jest.fn(async () => { mockCalls.push('decline'); }),
   withdraw: jest.fn(async () => { mockCalls.push('withdraw'); }),
 };
-jest.mock('expo-router', () => ({ Redirect: () => null }));
+jest.mock('expo-router', () => ({ Redirect: () => null, useFocusEffect: () => undefined }));
 jest.mock('@/features/analytics/application/use-analytics-consent', () => ({
   useAnalyticsConsent: () => mockConsent,
 }));

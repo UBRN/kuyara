@@ -1,4 +1,5 @@
 import {
+  router,
   Stack,
   useFocusEffect,
   useIsFocused,
@@ -17,6 +18,7 @@ import { useScreenInteractive } from '@/features/analytics/application/use-scree
 import { useScreenViewed } from '@/features/analytics/application/use-screen-viewed';
 import { useProfileApplication } from '@/features/profile/application/profile-context';
 import { useRecommendationApplication } from '@/features/recommendation/application/recommendation-application-context';
+import { isOutfitOptionId } from '@/features/recommendation/application/recommend-outfits';
 import { composeCatalog } from '@/features/today/application/compose-selection';
 import {
   composePiecesOf,
@@ -29,7 +31,7 @@ import {
   detailOfTomorrow,
   detailOutfit,
   ideaDetail,
-  tomorrowDetailIsThisMorning,
+  tomorrowDetailPeriod,
   tomorrowDetailState,
 } from '@/features/today/application/outfit-detail-state';
 import { useClosetSeed } from '@/features/today/application/use-closet-seed';
@@ -54,7 +56,20 @@ import { useWeatherApplication } from '@/features/weather/application/weather-ap
 import { useForegroundClock } from '@/hooks/use-foreground-clock';
 import { useLocalization } from '@/localization/use-messages';
 
-export default function OutfitDetailRoute() {
+// Any one-part `kuyara://` path reaches this route, so one that no outfit id is written as opens
+// Today, as other unknown paths do.
+export default function OutfitDetailPage() {
+  const { id } = useLocalSearchParams<{ id?: string | string[] }>();
+  const suggestionId = Array.isArray(id) ? id[0] : id;
+  const known = isOutfitOptionId(suggestionId ?? '');
+  // A link puts Today beneath this route, so it is gone back to: a redirect would stack a second.
+  useFocusEffect(useCallback(() => {
+    if (!known) router.dismissTo('/');
+  }, [known]));
+  return known ? <OutfitDetailRoute /> : null;
+}
+
+function OutfitDetailRoute() {
   // `day=tomorrow` opens the evening preview of the next dressing day, read-only for the
   // day's worn record. `colors` paints the outfit as it opens: Today's worn look in the colours
   // it was recorded in.
@@ -157,8 +172,7 @@ export default function OutfitDetailRoute() {
     if (Platform.OS === 'ios') AccessibilityInfo.announceForAccessibility(messages.today.closetSeed.added(count));
   });
 
-  const previewTitle = tomorrowDetailIsThisMorning(state, clock)
-    ? messages.today.tomorrow.morningHeading : messages.today.tomorrow.heading;
+  const previewTitle = messages.today.tomorrow.labels[tomorrowDetailPeriod(state, clock)].heading;
 
   useScreenInteractive(state.kind === 'loaded' ? { state: 'loaded' } : null);
   // On iOS an alternative on Today zooms this screen open, and the zoom's own drag closes it

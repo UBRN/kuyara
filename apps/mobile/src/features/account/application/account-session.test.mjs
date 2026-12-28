@@ -87,6 +87,16 @@ test('a definitive end of the session at foreground signs out without deleting p
   assert.deepEqual(calls, [['sync', 'user-a'], ['signOut']]);
 });
 
+test('when the service ends the session, the open welcome and its email are forgotten', async () => {
+  const { manager } = setup({ auth: { refreshSession: async () => null } });
+  manager.openSignIn('settings');
+  await manager.signIn('apple');
+  assert.equal(manager.getSnapshot().result.email, identity.email);
+  await manager.foreground();
+  assert.equal(manager.getSnapshot().sheet, null);
+  assert.equal(manager.getSnapshot().result, null);
+});
+
 test('a foreground that cannot reach the auth service keeps the session signed in', async () => {
   const { manager, calls } = setup({ current: identity, auth: { refreshSession: async () => { calls.push(['refresh']); throw new Error('offline'); } } });
   await manager.start();
@@ -611,6 +621,67 @@ test('adding Apple marks the credential for that account; a Google sign-in does 
   assert.equal(apple.userId, null);
 });
 
+for (const end of ['signOut', 'deleteAccount']) {
+  test(`a late Apple link after ${end} cannot restore the credential or change the next account's sync`, async () => {
+    const link = held();
+    const google = { ...identity, provider: 'google', providers: ['google'] };
+    const { manager, calls, apple } = setup({ current: google, auth: {
+      addProvider: () => link.promise,
+      signIn: async () => ({ ...google, userId: 'user-b', email: 'b@example.com' }),
+    } });
+    await manager.start();
+    const adding = manager.addProvider('apple');
+    await manager[end]();
+    await manager.signIn('google');
+    link.resolve({ ...google, providers: ['google', 'apple'] });
+    await adding;
+    await manager.localWrite();
+    assert.deepEqual(calls.at(-1), ['sync', 'user-b']);
+    assert.equal(apple.userId, null);
+    assert.deepEqual(manager.getSnapshot().session.providers, ['google']);
+  });
+}
+
+test('an Apple link that finishes after sign-out leaves the phone signed out and unmarked', async () => {
+  const link = held();
+  const google = { ...identity, provider: 'google', providers: ['google'] };
+  const { manager, apple } = setup({ current: google, auth: { addProvider: () => link.promise } });
+  await manager.start();
+  const adding = manager.addProvider('apple');
+  await manager.signOut();
+  link.resolve({ ...google, providers: ['google', 'apple'] });
+  await adding;
+  assert.equal(apple.userId, null);
+  assert.equal(await manager.addProvider('apple'), 'unchanged');
+});
+
+test('a foreground refresh of the same session keeps its Apple link', async () => {
+  const link = held();
+  const google = { ...identity, provider: 'google', providers: ['google'] };
+  const { manager, apple } = setup({ current: google, auth: { addProvider: () => link.promise } });
+  await manager.start();
+  const adding = manager.addProvider('apple');
+  await manager.foreground();
+  link.resolve({ ...google, providers: ['google', 'apple'] });
+  assert.equal(await adding, 'linked');
+  assert.equal(apple.userId, google.userId);
+});
+
+test('signing back into the same account leaves an earlier Apple link behind', async () => {
+  const link = held();
+  const google = { ...identity, provider: 'google', providers: ['google'] };
+  const { manager, apple } = setup({ current: google, auth: {
+    addProvider: () => link.promise, signIn: async () => google,
+  } });
+  await manager.start();
+  const adding = manager.addProvider('apple');
+  await manager.signOut();
+  await manager.signIn('google');
+  link.resolve({ ...google, providers: ['google', 'apple'] });
+  assert.equal(await adding, 'unchanged');
+  assert.equal(apple.userId, null);
+});
+
 test('a Google sign-in replaces an Apple mark left from an earlier session, so Apple is not asked', async () => {
   // The earlier Apple session ended while the app was closed; this launch found no session to forget.
   let checks = 0;
@@ -839,16 +910,36 @@ test('the result after sign-in follows the first link: welcome, restore or merge
   }
 });
 
-test('adding a method another account holds reports identityTaken; any other failure stays silent', async () => {
+test('returning to Account cannot start a second link, and a failed link can be retried', async () => {
+  const pending = held();
+  let attempts = 0;
+  const { manager } = setup({ current: identity, auth: { addProvider: async () => {
+    attempts += 1;
+    if (attempts === 1) return pending.promise;
+    return { ...identity, providers: ['apple', 'google'] };
+  } } });
+  await manager.start();
+  const first = manager.addProvider('google');
+  const second = manager.addProvider('google');
+  assert.equal(attempts, 1);
+  assert.equal(await second, 'unchanged');
+  pending.reject(new Error('offline'));
+  assert.equal(await first, 'failed');
+  assert.equal(await manager.addProvider('google'), 'linked');
+  assert.equal(attempts, 2);
+});
+
+test('adding a method another account holds reports identityTaken, a cancel changes nothing, any other failure fails', async () => {
   const { AccountProviderError } = await import('./account-session.ts');
   const outcomes = [];
-  for (const error of [new AccountProviderError('identityTaken'), new AccountProviderError('failed'), new Error('offline')]) {
+  for (const error of [new AccountProviderError('identityTaken'), new AccountProviderError('cancelled'),
+    new AccountProviderError('failed'), new Error('offline')]) {
     const { manager } = setup({ current: identity, auth: { addProvider: async () => { throw error; } } });
     await manager.start();
     outcomes.push(await manager.addProvider('google'));
     assert.deepEqual(manager.getSnapshot().session.providers, ['apple']);
   }
-  assert.deepEqual(outcomes, ['identityTaken', 'unchanged', 'unchanged']);
+  assert.deepEqual(outcomes, ['identityTaken', 'unchanged', 'failed', 'failed']);
   const linked = setup({ current: identity });
   await linked.manager.start();
   assert.equal(await linked.manager.addProvider('google'), 'linked');

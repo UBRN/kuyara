@@ -125,6 +125,62 @@ test('after withdrawal the kept identifier is shown to quote and can be removed'
   expect(result.onRemoveWithdrawnIdentifier).toHaveBeenCalledTimes(1);
 });
 
+test('a kept identifier that cannot be removed stays and says so', async () => {
+  const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
+  const onRemoveWithdrawnIdentifier = jest.fn(() => {
+    throw new Error('file locked');
+  });
+  const result = await renderScreen('withdrawn', {
+    onRemoveWithdrawnIdentifier,
+    withdrawnIdentifier: 'kept-identifier-1',
+  });
+  expect(result.rendered.queryByText(messages.en.analytics.removeIdentifierFailed)).toBeNull();
+
+  await act(async () => {
+    fireEvent.press(result.rendered.getByTestId('settings-privacy-remove-identifier-row'));
+  });
+
+  expect(result.rendered.getByTestId('settings-privacy-withdrawn-identifier')).toHaveTextContent('kept-identifier-1');
+  expect(result.rendered.getByText(messages.en.analytics.removeIdentifierFailed)).toBeOnTheScreen();
+  expect(result.rendered.queryByText(messages.en.analytics.withdrawnIdentifierFooter)).toBeNull();
+  expect(announce).toHaveBeenCalledWith(messages.en.analytics.removeIdentifierFailed);
+  announce.mockRestore();
+});
+
+test('a failed removal is forgotten once sharing is turned on and off again', async () => {
+  const onRemoveWithdrawnIdentifier = jest.fn(() => {
+    throw new Error('file locked');
+  });
+  const result = await renderScreen('withdrawn', {
+    onRemoveWithdrawnIdentifier,
+    withdrawnIdentifier: 'kept-identifier-1',
+  });
+  await act(async () => {
+    fireEvent.press(result.rendered.getByTestId('settings-privacy-remove-identifier-row'));
+  });
+  expect(result.rendered.getByText(messages.en.analytics.removeIdentifierFailed)).toBeOnTheScreen();
+
+  const tree = (props: Partial<React.ComponentProps<typeof PrivacySettingsScreen>>) => (
+    <PerformanceTelemetryContext value={result.telemetry}>
+      <ProductAnalyticsProvider analytics={result.analytics}>
+        <LocalizationContext.Provider value={{ language: 'en', messages: messages.en, hour12: false }}>
+          <KuyaraThemeContext.Provider value={lightTheme}>
+            <SafeAreaProvider initialMetrics={initialMetrics}>
+              <PrivacySettingsScreen {...result.screenProps} {...props} />
+            </SafeAreaProvider>
+          </KuyaraThemeContext.Provider>
+        </LocalizationContext.Provider>
+      </ProductAnalyticsProvider>
+    </PerformanceTelemetryContext>
+  );
+  await result.rendered.rerender(tree({ consent: 'granted', identifier: 'identifier-2', withdrawnIdentifier: null }));
+  await result.rendered.rerender(tree({ consent: 'withdrawn', identifier: null, withdrawnIdentifier: 'identifier-2' }));
+
+  expect(result.rendered.getByTestId('settings-privacy-withdrawn-identifier')).toHaveTextContent('identifier-2');
+  expect(result.rendered.queryByText(messages.en.analytics.removeIdentifierFailed)).toBeNull();
+  expect(result.rendered.getByText(messages.en.analytics.withdrawnIdentifierFooter)).toBeOnTheScreen();
+});
+
 test('the kept identifier is hidden while sharing is on and when none is kept', async () => {
   const granted = await renderScreen('granted', { withdrawnIdentifier: 'kept-identifier-1' });
   expect(granted.rendered.queryByTestId('settings-privacy-withdrawn-identifier-group')).toBeNull();

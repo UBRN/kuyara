@@ -44,10 +44,19 @@ test('the compose sheet reads as it did with the owner\'s piece limit', () => {
   assert.equal(tr.chosenCount(2, composePieceLimit), '2 / 3 parça seçildi');
 });
 
+test('at the limit the compose sheet still offers a swap without removing a piece first', () => {
+  assert.deepEqual([messages.en, messages.tr].map(({ today }) => today.compose.limitNote(composePieceLimit)), [
+    'You’ve chosen three pieces. Swap a piece or remove one to make room.',
+    'Üç parça seçili. Bir parçayı değiştirebilir ya da yer açmak için çıkarabilirsin.',
+  ]);
+});
+
 test('the compose sheet follows a changed piece limit', () => {
   assert.equal(messages.en.today.compose.chosenCount(1, 4), '1 / 4 pieces chosen');
   assert.match(messages.en.today.compose.subtitle(4), /^Choose up to four pieces\./);
   assert.match(messages.tr.today.compose.limitHint(4), /^Dört parça seçili\./);
+  assert.match(messages.en.today.compose.limitNote(4), /^You’ve chosen four pieces\./);
+  assert.match(messages.tr.today.compose.limitNote(4), /^Dört parça seçili\./);
 });
 
 test('the sign-in pages read as they did with the owners\' limits', () => {

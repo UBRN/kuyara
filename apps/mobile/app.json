@@ -163,7 +163,7 @@
           "locationAlwaysPermission": false,
           "locationFullAccuracyPermission": false,
           "locationWhenInUsePermission": "kuyara uses your approximate location to find the weather for your outfit suggestions while you use the app.",
-          "motionUsagePermission": "kuyara uses motion data to help estimate your approximate location for the weather while you use the app.",
+          "motionUsagePermission": "kuyara does not use motion data and never asks for it. iOS requires this text because the location component in kuyara includes this permission.",
           "isIosBackgroundLocationEnabled": false,
           "isAndroidBackgroundLocationEnabled": false,
           "isAndroidForegroundServiceEnabled": false,

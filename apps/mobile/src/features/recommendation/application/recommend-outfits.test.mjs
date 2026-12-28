@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 
-import { archetypeDayFromRequirements, outfitArchetypeIds } from '@kuyara/contracts';
+import { archetypeDayFromRequirements, optionIdSchema, outfitArchetypeIds } from '@kuyara/contracts';
 
-import { messages } from '@/localization/messages';
 import {
   assignedOutfitGarments,
   collectValidOutfits,
@@ -13,6 +13,7 @@ import {
   composeOutfitPool,
   eligibilityCandidates,
   excludeOutfitOptions,
+  isOutfitOptionId,
   outfitMatchesArchetype,
   outfitOptionId,
   recommendOutfits,
@@ -31,6 +32,36 @@ test('the same derived pool is reused when fallback follows context creation', (
   assert.notStrictEqual(composeOutfitPool(
     deriveClothingRequirements(weather, observedAt), 'mens', 0,
   ), first);
+});
+
+test('an outfit id is told from any other one-part path', () => {
+  const { outfits } = composeOutfitPool(deriveClothingRequirements(snapshot(), observedAt), 'womens', 0);
+  const stored = JSON.parse(readFileSync(new URL('../data/stored-trio-before-layer-order.json', import.meta.url), 'utf8'));
+  const storedIds = JSON.stringify(stored).match(/outfit:[0-9a-f]{16}/g);
+  assert.ok(outfits.length > 0 && storedIds.length > 0);
+  for (const id of [...outfits.map(outfitOptionId), ...storedIds]) {
+    assert.equal(isOutfitOptionId(id), true, id);
+  }
+  // The other form `outfitOptionId` could write, its composition key joined by ':', is over the
+  // contract's cap even with one-letter garment types, so no outfit has ever had one.
+  assert.equal(optionIdSchema.safeParse('one_piece:catalog:a:-:-:catalog:b').success, false);
+  for (const text of ['', 'settingz', 'outfit-1', 'a:b', 'foo:bar', 'settings:foo', 'outfit:x',
+    'outfit:0123456789abcde', 'outfit:0123456789abcdef0', 'outfit:0123456789ABCDEF', 'separates:a:b:-:-:c']) {
+    assert.equal(isOutfitOptionId(text), false, text);
+  }
+});
+
+test('a stale reading is not the weather a stored outfit is coloured for', () => {
+  // Observed yesterday at 6 C in rain; the forecast hour that contains now is mild and clear.
+  const weather = snapshot({
+    current: { observedAt: '2026-07-31T18:00:00.000Z', temperatureCelsius: 6,
+      apparentTemperatureCelsius: 4, condition: 'rain', precipitationProbability: 0.9 },
+    hourly: [{ forecastAt: observedAt, ...measurements() }],
+    snapshotFields: { fetchedAt: '2026-07-31T18:00:00.000Z' },
+  });
+  const { context } = createRecommendationContextWithPool({ snapshot: weather, now: '2026-08-01T18:20:00.000Z',
+    clothingPreference: 'womens', dayVariant: 0, dayKind: 'weekend' }, '2026-08-01:evening');
+  assert.deepEqual(context.paletteWeather, { temperatureC: 20, condition: 'clear' });
 });
 
 // A pool read back from storage lists the same requirements with their properties in the
@@ -282,10 +313,7 @@ test('a continental spring day still composes three outfits from the bundled cat
   }
 });
 
-test('the rationale grid keeps band-neutral reasons across boundary temperatures', () => {
-  const temperatureLowEn = 'The temperature calls for warmth.';
-  const temperatureLowTr = 'Hava soğuk, daha sıcak giyinmek gerekiyor.';
-
+test('outfits keep the expected reason codes across boundary temperatures', () => {
   for (const temperatureCelsius of [12, 13]) {
     const result = recommendOutfits({
       now: observedAt,
@@ -307,14 +335,6 @@ test('the rationale grid keeps band-neutral reasons across boundary temperatures
       'temperature_low',
       'apparent_temperature_low',
     ]);
-    assert.equal(
-      messages.en.today.requirementReasons.temperature_low,
-      temperatureLowEn,
-    );
-    assert.equal(
-      messages.tr.today.requirementReasons.temperature_low,
-      temperatureLowTr,
-    );
   }
 
   const veryColdDay = recommendOutfits({
@@ -334,14 +354,6 @@ test('the rationale grid keeps band-neutral reasons across boundary temperatures
 
   assert.equal(veryColdDay.status, 'recommended');
   assert.ok(veryColdDay.requirements.reasonCodes.includes('temperature_low'));
-  assert.equal(
-    messages.en.today.requirementReasons.temperature_low,
-    temperatureLowEn,
-  );
-  assert.equal(
-    messages.tr.today.requirementReasons.temperature_low,
-    temperatureLowTr,
-  );
 
   const moderateDay = recommendOutfits({
     now: observedAt,
@@ -372,14 +384,6 @@ test('the rationale grid keeps band-neutral reasons across boundary temperatures
     assert.notEqual(outfit.outerLayer, null, outfit.compositionKey);
     assert.equal(outfit.reasonCodes.includes('thermal_over_protection'), false, outfit.compositionKey);
   }
-  assert.equal(
-    messages.en.today.compositionReasons.thermal_over_protection,
-    'This outfit carries more warmth than the day calls for.',
-  );
-  assert.equal(
-    messages.tr.today.compositionReasons.thermal_over_protection,
-    'Bu kombin günün gerektirdiğinden daha sıcak tutuyor.',
-  );
 
   const mildDay = recommendOutfits({
     now: observedAt,
@@ -402,14 +406,6 @@ test('the rationale grid keeps band-neutral reasons across boundary temperatures
   assert.equal(mildDay.outfits.some(({ archetypeId }) => archetypeId === 'wind_guard'), false);
   assert.ok(mildDay.outfits.some(({ reasonCodes }) =>
     reasonCodes.includes('thermal_over_protection')));
-  assert.equal(
-    messages.en.today.compositionReasons.thermal_over_protection,
-    'This outfit carries more warmth than the day calls for.',
-  );
-  assert.equal(
-    messages.tr.today.compositionReasons.thermal_over_protection,
-    'Bu kombin günün gerektirdiğinden daha sıcak tutuyor.',
-  );
 });
 
 test('every cold and heat pairing across the bands composes three outfits', () => {

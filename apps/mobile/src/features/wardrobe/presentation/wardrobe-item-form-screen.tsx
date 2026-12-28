@@ -235,8 +235,12 @@ export function WardrobeItemFormScreen({
   // Why the phrase filled nothing, with the types to choose from when it named several.
   const [phraseProblem, setPhraseProblem] =
     useState<Extract<WardrobePhraseFill, { kind: 'not-understood' }> | null>(null);
-  // The name a phrase filled, so a later phrase may replace it until the person edits it.
-  const phraseNameRef = useRef<string | null>(null);
+  // A manual pick can supersede the phrase while the keyboard is still open.
+  const settledPhraseRef = useRef<string | null>(null);
+  const keepManualPick = () => {
+    settledPhraseRef.current = phrase;
+    setPhraseProblem(null);
+  };
   // A filled phrase remounts the type picker, so it shows the chosen row like a tile pick.
   const [typePickerKey, setTypePickerKey] = useState(0);
   // A phrase choice chip vanishes once pressed, so the collapsed type row takes VoiceOver's
@@ -296,6 +300,7 @@ export function WardrobeItemFormScreen({
 
   // O8: one palette choice sets the family it belongs to, as the repository derives it.
   const chooseColor = (colorChoice: ClosetColorChoice) => {
+    keepManualPick();
     colorChosenRef.current = true;
     updateValues((current) => ({ ...current, colorChoice, colorFamily: colorChoiceFamily(colorChoice) }));
   };
@@ -349,11 +354,14 @@ export function WardrobeItemFormScreen({
   };
 
   const selectType = (typeId: GarmentTypeId) => {
-    if (typeId === values.garmentTypeId || busy) {
+    if (busy) return;
+    if (typeId === values.garmentTypeId) {
+      keepManualPick();
       return;
     }
 
     const applySelection = () => {
+      keepManualPick();
       updateValues((current) => {
         const next = selectWardrobeGarmentType(current, typeId);
         return colorChosenRef.current
@@ -381,18 +389,19 @@ export function WardrobeItemFormScreen({
   };
 
   // `chosenTypeId` is a type the phrase offered and the person chose; it fills like a match.
-  const applyPhrase = (chosenTypeId: GarmentTypeId | null, typed = phrase) => {
-    if (busy) return;
-    const fill = fillWardrobeFormFromPhrase(values, typed, clothingPreference, phraseNameRef.current, chosenTypeId);
+  // Gives the values the phrase filled, or null when it filled nothing.
+  const applyPhrase = (chosenTypeId: GarmentTypeId | null, typed = phrase): WardrobeFormValues | null => {
+    if (busy) return null;
+    const fill = fillWardrobeFormFromPhrase(values, typed, clothingPreference, chosenTypeId);
+    settledPhraseRef.current = fill?.kind === 'filled' ? typed : null;
     setPhraseProblem(fill?.kind === 'not-understood' ? fill : null);
-    if (fill?.kind !== 'filled') return;
+    if (fill?.kind !== 'filled') return null;
     // A phrase's colour is the person's choice; without one the piece keeps a picked colour
     // or starts on its type's natural one, as a tile pick does (O10).
     if (fill.colorFilled) colorChosenRef.current = true;
     const next = colorChosenRef.current
       ? fill.values
       : { ...fill.values, colorFamily: startingColorFamily(garmentUsualColorFamilies(fill.garmentType.typeId)) };
-    if (next.name !== values.name) phraseNameRef.current = next.name;
     updateValues(() => next);
     setValidationError(false);
     setBrowsingTypes(false);
@@ -403,7 +412,10 @@ export function WardrobeItemFormScreen({
       type: messages.catalog[fill.garmentType.nameKey],
       color: fill.colorFilled ? closetColorName(messages, next.colorChoice, next.colorFamily) : null,
     }));
+    return next;
   };
+  const applyPendingPhrase = () =>
+    mode === 'create' && phrase.trim() !== '' && phrase !== settledPhraseRef.current ? applyPhrase(null) : values;
 
   // Each arrival fills the form once, as a submitted field does; while the form is busy only the
   // latest one waits, and it fills the form once the form is free.
@@ -429,8 +441,10 @@ export function WardrobeItemFormScreen({
       return;
     }
 
-    if (validateWardrobeForm(values)) {
-      setValidationError(true);
+    // An unresolved phrase has its own notice. Never fall back to the previous piece.
+    const current = applyPendingPhrase();
+    if (!current || validateWardrobeForm(current)) {
+      setValidationError(current !== null);
       // Save sits in the toolbar, so the question it is waiting on is brought into view.
       scrollRef.current?.scrollTo({ animated: true, y: Math.max(typeSectionY.current - spacing.md, 0) });
       return;
@@ -440,7 +454,7 @@ export function WardrobeItemFormScreen({
     setIsSaving(true);
     const operation = (mode === 'create'
       ? (() => {
-          const payload = mapWardrobeCreateValues(values);
+          const payload = mapWardrobeCreateValues(current);
           return payload
             ? photoChange.kind === 'unchanged'
               ? onCreate({ ...payload, entryState })
@@ -448,7 +462,7 @@ export function WardrobeItemFormScreen({
             : Promise.reject(new Error('The form is invalid.'));
         })()
       : (() => {
-          const payload = mapWardrobeUpdateValues(values, initialValues);
+          const payload = mapWardrobeUpdateValues(current, initialValues);
           return payload && onUpdate
             ? photoChange.kind === 'unchanged'
               ? onUpdate({ ...payload, entryState })
@@ -637,10 +651,12 @@ export function WardrobeItemFormScreen({
                 editable={!busy}
                 maxLength={WARDROBE_NAME_MAX_LENGTH}
                 onChangeText={(text) => {
+                  if (text !== phrase) settledPhraseRef.current = null;
                   setPhrase(text);
                   setPhraseProblem(null);
                 }}
-                onSubmitEditing={() => applyPhrase(null)}
+                onBlur={applyPendingPhrase}
+                onSubmitEditing={applyPendingPhrase}
                 placeholder={copy.phrasePlaceholder}
                 placeholderTextColor={theme.colors.textSecondary}
                 returnKeyType="done"

@@ -88,3 +88,21 @@ export function createProductAnalytics(
     launchSeen,
   });
 }
+
+let processProductAnalytics: ProductAnalytics | undefined;
+
+/**
+ * The process's one analytics client, built on the first call from the consent stored then and
+ * returned unchanged after. React may run a state initialiser again for the same mount (a first
+ * render that throws below it is retried from the root) and a root can mount again in one
+ * process; a second client beside the first would keep sending after a withdrawal reached only
+ * one of them (ADR 0033 section 4). Consent changes reach this client through its own port.
+ */
+export function productAnalyticsForProcess(
+  isDevelopment: boolean,
+  consent: AnalyticsConsent,
+  launchSeen?: Promise<void>,
+): ProductAnalytics {
+  processProductAnalytics ??= createProductAnalytics(isDevelopment, consent, launchSeen);
+  return processProductAnalytics;
+}

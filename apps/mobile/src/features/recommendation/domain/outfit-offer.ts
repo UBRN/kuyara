@@ -238,12 +238,15 @@ export function pinSubsets(pins: readonly OutfitPin[]): readonly (readonly Outfi
   return subsets.sort((left, right) => right.length - left.length);
 }
 
+/** How many of the newest worn looks a recommendation reads, to avoid repeating them. */
+export const recentLookCount = 7;
+
 /** The first history row is newest. Relax the oldest exclusion until three remain. */
 export function excludeRecentlyWornOutfits(
   outfits: readonly OutfitCandidate[],
   recentWorn: readonly WornOutfit[],
 ): readonly OutfitCandidate[] {
-  const keys = recentWorn.slice(0, 7).map((entry) => garmentIdSetOf(
+  const keys = recentWorn.slice(0, recentLookCount).map((entry) => garmentIdSetOf(
     bodyOutfitSlots.map((slot) => entry.garments[slot]).filter((id) => id !== undefined)));
   for (let active = keys.length; active >= 0; active -= 1) {
     const excluded = new Set(keys.slice(0, active));

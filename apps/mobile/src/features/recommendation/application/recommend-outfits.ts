@@ -210,6 +210,14 @@ export function outfitOptionId(outfit: OutfitCandidate): string {
 }
 
 /**
+ * Whether a text is an id `outfitOptionId` writes. Its other branch, the composition key itself,
+ * never fits the contract's 32 characters with `catalog:` keys, so only the hash is written.
+ */
+export function isOutfitOptionId(text: string): boolean {
+  return /^outfit:[0-9a-f]{16}$/.test(text);
+}
+
+/**
  * Leaves out every outfit that wears the body garments of one already shown. The comparison
  * reads the garments rather than the option id, because the id carries the day's accessories:
  * yesterday's outfit under today's accessories is still yesterday's outfit.

@@ -138,6 +138,21 @@ test.each([
   });
 });
 
+// Heavier text leaves nothing under the 15-point label size: the 10.5-point eyebrow over the
+// Weather stats and the 13-point roles all reach it, and only while it applies.
+test.each([
+  ['eyebrow', 10.5],
+  ['caption', 13],
+  ['code', 13],
+] as const)('heavier text draws the %s role at 15 points instead of %s', async (variant, size) => {
+  const text = <AppText testID="text" variant={variant}>Wind</AppText>;
+  const off = await render(text, { wrapper: wrapper(false) });
+  expect(StyleSheet.flatten(off.getByTestId('text').props.style).fontSize).toBe(size);
+  await off.unmount();
+  const on = await render(text, { wrapper: wrapper(true) });
+  expect(StyleSheet.flatten(on.getByTestId('text').props.style).fontSize).toBe(15);
+});
+
 // The gated ink is a muted secondary ink, so it reads in the primary ink under higher contrast too.
 test('gated text reads in the primary ink while higher contrast applies', async () => {
   const text = <AppText colorRole="textGated" testID="text">Build from a piece</AppText>;

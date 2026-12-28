@@ -21,7 +21,7 @@ import type { RecommendationSnapshot } from '@/features/recommendation/applicati
 import type { ManualDetail } from '@/features/today/application/composed-detail';
 import { wornLookOutfitId, type WornTodayLook } from '@/features/today/application/worn-today';
 import { getGarmentType } from '@/features/catalog/domain/garment-catalog';
-import { previewIsThisMorning, tomorrowForecastDay } from '@/features/today/application/outfit-detail-state';
+import { previewPeriod, tomorrowForecastDay } from '@/features/today/application/outfit-detail-state';
 import type { RecommendationGenerationMode } from '@/features/recommendation/domain/generation-mode';
 import {
   coverageDrift,
@@ -30,10 +30,6 @@ import {
   type OutfitCoverage,
 } from '@/features/recommendation/domain/outfit-coverage';
 import { weatherCauseLinks, type WeatherCause } from '@/features/recommendation/domain/weather-causes';
-import {
-  withDailyRangeReason,
-  type ClothingRequirements,
-} from '@/features/recommendation/domain/weather-to-clothing-requirements';
 import type {
   GarmentTypeId,
   StructuralCategory,
@@ -63,7 +59,12 @@ import {
   type DayInsight,
   type DayInsightModifier,
 } from '@/features/weather/domain/day-insight';
-import type { DailyWeather, NormalizedCoordinates, WeatherSnapshot } from '@/features/weather/domain/weather';
+import {
+  readingForNow,
+  type DailyWeather,
+  type NormalizedCoordinates,
+  type WeatherSnapshot,
+} from '@/features/weather/domain/weather';
 import {
   getMessages,
   type SupportedLanguage,
@@ -125,11 +126,9 @@ export type LocalizedWeatherLink = Readonly<{
 
 export type LoadedOutfitPresentation = Readonly<{
   id: string;
-  positionLabel: string;
   title: string;
   /** Set once a piece is changed on detail: "Changed from <archetype>", one whole sentence. */
   changedFrom: string | null;
-  summary: string;
   pieces: readonly (LocalizedOutfitPiece & Readonly<{ changed: boolean }>)[];
   boardPieces: readonly Readonly<{ slot: OutfitSlot; garmentTypeId: GarmentTypeId; category: StructuralCategory }>[];
   /** The outfit's colours (O15): its board, alternate tile, badges and detail share them. */
@@ -142,11 +141,9 @@ export type LoadedOutfitPresentation = Readonly<{
   boardAccessibilityLabel: string;
   accessories: readonly LocalizedOutfitAccessory[];
   accessoriesAccessibilityLabel: string;
-  reasons: readonly string[];
   requirementRows: readonly LocalizedRequirementRow[];
   /** Empty when no weather requirement put a piece in the outfit (mild weather). */
   weatherLinks: readonly LocalizedWeatherLink[];
-  accessibilityLabel: string;
 }>;
 
 /** What Today's hero draws and reads: kuyara's pick, or the look the reader wore today. */
@@ -201,10 +198,7 @@ export type LoadedTodayPresentation = Readonly<{
   weather: Readonly<{
     condition: string;
     temperature: string;
-    apparentTemperature: string;
-    range: string;
     rainProbability: string;
-    accessibilityLabel: string;
     recapAccessibilityLabel: string;
     // The raw provider-neutral condition code and whether the sun is up at the place,
     // carried so the title symbol can resolve its own condition ink and tempo. Neither is
@@ -249,7 +243,6 @@ export type TodayPresentation =
       kind: 'loading';
       title: string;
       body: string;
-      accessibilityLabel: string;
       phase: RecommendationPhase | null;
     }>
   | Readonly<{
@@ -325,13 +318,12 @@ export function eveningLaterReadyLine(
   language: SupportedLanguage,
   hour12: boolean,
 ): string | null {
-  if (!departure || !isEveningDressingDayKey(departure.dayKey)) return null;
+  if (!departure) return null;
   const readyAt = Date.parse(departure.updatedAt);
   if (!Number.isFinite(readyAt) || readyAt > now || !departureIsAhead(departure, now)) return null;
-  // Chosen in the evening, its small hours included, and shown until the departure, past midnight too.
-  const readyKey = wardrobeDayWindow(departure.updatedAt, departure.timeZone)?.key;
-  if (!readyKey || !isEveningDressingDayKey(readyKey) ||
-      readyKey !== wardrobeDayWindow(new Date(now).toISOString(), departure.timeZone)?.key) return null;
+  // The stored key follows the device. The choice and departure must share the place's evening.
+  const window = wardrobeDayWindow(departure.updatedAt, departure.timeZone);
+  if (window?.period !== 'evening' || Date.parse(departure.departureAt) >= Date.parse(window.end)) return null;
   return getMessages(language).today.laterReady({
     departure: formatNaturalClockTime(departure.departureAt, language, hour12, departure.timeZone),
     ready: formatSpokenClockTime(departure.updatedAt, language, hour12, departure.timeZone),
@@ -427,16 +419,17 @@ export type GarmentPaletteDay = Pick<GarmentOutfitPalette, 'temperatureC' | 'con
 
 /**
  * A saved recommendation keeps the weather and dressing-day half it was chosen for.
- * Older rows without a basis retain the current-weather fallback.
+ * Older rows without a basis are coloured by the reading for now.
  */
 export function garmentPaletteDay(
   weather: WeatherSnapshot,
   now: number,
   basis?: TodaySnapshot['paletteBasis'],
 ): GarmentPaletteDay {
+  const reading = readingForNow(weather, new Date(now).toISOString());
   return {
-    temperatureC: basis?.temperatureC ?? weather.current.temperatureCelsius,
-    condition: basis?.condition ?? weather.current.condition,
+    temperatureC: basis?.temperatureC ?? reading.temperatureCelsius,
+    condition: basis?.condition ?? reading.condition,
     isNight: isEveningDressingDayKey(basis?.localDayKey ?? localDayKey(new Date(now))),
   };
 }
@@ -499,9 +492,6 @@ export function outfitBoardPieces(outfit: OutfitCandidate): LoadedOutfitPresenta
 
 function localizeOutfit(
   outfit: RecommendedOutfit,
-  index: number,
-  total: number,
-  weatherReasons: readonly string[],
   language: SupportedLanguage,
   dayKind: DayKind,
   paletteDay: GarmentPaletteDay,
@@ -543,15 +533,6 @@ function localizeOutfit(
   const archetype = archetypeLabel(messages.recommendation, outfit.archetypeId, dayKind);
   const changed = changedSlots.length > 0;
   const title = changed ? copy.manualMix.title : archetype;
-  const summary = pieces.map(({ item }) => item).join(' + ');
-  const composedReasons = [
-    ...weatherReasons,
-    ...outfit.reasonCodes.map((reason) => copy.compositionReasons[reason]),
-  ];
-  // Detail still needs a reason even when mild weather derives no clothing requirement.
-  const reasons = composedReasons.length > 0
-    ? composedReasons
-    : [copy.mildWeatherRationale];
   const pieceNamesByCandidateKey = new Map(
     assigned.map(({ garment }, assignedIndex) => [garment.candidateKey, pieces[assignedIndex].item]),
   );
@@ -607,10 +588,8 @@ function localizeOutfit(
 
   return {
     id: outfit.optionId,
-    positionLabel: copy.optionPosition(index + 1, total),
     title,
     changedFrom: changed ? copy.manualMix.changedFrom(archetype) : null,
-    summary,
     pieces,
     boardPieces,
     palette: withPieceColors(outfitGarmentPalette(outfit, paletteDay), manual?.pieceColors),
@@ -624,16 +603,8 @@ function localizeOutfit(
     accessoriesAccessibilityLabel: accessories.length > 0
       ? copy.finishingTouchesAccessibilityLabel(accessories.map(({ item }) => item))
       : '',
-    reasons,
     requirementRows,
     weatherLinks,
-    accessibilityLabel: copy.outfitAccessibilityLabel({
-      position: index + 1,
-      total,
-      archetype: title,
-      pieces,
-      reasons,
-    }),
   };
 }
 
@@ -712,26 +683,6 @@ function requirementNameKey(
     : 'footwear_water_protection';
 }
 
-// Detail leads with mandatory requirements, then keeps the derivation's own order. A reason
-// no mandatory requirement carries is advice, and its sentence says so.
-function reasonSentencesByPriority(
-  requirements: ClothingRequirements,
-  copy: TodayMessages,
-): readonly string[] {
-  const mandatory = new Set(
-    requirements.requirements
-      .filter(({ priority }) => priority === 'mandatory')
-      .flatMap(({ reasonCodes }) => reasonCodes),
-  );
-
-  return [
-    ...requirements.reasonCodes.filter((code) => mandatory.has(code))
-      .map((code) => copy.requirementReasons[code]),
-    ...requirements.reasonCodes.filter((code) => !mandatory.has(code))
-      .map((code) => copy.optionalRequirementReasons[code]),
-  ];
-}
-
 export type TomorrowPreviewPresentation = Readonly<{
   /** The previewed outfit's option id, which its detail opens on. */
   id: string;
@@ -766,7 +717,7 @@ export function createTomorrowPreviewPresentation(
   if (!outfit || !day) return null;
   const messages = getMessages(language);
   const copy = messages.today;
-  const thisMorning = previewIsThisMorning(now, weather.timeZone, day.dateKey);
+  const labels = copy.tomorrow.labels[previewPeriod(now, weather.timeZone, day.dateKey)];
   const condition = messages.weather.conditions[day.condition];
   const title = archetypeLabel(messages.recommendation, outfit.archetypeId, dateKeyDayKind(day.dateKey));
   const boardPieces = outfitBoardPieces(outfit);
@@ -777,7 +728,7 @@ export function createTomorrowPreviewPresentation(
   });
   return {
     id: outfit.optionId,
-    heading: thisMorning ? copy.tomorrow.morningHeading : copy.tomorrow.heading,
+    heading: labels.heading,
     weather: copy.tomorrow.weather({
       condition,
       minimum: formatTemperature(day.minimumTemperatureCelsius, language, temperatureUnit),
@@ -786,9 +737,7 @@ export function createTomorrowPreviewPresentation(
     title,
     boardPieces,
     palette: outfitGarmentPalette(outfit, forecastDayPalette(day)),
-    accessibilityLabel: (thisMorning
-      ? copy.tomorrow.morningStripAccessibilityLabel
-      : copy.tomorrow.stripAccessibilityLabel)({
+    accessibilityLabel: labels.stripAccessibilityLabel({
       outfit: outfitLabel,
       weather: copy.tomorrow.weatherAccessibilityLabel({
         condition,
@@ -797,8 +746,7 @@ export function createTomorrowPreviewPresentation(
         unitName: messages.temperatureUnitNames[temperatureUnit],
       }),
     }),
-    accessibilityHint: thisMorning ? copy.tomorrow.morningStripAccessibilityHint
-      : copy.tomorrow.stripAccessibilityHint,
+    accessibilityHint: labels.stripAccessibilityHint,
   };
 }
 
@@ -814,6 +762,10 @@ export function formatDressingDate(dayKey: string, language: SupportedLanguage):
     timeZone: 'UTC',
   }).format(calendarDateUtcMidnight(dressingDayDateKey(dayKey)));
 }
+
+// A sentence about the morning can outlive the rain. A weather refresh never moves the
+// start of the outfit it was written for.
+const insightLifetimeMs = 3 * 60 * 60 * 1000;
 
 function createLoadedPresentation(
   snapshot: TodaySnapshot,
@@ -847,6 +799,8 @@ function createLoadedPresentation(
   );
   const acceptedInsight = snapshot.recommendation.status === 'recommended'
     && snapshot.recommendation.insightLocale === language
+    && snapshot.coverageStart !== undefined
+    && now < Date.parse(snapshot.coverageStart) + insightLifetimeMs
     ? snapshot.recommendation.insightSentence
     : null;
   const dayInsight = acceptedInsight ?? deterministicDayInsight;
@@ -886,16 +840,6 @@ function createLoadedPresentation(
   const isStale = snapshot.freshness === 'stale';
   const conditionCode = day?.condition ?? current.condition;
   const condition = weatherCopy.conditions[conditionCode];
-  // A stored or AI-chosen result rebuilds its reason codes from the requirements alone, so
-  // the day's own spread supplies the wide-range one that no requirement carries.
-  const weatherReasons = reasonSentencesByPriority({
-    ...snapshot.recommendation.requirements,
-    reasonCodes: withDailyRangeReason(
-      snapshot.recommendation.requirements.reasonCodes,
-      day?.minimumTemperatureCelsius ?? weather.minimumTemperatureCelsius,
-      day?.maximumTemperatureCelsius ?? weather.maximumTemperatureCelsius,
-    ),
-  }, copy);
   const outfits =
     snapshot.recommendation.status === 'recommended'
       ? snapshot.recommendation.outfits
@@ -904,17 +848,17 @@ function createLoadedPresentation(
   // say "Weekend Relaxed" on the Monday after.
   const dayKind = day ? dateKeyDayKind(day.dateKey) : localDayKind(new Date(now));
   const paletteDay = day ? forecastDayPalette(day) : garmentPaletteDay(weather, now, snapshot.paletteBasis);
-  const suggestions = outfits.map((outfit, index) =>
+  const suggestions = outfits.map((outfit) =>
     manual && (manual.changedSlots.length > 0 || manual.original) && outfit.optionId === manual.optionId
       // The changed or composed outfit stands in the opened option's place and keeps its id.
-      ? { ...localizeOutfit(manual.outfit, index, outfits.length, weatherReasons, language, dayKind, paletteDay,
+      ? { ...localizeOutfit(manual.outfit, language, dayKind, paletteDay,
         { original: manual.original ?? outfit, changedSlots: manual.changedSlots, pieceColors: manual.pieceColors }),
       id: outfit.optionId }
-      : localizeOutfit(outfit, index, outfits.length, weatherReasons, language, dayKind, paletteDay),
+      : localizeOutfit(outfit, language, dayKind, paletteDay),
   );
   const ideas = snapshot.moreIdeas ?? [];
-  const moreIdeas = ideas.map((outfit, index) =>
-    localizeOutfit(outfit, index, ideas.length, weatherReasons, language, dayKind, paletteDay));
+  const moreIdeas = ideas.map((outfit) =>
+    localizeOutfit(outfit, language, dayKind, paletteDay));
   // ADR 0034 section 4: the on-device badge appears only when the stored mode is
   // `on-device-ai`, so the words never advertise a tier that did not produce this result,
   // and a settled deterministic result carries no badge at all, because the absence of the
@@ -1042,25 +986,9 @@ function createLoadedPresentation(
     weather: {
       condition,
       temperature: dayRange ?? formatTemperature(current.temperatureCelsius, language, temperatureUnit),
-      apparentTemperature: copy.apparentTemperature(
-        formatTemperature(current.apparentTemperatureCelsius, language, temperatureUnit),
-      ),
-      range: copy.temperatureRange(
-        formatTemperature(weather.minimumTemperatureCelsius, language, temperatureUnit),
-        formatTemperature(weather.maximumTemperatureCelsius, language, temperatureUnit),
-      ),
       rainProbability: copy.rainProbability(
         formatPercentage(rainProbability, language),
       ),
-      accessibilityLabel: copy.weatherAccessibilityLabel({
-        condition,
-        unitName: messages.temperatureUnitNames[temperatureUnit],
-        current: formatTemperatureValue(current.temperatureCelsius, language, temperatureUnit),
-        apparent: formatTemperatureValue(current.apparentTemperatureCelsius, language, temperatureUnit),
-        minimum: formatTemperatureValue(weather.minimumTemperatureCelsius, language, temperatureUnit),
-        maximum: formatTemperatureValue(weather.maximumTemperatureCelsius, language, temperatureUnit),
-        rainProbability: Math.round(rainProbability * 100),
-      }),
       recapAccessibilityLabel: day ? copy.tomorrow.recapAccessibilityLabel({
         condition,
         minimum: formatTemperatureValue(day.minimumTemperatureCelsius, language, temperatureUnit),
@@ -1123,7 +1051,6 @@ export function createTodayPresentation(
       kind: 'loading',
       title: copy.loadingTitle,
       body: copy.loadingBody,
-      accessibilityLabel: copy.loadingAccessibilityLabel,
       phase: state.phase ?? null,
     };
   }

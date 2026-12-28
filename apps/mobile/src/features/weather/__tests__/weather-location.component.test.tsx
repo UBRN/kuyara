@@ -13,6 +13,7 @@ import { InMemoryFirstUseStore } from '@/features/analytics/data/in-memory-first
 import { RecordingProductAnalytics } from '@/features/analytics/data/recording-product-analytics';
 import { InMemoryWithdrawnIdentifierStore } from '@/features/analytics/data/in-memory-withdrawn-identifier-store';
 import { PlaceSearchApplicationContext, WeatherApplicationContext, type WeatherApplicationValue } from '@/features/weather/application/weather-application-context';
+import { WeatherApplicationController } from '@/features/weather/application/weather-application-controller';
 import { PlaceSearchError } from '@/features/weather/domain/place-search-error';
 import type { ManualLocationId } from '@/features/weather/domain/weather';
 import { LocationSelectionControls } from '@/features/weather/presentation/location-selection-controls';
@@ -137,7 +138,7 @@ test('a failed load of the location state is spoken on iOS', async () => {
 
 test('the selected place is marked and duplicate presses are disabled during persistence', async () => {
   const { weather, search, Providers } = harness();
-  weather.state = { ...weather.state as Extract<WeatherApplicationValue['state'], { status: 'ready' }>, isSelectingLocation: true,
+  weather.state = { ...readyState(weather.state), isSelectingLocation: true, selectionSource: 'manual',
     activeLocation: { source: 'manual', catalogId: 'place.745044', displayName: place.displayName, locationKey: 'manual:place.745044', coordinates: { latitudeE2: 4101, longitudeE2: 2898 }, timeZone: 'Europe/Istanbul' } };
   const result = await render(<Providers><WeatherLocationScreen /></Providers>);
   await fireEvent.changeText(result.getByTestId('weather-place-search'), 'Ista'); await debounce();
@@ -215,12 +216,12 @@ test('selecting a searched place that changes the location captures location_cha
 
   expect(analytics.captures.filter((c) => c.name === 'location_changed')).toEqual([{
     name: 'location_changed',
-    properties: { schema_version: 5, method: 'manual_selection', change_context: 'weather_tab' },
+    properties: { schema_version: 6, method: 'manual_selection', change_context: 'weather_tab' },
     options: undefined,
   }]);
   expect(analytics.captures.filter((c) => c.name === 'feature_used_first_time')).toEqual([{
     name: 'feature_used_first_time',
-    properties: { schema_version: 5, feature_name: 'location_override' },
+    properties: { schema_version: 6, feature_name: 'location_override' },
     options: undefined,
   }]);
 
@@ -256,7 +257,7 @@ test('selecting the device location does not report feature_used_first_time for 
 
   expect(analytics.captures.filter((c) => c.name === 'location_changed')).toEqual([{
     name: 'location_changed',
-    properties: { schema_version: 5, method: 'device', change_context: 'weather_tab' },
+    properties: { schema_version: 6, method: 'device', change_context: 'weather_tab' },
     options: undefined,
   }]);
   expect(analytics.captures.some((c) => c.name === 'feature_used_first_time')).toBe(false);
@@ -755,4 +756,100 @@ test('an unnamed fix is spoken as found without a name, and a manual pick shows 
   await fireEvent.press(manual.getByTestId('weather-place-place.745044'));
   await manual.rerender(<Providers><WeatherLocationScreen /></Providers>);
   expect(manual.queryByLabelText(copy.locatingDevice)).toBeNull();
+});
+
+test('a city can be picked while a silent foreground device save is pending', async () => {
+  const { weather, search, Providers } = harness();
+  const saving = Promise.withResolvers<void>();
+  const finish = Promise.withResolvers<void>();
+  const controller = new WeatherApplicationController('profile', {
+    loadRepository: async () => ({
+      getActiveLocation: async () => deviceLocation,
+      setActiveLocation: async (_profile, location) => {
+        if (location.source === 'device') {
+          saving.resolve();
+          await finish.promise;
+        }
+        return location;
+      },
+      getSnapshot: async () => null,
+      saveSnapshot: jest.fn(), undoDeviceLocation: jest.fn(),
+    }),
+    deviceLocation: {
+      getPermissionState: async () => granted,
+      getCurrentLocation: async () => ({ kind: 'success', location: { ...deviceLocation, displayName: 'Kadıköy' } }),
+      requestForegroundPermission: jest.fn(), openApplicationSettings: jest.fn(),
+    },
+    provider: { fetchSnapshot: async () => { throw new Error('offline'); } },
+    now: () => '2026-07-30T10:00:00.000Z',
+  });
+  await controller.initialize();
+  const foreground = controller.onForeground();
+  await saving.promise;
+  weather.state = controller.getSnapshot();
+  expect(weather.state).toMatchObject({ isSelectingLocation: true, selectionSource: 'device' });
+  search.selectPlaceSearchResult.mockImplementation(async () => {
+    await controller.selectPlaceSearchResult(place);
+    weather.state = controller.getSnapshot();
+  });
+  const result = await render(<Providers><WeatherLocationScreen /></Providers>);
+  await fireEvent.changeText(result.getByTestId('weather-place-search'), 'Ista'); await debounce();
+  expect(result.queryByLabelText(messages.en.weather.locatingDevice)).toBeNull();
+  await fireEvent.press(result.getByTestId('weather-place-place.745044'));
+  expect(search.selectPlaceSearchResult).toHaveBeenCalledWith(place);
+  expect(readyState(controller.getSnapshot()).selectionSource).toBe('manual');
+  await act(async () => {
+    finish.resolve();
+    await foreground;
+  });
+  expect(readyState(controller.getSnapshot()).activeLocation).toEqual(istanbul);
+  expect(mockRouter.back).toHaveBeenCalledTimes(1);
+});
+
+test('a place can be picked while the device is still being found, and the lookup then confirms nothing', async () => {
+  const { weather, search, Providers } = harness();
+  const copy = messages.en.weather;
+  const success = jest.spyOn(haptics, 'success').mockImplementation(() => undefined);
+  weather.state = { ...readyState(weather.state), permission: granted };
+  let endLookup: () => void = () => undefined;
+  weather.beginDeviceLocationSelection.mockImplementation(() => new Promise<undefined>((resolve) => {
+    weather.state = { ...readyState(weather.state), isSelectingLocation: true };
+    endLookup = () => resolve(undefined);
+  }));
+  const screen = () => <Providers><WeatherLocationScreen /></Providers>;
+  const result = await render(screen());
+  await fireEvent.press(result.getByRole('button', { name: copy.useCurrentLocation }));
+  await result.rerender(screen());
+  expect(result.getByLabelText(copy.locatingDevice)).toBeOnTheScreen();
+  await fireEvent.changeText(result.getByTestId('weather-place-search'), 'Ista'); await debounce();
+  jest.mocked(AccessibilityInfo.announceForAccessibility).mockClear();
+  await fireEvent.press(result.getByTestId('weather-place-place.745044'));
+  expect(search.selectPlaceSearchResult).toHaveBeenCalledTimes(1);
+  await act(async () => { endLookup(); });
+  expect(success).not.toHaveBeenCalled();
+  expect(AccessibilityInfo.announceForAccessibility).not.toHaveBeenCalledWith(copy.locationFound);
+});
+
+test('a city picked before permission settles is confirmed once and cancels device feedback', async () => {
+  const { weather, search, analytics, Providers } = harness();
+  const success = jest.spyOn(haptics, 'success').mockImplementation(() => undefined);
+  let endPermission = () => {};
+  weather.beginDeviceLocationSelection.mockImplementation(() => new Promise<undefined>((resolve) => {
+    weather.state = { ...readyState(weather.state), isSelectingLocation: true };
+    endPermission = () => resolve(undefined);
+  }));
+  search.selectPlaceSearchResult.mockImplementation(async () => {
+    weather.state = { ...readyState(weather.state), isSelectingLocation: false, activeLocation: istanbul };
+  });
+  const screen = () => <Providers><WeatherLocationScreen /></Providers>;
+  const result = await render(screen());
+  await fireEvent.press(result.getByRole('button', { name: messages.en.weather.useCurrentLocation }));
+  await result.rerender(screen());
+  await fireEvent.changeText(result.getByTestId('weather-place-search'), 'Ista'); await debounce();
+  await fireEvent.press(result.getByTestId('weather-place-place.745044'));
+  await act(async () => { endPermission(); });
+  expect(search.selectPlaceSearchResult).toHaveBeenCalledTimes(1);
+  expect(analytics.captures.filter((event) => event.name === 'location_changed')).toHaveLength(1);
+  expect(success).not.toHaveBeenCalled();
+  expect(mockRouter.back).toHaveBeenCalledTimes(1);
 });

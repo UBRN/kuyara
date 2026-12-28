@@ -75,6 +75,25 @@ export function forecastBoundedCoverage(
   return { start: coverage.start, end: new Date(last > start ? last : last + hourMs).toISOString() };
 }
 
+/**
+ * The forecast hours of a window, in order, for the requirements and for the caption alike.
+ * Once the departure is here the hours from `from` on count; before it, `from` is the
+ * departure and the hour it falls in counts too.
+ */
+export function coverageHours<Hour extends Readonly<{ forecastAt: string }>>(
+  hourly: readonly Hour[],
+  from: number,
+  departed: boolean,
+  end: number,
+): readonly Hour[] {
+  return hourly
+    .filter(({ forecastAt }) => {
+      const at = Date.parse(forecastAt);
+      return at < end && (departed ? at >= from : forecastHourHasNotEnded(at, from));
+    })
+    .sort((left, right) => Date.parse(left.forecastAt) - Date.parse(right.forecastAt));
+}
+
 /** What the rest of a displayed outfit's window now asks for that the outfit was not chosen for. */
 export type CoverageDrift = Readonly<{ kind: 'rain' | 'snow' | 'cold'; at: string }>;
 
@@ -94,7 +113,8 @@ const coldOf = (hour: WeatherMeasurements) =>
  * warned against the weather it was chosen from. The window starts at the departure. Once
  * now has reached it, the reading for now stands for the hour in progress, stamped with that
  * hour's start so the cold rule pairs it with the next one, followed by the hours from now on.
- * Before the departure only the hours from the departure on count.
+ * Before the departure only the forecast hour it falls in and the later ones count, and an hour
+ * that starts before the departure is named by the departure: nothing is happening yet.
  */
 export function coverageDrift(
   chosen: ClothingRequirements,
@@ -109,19 +129,14 @@ export function coverageDrift(
     return null;
   }
   const departed = now >= start;
-  const from = departed ? now : start;
-  const hours = weather.hourly
-    .filter(({ forecastAt }) => {
-      const at = Date.parse(forecastAt);
-      return at >= from && at < end;
-    })
-    .sort((left, right) => Date.parse(left.forecastAt) - Date.parse(right.forecastAt));
+  const hours = coverageHours(weather.hourly, departed ? now : start, departed, end);
   // The forecast grid's hour that contains now, read off any forecast hour.
   const gridAt = weather.hourly.length ? Date.parse(weather.hourly[0].forecastAt) : now;
   const hourStart = now - (((now - gridAt) % hourMs) + hourMs) % hourMs;
   const remaining: readonly DriftHour[] = departed
     ? [{ ...readingForNow(weather, nowIso), forecastAt: new Date(hourStart).toISOString() }, ...hours]
     : hours;
+  const named = (at: string) => !departed && Date.parse(at) < start ? coverage.start : at;
   const rainProtected = chosen.requirements.some((requirement) =>
     requirement.kind === 'water_protection' && requirement.target === 'body' &&
     requirement.priority === 'mandatory');
@@ -129,24 +144,28 @@ export function coverageDrift(
     const wet = remaining.find(isWetMeasurement);
     if (wet) {
       return { kind: wet.condition === 'sleet' || wet.condition === 'snow' ? 'snow' : 'rain',
-        at: wet.forecastAt };
+        at: named(wet.forecastAt) };
     }
   }
   const coldProtected = chosen.requirements.some((requirement) =>
     requirement.kind === 'thermal' && requirement.priority === 'mandatory' &&
     requirement.minimum !== 'light');
   if (coldProtected) return null;
-  const cold = firstMandatoryCold(remaining);
-  return cold ? { kind: 'cold', at: cold.forecastAt } : null;
+  const cold = mandatoryColdHours(remaining)[0];
+  return cold ? { kind: 'cold', at: named(cold.forecastAt) } : null;
 }
 
-/** N19's mandatory cold: below 5 °C at any hour, or below 12 °C for two consecutive hours. */
-function firstMandatoryCold<Hour extends DriftHour>(sorted: readonly Hour[]): Hour | undefined {
-  return sorted.find((hour, index) => {
+/**
+ * N19's mandatory cold: below 5 °C at any hour, or below 12 °C for two consecutive hours. The
+ * hours that carry it, in the order given, which is by time.
+ */
+export function mandatoryColdHours<Hour extends DriftHour>(sorted: readonly Hour[]): readonly Hour[] {
+  return sorted.filter((hour, index) => {
     if (coldOf(hour) < 5) return true;
-    const next = sorted[index + 1];
-    return coldOf(hour) < 12 && next !== undefined && coldOf(next) < 12 &&
-      Date.parse(next.forecastAt) - Date.parse(hour.forecastAt) === hourMs;
+    if (coldOf(hour) >= 12) return false;
+    const adjacent = (other: Hour | undefined) => other !== undefined && coldOf(other) < 12 &&
+      Math.abs(Date.parse(other.forecastAt) - Date.parse(hour.forecastAt)) === hourMs;
+    return adjacent(sorted[index - 1]) || adjacent(sorted[index + 1]);
   });
 }
 
@@ -177,7 +196,7 @@ export function laterCoolSpell(
       return at >= start + 4 * hourMs && at < end && forecastHourHasNotEnded(at, now);
     })
     .sort((left, right) => Date.parse(left.forecastAt) - Date.parse(right.forecastAt));
-  if (firstMandatoryCold(tail)) return null;
+  if (mandatoryColdHours(tail).length) return null;
   const cool = tail.find((hour) => coldOf(hour) < chillyCelsius);
   return cool ? { at: cool.forecastAt } : null;
 }

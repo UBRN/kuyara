@@ -37,7 +37,7 @@ export function ProfileSourceRow({ from }: Readonly<{ from: ProfileSource }>) {
 /** Every result but the merge, which has its own content with "Open Closet" (`account-merge-result.tsx`). */
 type SingleResult = Exclude<AccountResult, Readonly<{ kind: 'merged' }>>;
 
-export function AccountResultContent({ onDone, result }: Readonly<{ result: SingleResult; onDone: () => void }>) {
+export function AccountResultContent({ onDone, recordsOn, result }: Readonly<{ result: SingleResult; recordsOn: boolean; onDone: () => void }>) {
   const copy = useMessages().account;
   const theme = useKuyaraTheme();
 
@@ -45,7 +45,10 @@ export function AccountResultContent({ onDone, result }: Readonly<{ result: Sing
   let body: ReactNode;
   let action: string;
   switch (result.kind) {
-    case 'signedIn':
+    case 'signedIn': {
+      // The first pass owns the counts, but another phone can withdraw consent while this sheet is open.
+      const line = result.added === 'nothingYet' ? copy.welcome.notYet
+        : recordsOn ? copy.welcome.empty : copy.welcome.withoutRecords;
       title = copy.welcome.title;
       action = copy.welcome.done;
       body = (
@@ -55,13 +58,14 @@ export function AccountResultContent({ onDone, result }: Readonly<{ result: Sing
             <AppText colorRole="textSecondary" variant="caption">{copy.method[result.provider]}</AppText>
           </ResultRow>
           <ResultRow icon="hanger">
-            {result.added === 'records'
+            {recordsOn && result.added === 'records' && result.pieces + result.days > 0
               ? <AppText tabularNumbers>{copy.welcome.summary(result.pieces, result.days)}</AppText>
-              : <AppText>{result.added === 'profile' ? copy.welcome.withoutRecords : copy.welcome.notYet}</AppText>}
+              : <AppText>{line}</AppText>}
           </ResultRow>
         </>
       );
       break;
+    }
     case 'restored':
       title = copy.restore.doneTitle;
       action = copy.restore.done;

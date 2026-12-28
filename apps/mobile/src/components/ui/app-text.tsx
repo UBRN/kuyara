@@ -37,14 +37,14 @@ export const AppText = forwardRef<TextInstance, AppTextProps>(function AppText(
   const { heavierText, higherContrast } = useVisibility();
   const { fontScale, usesStackedLayout } = useTextScaling();
   // O13: higher contrast reads secondary and gated text in the primary ink; heavier text takes
-  // one weight step and lifts the 13-point roles to the 15-point label size.
+  // one weight step and lifts every role under the 15-point label size to it.
   const resolvedColorRole = higherContrast && (colorRole === 'textSecondary' || colorRole === 'textGated')
     ? 'textPrimary' : colorRole;
   const role = typography[variant];
   const heavier = heavierText
     ? {
       fontWeight: heavierWeight(role.fontWeight),
-      ...(role.fontSize === typography.caption.fontSize
+      ...(role.fontSize < typography.label.fontSize
         ? usesStackedLayout
           ? { fontSize: typography.label.fontSize }
           : { fontSize: typography.label.fontSize, lineHeight: typography.label.lineHeight }

@@ -33,6 +33,22 @@ export function matchPieceOwnership(
 }
 
 /**
+ * The record a piece's edit sheet opens: the matched one, except that a piece only similar to
+ * an owned record opens a wanted record of its type in its own colour family when one exists,
+ * so marking it owned moves that record instead of adding a second one.
+ */
+export function pieceSheetMatch(
+  match: PieceOwnershipMatch,
+  pieceColorFamily: ColorFamily | null,
+  items: readonly WardrobeItem[],
+): PieceOwnershipMatch {
+  if (match.kind !== 'similar' || pieceColorFamily === null) return match;
+  const wanted = items.find((item) => item.entryState === 'wanted' &&
+    item.garmentTypeId === match.item.garmentTypeId && item.colorFamily === pieceColorFamily);
+  return wanted ? { kind: 'wanted', item: wanted } : match;
+}
+
+/**
  * How many recorded days each owned Closet record was worn (ADR 0038), counted at read time.
  * A worn day stores catalog types without colour, so each type meets the Closet through
  * `matchPieceOwnership` with no colour family. The answer is kept only when it is certain:

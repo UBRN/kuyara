@@ -163,6 +163,7 @@ function ComposePieces({
             />
           </View>
         </View>
+        <LimitNote selection={selection} />
       </View>
       <View style={styles.foot}>
         <Button
@@ -187,6 +188,17 @@ function ComposePieces({
   );
 }
 
+/** At the limit the refused rows' reason is written, not only spoken on each row. */
+function LimitNote({ selection }: Readonly<{ selection: ComposeSelection }>) {
+  const { copy } = useCompose();
+  if (selection.length < composePieceLimit) return null;
+  return (
+    <AppText colorRole="textSecondary" testID="compose-limit" variant="caption">
+      {copy.limitNote(composePieceLimit)}
+    </AppText>
+  );
+}
+
 function ComposeCatalogPage({
   catalog, onBack, onToggle, selection,
 }: ComposeSheetProps & Readonly<{ onBack: () => void }>) {
@@ -198,6 +210,7 @@ function ComposeCatalogPage({
         <AppText accessibilityRole="header" style={styles.catalogTitle} variant="bodyStrong">{copy.chooseAnother}</AppText>
         <View style={styles.headBalance} />
       </View>
+      <LimitNote selection={selection} />
       {catalog.map(({ slot, garmentTypeIds }) => (
         <View key={slot} style={styles.section}>
           <AppText accessibilityRole="header" variant="bodyStrong">{messages.today.slots[slot]}</AppText>

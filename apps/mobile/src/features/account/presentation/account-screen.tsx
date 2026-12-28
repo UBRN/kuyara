@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { AppText, Icon, ListRowTile, NativeList, NativeListContentRow, NativeListRow, NativeListSection } from '@/components/ui';
 import { showAlert } from '@/components/ui/system-presentation';
 import { useErrorAnnouncement } from '@/components/ui/use-error-announcement';
-import { accountProviders } from '@/features/account/application/account-screens';
+import { accountProviders, type AccountProvider } from '@/features/account/application/account-screens';
 import { useAccountScreens } from '@/features/account/application/account-screens-context';
 import { AccountConsentSheet } from '@/features/account/presentation/account-consent';
 import { showIdentityTakenAlert } from '@/features/account/presentation/account-identity-taken-alert';
@@ -32,8 +32,17 @@ export function AccountScreen({ onOpenDelete }: Readonly<{ onOpenDelete: () => v
   // VoiceOver hears it the moment it appears.
   const recordsFailed = snapshot.consent.status === 'failed' && snapshot.consent.prompt === null;
   useErrorAnnouncement(recordsFailed ? copy.records.failed : null);
+  // Adding a method runs one at a time; an unconfirmed link is reported under the methods.
+  const addFailedText = session.kind === 'signedIn' && session.addFailed && !session.providers.includes(session.addFailed)
+    ? copy.account.addFailed[session.addFailed] : null;
+  useErrorAnnouncement(addFailedText);
   if (session.kind !== 'signedIn') return null;
   const recordsOn = session.syncConsent === 'given';
+  // While the consent is not known yet (offline, or no answer since launch) the rows below say
+  // nothing rather than "Not included", which may be wrong.
+  const recordsValue = (included: string) => (
+    session.syncConsent === null ? undefined : recordsOn ? included : copy.account.notIncluded
+  );
 
   const sync = describeSync(session, snapshot.online, copy, session.lastSyncedAt && formatNaturalClockTime(session.lastSyncedAt, language, hour12));
   const signOutBody = recordsOn ? copy.signOutAlert.body : copy.signOutAlert.bodyWithoutRecords;
@@ -46,6 +55,11 @@ export function AccountScreen({ onOpenDelete }: Readonly<{ onOpenDelete: () => v
     { onPress: port.withdrawConsent, style: 'destructive', text: copy.withdrawAlert.confirm },
   ]);
   const recordsFooter = recordsFailed ? copy.records.failed : recordsOn ? copy.records.onFooter : copy.records.offFooter;
+  const addProvider = (provider: AccountProvider) => {
+    void port.addProvider(provider).then((outcome) => {
+      if (outcome === 'identityTaken') showIdentityTakenAlert(copy, provider);
+    });
+  };
 
   return (
     <>
@@ -73,19 +87,19 @@ export function AccountScreen({ onOpenDelete }: Readonly<{ onOpenDelete: () => v
             glyph={({ color, size }) => <Icon color={color} name="hanger" size={size} />}
             label={copy.account.closet}
             testID="account-closet-row"
-            value={recordsOn ? copy.account.pieces(session.closetPieces) : copy.account.notIncluded}
+            value={recordsValue(copy.account.pieces(session.closetPieces))}
           />
           <NativeListRow
             glyph={({ color, size }) => <Icon color={color} name="calendar" size={size} />}
             label={copy.account.history}
             testID="account-history-row"
-            value={recordsOn ? copy.account.days(session.historyDays) : copy.account.notIncluded}
+            value={recordsValue(copy.account.days(session.historyDays))}
           />
           <NativeListRow
             glyph={({ color, size }) => <Icon color={color} name="clothing" size={size} />}
             label={copy.account.preferences}
             testID="account-preferences-row"
-            value={recordsOn ? copy.account.included : copy.account.notIncluded}
+            value={recordsValue(copy.account.included)}
           />
           <NativeListRow
             glyph={({ color, size }) => <Icon color={color} name="refresh" size={size} />}
@@ -120,7 +134,11 @@ export function AccountScreen({ onOpenDelete }: Readonly<{ onOpenDelete: () => v
           </NativeListSection>
         )}
 
-        <NativeListSection footer={copy.account.methodsFooter} heading={copy.account.methodsHeading} testID="account-methods-group">
+        <NativeListSection
+          footer={addFailedText ?? copy.account.methodsFooter}
+          footerSymbol={addFailedText === null ? undefined : { name: 'warning', color: theme.colors.dangerInk }}
+          heading={copy.account.methodsHeading}
+          testID="account-methods-group">
           {accountProviders.map((provider) => (session.providers.includes(provider) ? (
             <NativeListRow
               glyph={({ color, size }) => <Icon color={color} name={provider === 'apple' ? 'appleLogo' : 'personCircle'} size={size} />}
@@ -134,11 +152,10 @@ export function AccountScreen({ onOpenDelete }: Readonly<{ onOpenDelete: () => v
               glyph={({ color, size }) => <Icon color={color} name="plusCircle" size={size} />}
               key={provider}
               label={copy.account.add[provider]}
-              onPress={() => void port.addProvider(provider).then((outcome) => {
-                if (outcome === 'identityTaken') showIdentityTakenAlert(copy, provider);
-              })}
+              onPress={snapshot.addingProvider ? undefined : () => addProvider(provider)}
+              secondary={snapshot.addingProvider}
               testID={`account-add-${provider}-row`}
-              tinted
+              tinted={!snapshot.addingProvider}
             />
           )))}
         </NativeListSection>

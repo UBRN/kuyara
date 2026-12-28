@@ -7,7 +7,7 @@ ref: privacy-policy
 
 # kuyara gizlilik politikası
 
-Yürürlük tarihi: 11 Ekim 2026.
+Yürürlük tarihi: 28 Aralık 2026.
 
 kuyara, iOS ve Android için bir hava durumu ve kıyafet önerisi uygulamasıdır. Bu metin
 uygulamanın cihazından hangi verileri gönderdiğini, neden gönderdiğini ve bu konuda ne
@@ -221,6 +221,12 @@ Hava durumunu göstermek ve kombin oluşturmak için uygulama kuyara'nın kendi 
 konuşur; sunucu da hava durumu ve yapay zeka sağlayıcılarını çağırır. Bu anlık bir
 istektir, senin hakkında tutulan bir kayıt değildir:
 
+- **kuyara'nın sunucusu.** Sunucu Cloudflare'da (Cloudflare, Inc., ABD) çalışır. Cloudflare,
+  uygulamanın sunucuya gönderdiği her isteği IP adresinle birlikte kuyara adına işler. Sunucu
+  kötüye kullanımı önlemek için istek sayısını sınırlar. IP adresini yalnızca bu amaçla
+  kullanır ve işlem kayıtlarına yazmaz. Dakikalık sınır tek bir adres için geçerli olabilir.
+  Bazı durumlarda aynı ağdaki birden fazla adres bu sınırı paylaşır. Bir adresten 10 saniyede
+  20'den fazla istek gelirse Cloudflare o adresten gelen istekleri 10 saniye boyunca engelleyebilir.
 - **Hava durumu.** Sunucu, seçtiğin konumu derecenin yüzde birine yuvarlanmış olarak
   (yaklaşık bir kilometre) ve saat dilimiyle birlikte alır, bununla tahmini bir hava
   durumu sağlayıcısından (Apple WeatherKit, Open-Meteo veya OpenWeather) çeker ve geri
@@ -248,10 +254,18 @@ istektir, senin hakkında tutulan bir kayıt değildir:
   adresini ve Google ile girdiysen Google'ın gönderdiği adı ve fotoğrafı da içerir. Sunucu
   bundan yalnız hesap kimliğini, bu sayım için okur ve hiçbirini loglamaz; hiçbiri yapay zeka
   sağlayıcısına gitmez.
+- **Yapay zeka sağlayıcıları.** Sunucu bu sağlayıcılara sırayla sorar ve ilk geçerli yanıtta
+  durur: önce geliştiricisinin API'si üzerinden ücretli Haiku modeli (bu istekleri varsayılan
+  olarak eğitimde kullanmaz), sonra Cloudflare Workers AI üzerinde çalışan modeller, sonra
+  OpenRouter üzerinden ücretsiz modeller. Ücretsiz modelleri, aldıklarını kendi modellerini
+  eğitmekte kullanabilen sağlayıcılar çalıştırabilir; istek bu yüzden yalnız yukarıda sayılan
+  alanları taşır. Hiçbiri yanıt vermezse kuyara kombinleri yapay zeka olmadan seçer.
 - **Cihazda.** Profilin (varsa görünen adın dahil), Gardırop kayıtların ve fotoğrafların,
   giyilen kombin geçmişin, günlük resmiyet düzeyi ve stil özelliği seçimlerin, Sonra için
-  planladığın çıkış saatleri, önbelleğe alınmış hava durumu ve hava uyarısı planları
-  uygulamanın cihazındaki özel alanında saklanır. Gardırop ve kombin geçmişi fotoğrafları
+  planladığın çıkış saatleri, hava durumu için seçtiğin yer, önbelleğe alınmış hava durumu,
+  son kombin önerilerin ve hava uyarısı planları uygulamanın cihazındaki özel alanında
+  saklanır. Oturum açarsan oturumun da orada saklanır; yalnız o telefonda kalan bir anahtarla
+  şifrelenir, bu yüzden başka bir telefona yüklenen yedek onu açamaz. Gardırop ve kombin geçmişi fotoğrafları
   yüklenmez. Hava uyarıları cihazda planlanır; hiçbir yere push jetonu veya cihaz kaydı
   gönderilmez. Cihazdaki bu veriler, yani uygulamanın yerel veritabanı ve varsa
   fotoğrafların, kendi yedekleme
@@ -300,6 +314,9 @@ Doğum tarihin, analitik izni ve diğer izin tercihlerin, bildirim ayarın, dil 
 ayarların, konumların ve fotoğrafların hesaba gitmez. Hesap verilerin hiçbir yapay zeka
 isteğine girmez. Analitik hiçbir zaman hesabına bağlanmaz: kuyara analitik kimliğini
 hesabınla hiç ilişkilendirmez, bu yüzden analitik işleyicisinde hesaba ait veri bulunmaz.
+
+**Yaş.** kuyara hesap için kendi en küçük yaş sınırını koymaz. Oturum açtığın Apple ya da
+Google hesabının yaş sınırlarına dayanır ve senden yaş beyanı istemez.
 
 **Amaçlar ve hukuki sebepler.**
 

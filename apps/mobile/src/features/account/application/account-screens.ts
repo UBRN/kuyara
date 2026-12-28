@@ -32,6 +32,8 @@ export type AccountSession =
     provider: AccountProvider;
     email: string;
     providers: readonly AccountProvider[];
+    /** The method whose link could not be confirmed in this session. */
+    addFailed?: AccountProvider;
     sync: AccountSync;
     /** Rows written on this phone that the account has not received yet. */
     pendingChanges: number;
@@ -81,13 +83,15 @@ export type ConsentStatus = Readonly<{
  */
 export type AccountSheetHost = 'profile' | 'settings' | 'detail' | 'app';
 
-export type AddProviderOutcome = 'linked' | 'identityTaken' | 'unchanged';
+/** `unchanged`: already linked, another link is in progress, or the person cancelled. */
+export type AddProviderOutcome = 'linked' | 'identityTaken' | 'unchanged' | 'failed';
 
 export type AccountScreensSnapshot = Readonly<{
   online: boolean;
   cardDismissed: boolean;
   session: AccountSession;
   signIn: SignInStatus;
+  addingProvider: boolean;
   deletion: 'idle' | 'deleting' | 'failed';
   sheet: AccountSheetHost | null;
   result: AccountResult | null;
@@ -106,7 +110,7 @@ export type AccountScreensPort = Readonly<{
   closeSheet: () => void;
   signIn: (provider: AccountProvider) => void;
   syncNow: () => void;
-  /** Links a second sign-in method; `identityTaken` means another account already holds it. */
+  /** Links a second sign-in method; `identityTaken` means another account already holds it, `failed` that the link could not be confirmed. */
   addProvider: (provider: AccountProvider) => Promise<AddProviderOutcome>;
   signOut: () => void;
   deleteAccount: () => void;

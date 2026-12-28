@@ -219,3 +219,78 @@ test('the router forwards the execution context to every route handler', async (
     ['places', ctx], ['account', ctx], ['feedback', ctx], ['weather', ctx], ['weather', ctx], ['ai', ctx], ['ai', ctx], ['probe', ctx], ['probe-v2', ctx], ['app-config', ctx],
   ]);
 });
+
+// An unexpected throw in any route answers with the stable JSON envelope in that route's own
+// generic code, never workerd's HTML error page, and nothing of the thrown error (message, stack,
+// provider text) leaves the Worker.
+test('a route that throws answers its generic error code and leaks nothing of the error', async () => {
+  const originalWarn = console.warn;
+  console.warn = () => undefined;
+  try {
+    const thrown = new Error('provider said: secret-token-123 at /internal/config');
+    const handle = createRouter({
+      placeSearchHandler: async () => { throw thrown; },
+      accountDeleteHandler: async () => { throw thrown; },
+      feedbackHandler: () => { throw thrown; },
+      weatherHandler: async () => { throw thrown; },
+      aiHandler: async () => { throw 'not an Error'; },
+      probeHandler: async () => { throw thrown; },
+      probeV2Handler: async () => { throw thrown; },
+      appConfigHandler: async () => { throw thrown; },
+      aiReady: true,
+    });
+    const send = (path: string) => handle(new Request(`http://localhost${path}`, { method: 'POST' }), fakeContext());
+    // Each answer is the code that route's own contract lists for a failure it cannot name.
+    for (const [path, status, code] of [
+      ['/v1/weather', 500, 'internal_error'],
+      ['/v2/ai/recommend', 500, 'internal_error'],
+      ['/v1/places/search', 500, 'internal_error'],
+      ['/v1/account/delete', 500, 'internal_error'],
+      ['/v1/feedback', 503, 'unavailable'],
+      ['/v1/app-config', 503, 'unavailable'],
+    ] as const) {
+      const response = await send(path);
+      assert.equal((await response.clone().text()).includes('secret-token-123'), false, path);
+      await assertJson(response, status, { error: { code } });
+    }
+  } finally {
+    console.warn = originalWarn;
+  }
+});
+
+// The log names the route and a closed class word, never the thrown value's own name, which
+// any code can set to a provider's text.
+test('a route that throws logs only the route and a fixed class word', async () => {
+  const warnings: unknown[] = [];
+  const originalWarn = console.warn;
+  console.warn = (entry: unknown) => { warnings.push(entry); };
+  try {
+    const renamed = new TypeError('x');
+    renamed.name = 'secret-token-123';
+    const custom = new Error('x');
+    custom.name = 'ProviderError: secret-token-123';
+    const throwing = (value: unknown) => async () => { throw value; };
+    const handle = createRouter({
+      placeSearchHandler: throwing(custom),
+      accountDeleteHandler: throwing(new RangeError('x')),
+      feedbackHandler: throwing(new Error('x')),
+      weatherHandler: throwing(renamed),
+      aiHandler: throwing('not an Error'),
+      probeHandler: throwing(new Error('x')),
+      probeV2Handler: throwing(new Error('x')),
+      appConfigHandler: throwing(new Error('x')),
+      aiReady: true,
+    });
+    for (const path of ['/v1/weather', '/v2/ai/recommend', '/v1/places/search', '/v1/account/delete']) {
+      await handle(new Request(`http://localhost${path}`, { method: 'POST' }), fakeContext());
+    }
+    assert.deepEqual(warnings, [
+      { event: 'route_threw', route: '/v1/weather', error: 'TypeError' },
+      { event: 'route_threw', route: '/v2/ai/recommend', error: 'other' },
+      { event: 'route_threw', route: '/v1/places/search', error: 'Error' },
+      { event: 'route_threw', route: '/v1/account/delete', error: 'RangeError' },
+    ]);
+  } finally {
+    console.warn = originalWarn;
+  }
+});

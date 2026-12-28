@@ -41,7 +41,8 @@ export function OutfitDetailWorn({
     </>
   );
   return (
-    <TourTarget id="worn" scrollBy={scrollBy} style={styles.wornAction}>
+    <TourTarget id="worn" name={wornShown === 'state' ? copy.wornToday : copy.wornAction}
+      scrollBy={scrollBy} style={styles.wornAction}>
       {wornShown !== null ? (
         <FadeOnChange animate={wornSwap.changes > 0} key={`worn-in-${wornSwap.changes}`}>
           {wornShown === 'action' && onWoreThis ? (

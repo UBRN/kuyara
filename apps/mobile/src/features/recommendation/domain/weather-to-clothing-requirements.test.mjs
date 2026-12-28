@@ -6,7 +6,6 @@ import {
   clothingRequirementReasonCodes,
   deriveClothingRequirements,
   isWideDailyRange,
-  withDailyRangeReason,
 } from './weather-to-clothing-requirements.ts';
 
 const observedAt = '2026-08-01T18:00:00.000Z';
@@ -857,24 +856,55 @@ test('just after local midnight the remaining hours come from now, not from obse
   assert.equal(findRequirement(result, 'thermal').minimum, 'high');
 });
 
-test('the wide-range reason is restored from the day\u2019s spread, once, in derivation order', () => {
+test('the wide-range reason starts at a spread of eight degrees', () => {
   assert.equal(isWideDailyRange(13, 20.9), false);
   assert.equal(isWideDailyRange(13, 21), true);
 
-  // A narrow day, or a code already present, changes nothing (and returns the same list).
-  const cold = ['temperature_low', 'daily_range_wide'];
-  assert.equal(withDailyRangeReason(cold, 13, 24), cold);
-  const narrow = ['temperature_low'];
-  assert.equal(withDailyRangeReason(narrow, 13, 15), narrow);
-
-  // A stored result that kept only requirement-level codes gets the global one back, after
-  // the ones that order before it, exactly where deriveClothingRequirements puts it.
   const derived = deriveClothingRequirements(snapshot({
     current: { temperatureCelsius: 10, apparentTemperatureCelsius: 10 },
     minimumTemperatureCelsius: 8,
     maximumTemperatureCelsius: 18,
   }), new Date(observedAt));
   assert.ok(derived.reasonCodes.includes('daily_range_wide'));
-  const stored = derived.reasonCodes.filter((code) => code !== 'daily_range_wide');
-  assert.deepEqual(withDailyRangeReason(stored, 8, 18), derived.reasonCodes);
+});
+
+test('leaving now on a stale snapshot dresses for the forecast hour that contains now', () => {
+  // Observed yesterday morning in snow; offline since. Today's forecast hours are mild and dry.
+  const hours = (temperature) => ['09:00', '10:00', '11:00'].map((clock) => ({
+    forecastAt: `2026-08-01T${clock}:00.000Z`,
+    ...measurements({ temperatureCelsius: temperature, apparentTemperatureCelsius: temperature }),
+  }));
+  const stale = (current, hourly) => deriveClothingRequirements(snapshot({
+    current: { observedAt: '2026-07-31T08:00:00.000Z', ...current },
+    snapshotFields: { fetchedAt: '2026-07-31T08:00:00.000Z' },
+    hourly,
+  }), '2026-08-01T09:20:00.000Z');
+
+  const mild = stale({ temperatureCelsius: -2, apparentTemperatureCelsius: -6, condition: 'snow' },
+    hours(20));
+  assert.deepEqual(mild.requirements, []);
+
+  // Which side of a cold and hot day stays mandatory is read off the same hour: cold now.
+  const conflicting = stale({ temperatureCelsius: 30, apparentTemperatureCelsius: 30 }, [
+    ...hours(4).slice(0, 1),
+    { forecastAt: '2026-08-01T12:00:00.000Z',
+      ...measurements({ temperatureCelsius: 30, apparentTemperatureCelsius: 30 }) },
+  ]);
+  assert.equal(findRequirement(conflicting, 'thermal')?.priority, 'mandatory');
+  assert.equal(findRequirement(conflicting, 'breathability')?.priority, 'optional');
+});
+
+test('a later departure past the hour counts the forecast hour it falls in', () => {
+  const rain = { condition: 'rain', precipitationProbability: 0.9 };
+  const day = (wetHour) => deriveClothingRequirements(snapshot({
+    hourly: ['16:00', '17:00', '18:00'].map((clock) => ({
+      forecastAt: `2026-08-01T${clock}:00.000Z`,
+      ...measurements(clock === wetHour ? rain : {}),
+    })),
+    snapshotFields: { fetchedAt: '2026-08-01T12:00:00.000Z' },
+  }), '2026-08-01T12:00:00.000Z', '2026-08-01T17:15:00.000Z');
+
+  assert.equal(findRequirement(day('17:00'), 'water_protection', 'body')?.priority, 'mandatory');
+  // The hour that has ended by the departure stays outside.
+  assert.equal(findRequirement(day('16:00'), 'water_protection', 'body'), undefined);
 });

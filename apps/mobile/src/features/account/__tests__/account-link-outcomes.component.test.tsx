@@ -88,6 +88,17 @@ describe('the identity that belongs to another account', () => {
 });
 
 describe('the copy boundary', () => {
+  test.each(['apple', 'google'] as const)('an unconfirmed %s link asks the person to check again without claiming nothing changed', (provider) => {
+    const english = en.account.addFailed[provider];
+    const turkish = tr.account.addFailed[provider];
+    expect(english).not.toContain('Nothing changed');
+    expect(turkish).not.toContain('Hiçbir şey değişmedi');
+    expect(english).toContain(`couldn’t confirm the link to ${en.account.providerName[provider]}`);
+    expect(turkish).toContain(`${tr.account.providerName[provider]} bağlantısını doğrulayamadı`);
+    expect(english).toContain('Check your sign-in methods');
+    expect(turkish).toContain('giriş yollarını yeniden kontrol et');
+  });
+
   test('no new account line names where data is kept', () => {
     for (const copy of [en, tr]) {
       const lines = [

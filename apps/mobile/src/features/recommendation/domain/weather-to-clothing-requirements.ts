@@ -7,11 +7,16 @@ import type {
   WaterProtection,
   WindProtection,
 } from '@/features/catalog/domain/garment-taxonomy';
-import type {
-  WeatherMeasurements,
-  WeatherSnapshot,
+import {
+  readingForNow,
+  type WeatherMeasurements,
+  type WeatherSnapshot,
 } from '@/features/weather/domain/weather';
-import { outfitCoverage } from '@/features/recommendation/domain/outfit-coverage';
+import {
+  coverageHours,
+  mandatoryColdHours,
+  outfitCoverage,
+} from '@/features/recommendation/domain/outfit-coverage';
 import { uniqueInRankOrder } from '@/features/recommendation/domain/rank-order';
 import {
   chillyCelsius,
@@ -186,23 +191,6 @@ export function isWideDailyRange(minimumCelsius: number, maximumCelsius: number)
   return maximumCelsius - minimumCelsius >= 8;
 }
 
-/**
- * Derivation adds `daily_range_wide` to the requirements' reason codes even when no single
- * requirement carries it (a mild 20 C window inside a 13 to 24 C day), but a stored or
- * AI-chosen result rebuilds the codes from its requirements alone and loses that one. This
- * restores it from the day's spread, in derivation's own order, and changes nothing when the
- * code is already there.
- */
-export function withDailyRangeReason(
-  reasonCodes: readonly ClothingRequirementReasonCode[],
-  minimumCelsius: number,
-  maximumCelsius: number,
-): readonly ClothingRequirementReasonCode[] {
-  return isWideDailyRange(minimumCelsius, maximumCelsius) && !reasonCodes.includes('daily_range_wide')
-    ? uniqueInRankOrder([...reasonCodes, 'daily_range_wide'], reasonOrder)
-    : reasonCodes;
-}
-
 export function requirementKey(requirement: ClothingRequirement): string {
   return requirement.kind === 'water_protection' ||
       requirement.kind === 'extremity_cover'
@@ -341,38 +329,30 @@ export function deriveClothingRequirements(
   const start = Date.parse(departureAt);
   const coverage = outfitCoverage(departureAt, snapshot.timeZone);
   const windowEnd = coverage ? Date.parse(coverage.end) : Number.POSITIVE_INFINITY;
-  const relevantHourly = snapshot.hourly.filter(
-    ({ forecastAt }) => {
-      const forecast = Date.parse(forecastAt);
-      return forecast >= start && forecast < windowEnd;
-    },
-  );
   const leavingNow = departureAt === nowIso;
+  // Leaving now, the reading for now stands for the hour in progress. A later departure counts
+  // the forecast hour it falls in.
+  const reading = readingForNow(snapshot, nowIso);
+  const relevantHourly = coverageHours(snapshot.hourly, start, leavingNow, windowEnd);
   const firstHours = relevantHourly.filter(({ forecastAt }) =>
     Date.parse(forecastAt) < start + 4 * 3600000);
   const mainHours = firstHours.length ? firstHours
     : leavingNow ? [] : relevantHourly.slice(0, 1);
   const tail = relevantHourly.filter(({ forecastAt }) =>
     Date.parse(forecastAt) >= start + 4 * 3600000);
-  const severeTail = tail.filter((hour, index) => {
-    const cold = (value: WeatherMeasurements) => Math.min(
-      value.temperatureCelsius, value.apparentTemperatureCelsius);
-    if (cold(hour) < 5) return true;
-    if (cold(hour) >= 12) return false;
-    const adjacent = (other: typeof hour | undefined) => other && cold(other) < 12 &&
-      Math.abs(Date.parse(other.forecastAt) - Date.parse(hour.forecastAt)) === 3600000;
-    return Boolean(adjacent(tail[index - 1]) || adjacent(tail[index + 1]));
-  });
+  // Read over the whole window, so two cold hours on either side of the four-hour mark still pair.
+  const severeTail = mandatoryColdHours(relevantHourly).filter(({ forecastAt }) =>
+    Date.parse(forecastAt) >= start + 4 * 3600000);
   // A future departure never uses the present reading as its main weather. Missing hours
   // use whichever forecast hours remain; a completely empty forecast falls back safely.
   const primaryMeasurements: readonly WeatherMeasurements[] = [
-    ...(leavingNow ? [snapshot.current] : []), ...mainHours, ...severeTail,
+    ...(leavingNow ? [reading] : []), ...mainHours, ...severeTail,
   ];
-  const measurements = primaryMeasurements.length ? primaryMeasurements : [snapshot.current];
+  const measurements = primaryMeasurements.length ? primaryMeasurements : [reading];
   const windowMeasurements: readonly WeatherMeasurements[] = [
-    ...(leavingNow ? [snapshot.current] : []), ...relevantHourly,
+    ...(leavingNow ? [reading] : []), ...relevantHourly,
   ];
-  const allWindowMeasurements = windowMeasurements.length ? windowMeasurements : [snapshot.current];
+  const allWindowMeasurements = windowMeasurements.length ? windowMeasurements : [reading];
   // The extremes are the window's own, never the provider's daily minimum and maximum: those
   // describe the observation's calendar day, so at 23:40 they answer with this morning's low
   // and after midnight they answer for a day that has ended. A window with no hour in it
@@ -406,13 +386,17 @@ export function deriveClothingRequirements(
   // so the side the current conditions trigger stays mandatory and the side only later
   // hours trigger becomes optional. When neither is current, protection wins over
   // comfort: the cold side stays mandatory.
-  const primary = leavingNow ? snapshot.current : mainHours[0] ?? snapshot.current;
-  const currentCold = Math.min(primary.temperatureCelsius, primary.apparentTemperatureCelsius);
-  const currentHeat = Math.max(primary.temperatureCelsius, primary.apparentTemperatureCelsius);
+  const isHot = (hour: WeatherMeasurements) =>
+    Math.max(hour.temperatureCelsius, hour.apparentTemperatureCelsius) >= veryHotCelsius &&
+    Math.min(hour.temperatureCelsius, hour.apparentTemperatureCelsius) >= chillyCelsius;
+  // For a later departure, a gap in either of the first two hours leaves heat unconfirmed.
+  const [departureHour, nextHour] = mainHours;
+  const hotNow = leavingNow ? isHot(reading)
+    : mainHours.length >= 2 && Date.parse(departureHour.forecastAt) <= start &&
+      Date.parse(nextHour.forecastAt) - Date.parse(departureHour.forecastAt) === 3600000 &&
+      isHot(departureHour) && isHot(nextHour);
   const conflicting = coldExposure < chillyCelsius && heatExposure >= veryHotCelsius;
-  const coldDemoted = conflicting && severeTail.length === 0
-    && currentHeat >= veryHotCelsius
-    && currentCold >= chillyCelsius;
+  const coldDemoted = conflicting && severeTail.length === 0 && hotNow;
   const heatDemoted = conflicting && !coldDemoted;
   const candidates: ClothingRequirement[] = [];
 

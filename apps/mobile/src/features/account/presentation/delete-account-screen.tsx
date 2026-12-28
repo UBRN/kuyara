@@ -11,7 +11,8 @@ import { spacing } from '@/theme/theme';
  * Frames 11, 12, 25, 37 and 38: what deletion removes and what stays, then one red tonal
  * button behind the system's "Delete your account?" alert (ADR 0041 section 7). The button
  * keeps its place: it carries the spinner while deletion runs, is inactive with a warning
- * line offline, and comes back with an error line after a failure.
+ * line offline, and comes back with an error line after a failure; offline, the warning stands
+ * in the error line's place, because it says why the button waits.
  */
 export function DeleteAccountScreen() {
   const { port, snapshot } = useAccountScreens();
@@ -61,10 +62,10 @@ export function DeleteAccountScreen() {
             <AppText colorRole="textSecondary" testID="delete-account-deleting" variant="caption">
               {copy.deletion.deleting}
             </AppText>
-          ) : snapshot.deletion === 'failed' ? (
-            <StatusLine testID="delete-account-status" text={copy.deletion.failed} tone="danger" />
           ) : !snapshot.online ? (
             <StatusLine testID="delete-account-status" text={copy.deletion.offline} tone="warning" />
+          ) : snapshot.deletion === 'failed' ? (
+            <StatusLine testID="delete-account-status" text={copy.deletion.failed} tone="danger" />
           ) : null}
         </View>
       } />

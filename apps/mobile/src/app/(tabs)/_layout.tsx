@@ -6,6 +6,9 @@ import { useProfileApplication } from '@/features/profile/application/profile-co
 import { resolveProfileHomeRoute } from '@/features/profile/application/profile-route-gate';
 import { PrimaryTabs } from '@/navigation/primary-tabs';
 
+// A failure to draw this route shows a short message with Try again in its place.
+export { RouteErrorBoundary as ErrorBoundary } from '@/navigation/route-error-boundary';
+
 export default function PrimaryTabsRouteLayout() {
   const { state } = useProfileApplication();
 

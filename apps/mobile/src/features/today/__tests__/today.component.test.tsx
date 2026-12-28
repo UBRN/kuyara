@@ -414,9 +414,6 @@ describe.each(['en', 'tr'] as const)('%s loaded Today', (language) => {
     expect(within(result.getByTestId('today-top-row')).getByText('Istanbul')).toBeOnTheScreen();
     expect(rowAlignment(within(result.getByTestId('today-top-row')).getByText('Istanbul'))).toBe('flex-start');
     expect(result.queryByTestId('today-rationale')).not.toBeOnTheScreen();
-    for (const reason of primary.reasons) {
-      expect(result.queryByText(reason)).not.toBeOnTheScreen();
-    }
     expect(within(result.getByTestId('today-provenance')).getByTestId('today-freshness'))
       .toHaveTextContent(presentation.header.freshness);
     // ADR 0034 section 4: a settled deterministic result carries no badge at all, and no
@@ -1037,6 +1034,30 @@ test('outfit detail renders the board, its name buttons, piece rows by O7, trade
     .toMatchObject({ backgroundColor: lightTheme.atmosphere[loadedPresentation().atmosphere] });
 });
 
+test('a similar piece with a wanted record in its own colour opens that record, so no second one is added', async () => {
+  const { similarPiece, similarFamily, items } = closetFor();
+  const wanted: WardrobeItem = { ...items[1], id: 'wanted-same-colour', entryState: 'wanted', colorFamily: similarFamily };
+  const onEditPiece = jest.fn();
+  const result = await render(providers(
+    <OutfitDetailScreen
+      language="en"
+      onEditPiece={onEditPiece}
+      state={todayScreenState}
+      suggestionId={todayOutfitId(1)}
+      wardrobeItems={[...items, wanted]}
+    />,
+  ));
+  await fireEvent(result.getByTestId('outfit-detail-content'), 'layout', {
+    nativeEvent: { layout: { width: 358, height: 1000, x: 0, y: 0 } },
+  });
+
+  // The row still says the person has a similar one; the sheet edits the wanted record.
+  expect(result.getByTestId(`outfit-detail-piece-yours-${similarPiece.garmentTypeId}`, { includeHiddenElements: true }))
+    .toBeTruthy();
+  await fireEvent.press(result.getByTestId(`outfit-detail-piece-${similarPiece.garmentTypeId}`));
+  expect(onEditPiece.mock.calls[0][0]).toMatchObject({ match: { kind: 'wanted', item: wanted } });
+});
+
 // O8: the similar row's "Yours" draws the user's own piece in its saved pattern and names it
 // by its palette option, in words and in the row's spoken label; a family-only record keeps
 // its family dot and name (the test above).
@@ -1103,6 +1124,19 @@ describe.each(['en', 'tr'] as const)('%s wore this today', (language) => {
     expect(result.getByRole('alert')).toHaveTextContent(copy.wornSaveError);
     // The failed-save line opens and closes in place rather than snapping.
     expect(within(result.getByTestId('outfit-detail-worn-error')).getByRole('alert')).toBeOnTheScreen();
+  });
+
+  // The tour's step 4 names the control the detail shows, so it never points at a missing button.
+  test('offers the tour the worn control by the words it shows', async () => {
+    const copy = messages[language].today;
+    const registry = new TourTargetRegistry();
+    const tour = (worn: OutfitWornState) => (
+      <TourTargetsContext value={registry}>{detail({ onWoreThis: jest.fn(), worn })}</TourTargetsContext>
+    );
+    const result = await render(tour('none'));
+    expect(registry.get('worn')?.name()).toBe(copy.wornAction);
+    await result.rerender(tour('this'));
+    expect(registry.get('worn')?.name()).toBe(copy.wornToday);
   });
 
   // Law 7's second moment and Law 8: recording the outfit settles the board once, with the
@@ -3273,6 +3307,7 @@ function insightState(
     ...todayScreenState,
     snapshot: {
       ...todayScreenState.snapshot,
+      coverageStart: new Date(fixtureNow).toISOString(),
       weather: { ...todayScreenState.snapshot.weather, hourly },
     },
   };

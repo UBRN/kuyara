@@ -99,11 +99,13 @@ describe('removing the kept identifier', () => {
     expect(result.queryByTestId('settings-privacy-withdrawn-identifier-group')).toBeNull();
   });
 
-  test('a file that cannot be deleted keeps the row and breaks nothing', async () => {
+  test('a file that cannot be deleted keeps the row and says so', async () => {
     mockRemoveWithdrawnIdentifier = () => { throw new Error('delete failed'); };
     const result = await renderRoute();
     await fireEvent.press(result.getByTestId('settings-privacy-remove-identifier-row'));
     expect(result.getByTestId('settings-privacy-withdrawn-identifier')).toHaveTextContent('kept-identifier');
+    // The route lets the failure reach the screen, which is what shows the line.
+    expect(result.getByText(messages.en.analytics.removeIdentifierFailed)).toBeOnTheScreen();
   });
 });
 

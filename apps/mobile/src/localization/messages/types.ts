@@ -1,12 +1,11 @@
 import type {
   AccessoryOutfitSlot,
-  OutfitCompositionReasonCode,
   OutfitSlot,
 } from '@/features/recommendation/domain/outfit-composition';
 import type { RemovableSlot, SwappableSlot } from '@/features/recommendation/domain/manual-mix';
+import type { PreviewPeriod } from '@/features/today/application/outfit-detail-state';
 import type { OutfitRatingReason } from '@/features/today/domain/outfit-rating';
 import type { RecommendationPhase } from '@/features/recommendation/application/recommendation-application-controller';
-import type { ClothingRequirementReasonCode } from '@/features/recommendation/domain/weather-to-clothing-requirements';
 import type { WeatherCause } from '@/features/recommendation/domain/weather-causes';
 import type { WeatherAlertOfferReason } from '@/features/notifications/domain/weather-alert-offer';
 import type {
@@ -68,6 +67,7 @@ export type TodayMessages = Readonly<{
     formal: string;
     /** The line under the dimmed outfit while a day-type change regenerates it. */
     updating: DayTypeMessages;
+    updatingEvening: DayTypeMessages;
     /** The morning and evening sheets' question, naming the profile's usual day type. */
     usualQuestion: DayTypeMessages;
     usualQuestionEvening: DayTypeMessages;
@@ -78,11 +78,14 @@ export type TodayMessages = Readonly<{
     differentQuestionEvening: string;
     /** Opens the optional styles step. */
     pickStyles: string;
+    pickStylesEvening: string;
     close: string;
     saveError: string;
     /** M18 step 2: the day's styles, for this dressing day only. */
     stylesQuestion: string;
+    stylesQuestionEvening: string;
     stylesNote: string;
+    stylesNoteEvening: string;
   }>;
   greetingNamed: (name: string) => string;
   /** The greeting on the first dressing day, the day the profile was set up. */
@@ -140,8 +143,11 @@ export type TodayMessages = Readonly<{
   }>;
   // In the evening, the outfit chosen for the next dressing day, in one strip under today's.
   tomorrow: Readonly<{
-    heading: string;
-    morningHeading: string;
+    labels: Readonly<Record<PreviewPeriod, Readonly<{
+      heading: string;
+      stripAccessibilityLabel: (values: { outfit: string; weather: string }) => string;
+      stripAccessibilityHint: string;
+    }>>>;
     // One line: the condition, then the day's low-to-high range.
     weather: (values: { condition: string; minimum: string; maximum: string }) => string;
     // The same range alone, where the condition stands beside it (the detail's weather recap).
@@ -149,10 +155,6 @@ export type TodayMessages = Readonly<{
     weatherAccessibilityLabel: (values: {
       condition: string; minimum: string; maximum: string; unitName: string;
     }) => string;
-    stripAccessibilityLabel: (values: { outfit: string; weather: string }) => string;
-    stripAccessibilityHint: string;
-    morningStripAccessibilityLabel: (values: { outfit: string; weather: string }) => string;
-    morningStripAccessibilityHint: string;
     recapAccessibilityLabel: (values: {
       condition: string; minimum: string; maximum: string; unitName: string;
       rainProbability: number; coverageCaption: string | null;
@@ -284,6 +286,8 @@ export type TodayMessages = Readonly<{
     back: string;
     /** Spoken on a piece that cannot be ticked while the limit is chosen. */
     limitHint: (limit: number) => string;
+    /** Written under the list once the limit is reached; `limitHint` is the refused row's spoken hint. */
+    limitNote: (limit: number) => string;
     colorLabel: Readonly<Record<SwappableSlot, string>>;
     build: string;
     chosenCount: (count: number, limit: number) => string;
@@ -336,14 +340,6 @@ export type TodayMessages = Readonly<{
   requirementNames: Readonly<Record<TodayRequirementName, string>>;
   requirementRow: (values: { requirement: string; garments: readonly string[] }) => string;
   requirementTradeoffRow: (values: { requirement: string; garments: readonly string[] }) => string;
-  requirementReasons: Readonly<Record<ClothingRequirementReasonCode, string>>;
-  /**
-   * The same reasons when only optional requirements carry them: advice, never a claim that
-   * the outfit requires or needs anything.
-   */
-  optionalRequirementReasons: Readonly<Record<ClothingRequirementReasonCode, string>>;
-  compositionReasons: Readonly<Record<OutfitCompositionReasonCode, string>>;
-  mildWeatherRationale: string;
   /**
    * The one sentence under the rationale saying what the day itself does. The hour-carrying
    * states take an already-formatted time token, never a translated fragment.
@@ -366,13 +362,9 @@ export type TodayMessages = Readonly<{
   refreshingStatus: string;
   refreshFailedAt: (time: string) => string;
   refreshAction: string;
-  apparentTemperature: (temperature: string) => string;
-  temperatureRange: (minimum: string, maximum: string) => string;
   rainProbability: (probability: string) => string;
-  optionPosition: (position: number, total: number) => string;
   loadingTitle: string;
   loadingBody: string;
-  loadingAccessibilityLabel: string;
   generatingStatus: string;
   generatingLongWaitStatus: string;
   loading: Readonly<{
@@ -401,17 +393,6 @@ export type TodayMessages = Readonly<{
   noOutfitBody: string;
   replacedOutfitTitle: string;
   replacedOutfitBody: string;
-  weatherAccessibilityLabel: (values: {
-    condition: string;
-    // The three temperatures arrive already formatted, so the spoken number is the one
-    // the eye sees, separator and all, rather than a raw float read in a fixed locale.
-    current: string;
-    unitName: string;
-    apparent: string;
-    minimum: string;
-    maximum: string;
-    rainProbability: number;
-  }) => string;
   titleAccessibilityLabel: (values: {
     temperature: string; unitName: string; condition: string;
   }) => string;
@@ -422,13 +403,6 @@ export type TodayMessages = Readonly<{
   boardAccessibilityLabel: (values: { archetype: string; pieces: readonly string[] }) => string;
   stageAccessibilityLabel: (values: {
     temperature: string; unitName: string; condition: string; pieces: readonly string[]; archetype: string;
-  }) => string;
-  outfitAccessibilityLabel: (values: {
-    position: number;
-    total: number;
-    archetype: string;
-    pieces: readonly Readonly<{ slot: string; item: string }>[];
-    reasons: readonly string[];
   }) => string;
 }>;
 
@@ -489,8 +463,16 @@ export type AppMessages = Readonly<{
       'database-open' | 'migration' | 'profile-load',
       string
     >>;
+    /** In place of the stage sentence when the disk is full or the database file is damaged. */
+    databaseFailureBodies: Readonly<Record<'disk-full' | 'corrupt', string>>;
     retryAction: string;
     reportAction: string;
+  }>;
+  /** A screen that failed to draw, in place of the screen or, above the providers, the app. */
+  routeError: Readonly<{
+    title: string;
+    body: string;
+    retryAction: string;
   }>;
   onboarding: Readonly<{
     stepPosition: (position: number, total: number) => string;
@@ -649,6 +631,7 @@ export type AppMessages = Readonly<{
     identifierFooter: string;
     withdrawnIdentifierFooter: string;
     removeIdentifier: string;
+    removeIdentifierFailed: string;
     privacyPolicyLabel: string;
   }>;
   profile: Readonly<{
@@ -1054,6 +1037,8 @@ export type AccountMessages = Readonly<{
     withoutRecords: string;
     /** After sign-in whose first sync failed or did not run: nothing reached the account yet. */
     notYet: string;
+    /** The sign-in added records but the phone held none: no count of none. */
+    empty: string;
     done: string;
   }>;
   /** "Using Sign in with Apple": the account's sign-in method under its address. */
@@ -1097,6 +1082,8 @@ export type AccountMessages = Readonly<{
     connected: string;
     add: ByProvider;
     methodsFooter: string;
+    /** The methods footer after a link that did not complete. */
+    addFailed: ByProvider;
     signOut: string;
     delete: string;
     deleteFooter: string;
@@ -1195,9 +1182,11 @@ export type WalkthroughMessages = Readonly<{
     /** `piece` is the first piece's catalog name, inserted as a whole word. */
     piece: Readonly<{ title: string; body: (piece: string) => string }>;
     sheet: WalkthroughStepCopy;
-    worn: WalkthroughStepCopy;
+    /** `bodyWorn` stands over an outfit already worn today, which shows no "Wore this today". */
+    worn: WalkthroughStepCopy & Readonly<{ bodyWorn: string }>;
     back: WalkthroughStepCopy;
-    again: WalkthroughStepCopy;
+    /** `bodyNoQuestions` stands while the morning and evening questions are switched off. */
+    again: WalkthroughStepCopy & Readonly<{ bodyNoQuestions: string }>;
     profileTab: WalkthroughStepCopy;
     closet: WalkthroughStepCopy;
     /** The title is the shipped History label. */

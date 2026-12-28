@@ -33,8 +33,17 @@ export const tr = {
       migration: 'Verilerin bu sürüme güncellenemedi.',
       'profile-load': 'Profilin okunamadı.',
     },
+    databaseFailureBodies: {
+      'disk-full': 'Telefonunda yer kalmadı. Biraz yer açıp yeniden dene.',
+      corrupt: 'Bu telefondaki veri dosyası bozulmuş. Yardım almak için Sorun bildir’e dokun.',
+    },
     retryAction: 'Yeniden dene',
     reportAction: 'Sorun bildir',
+  },
+  routeError: {
+    title: 'Bir şeyler ters gitti',
+    body: 'Bu ekran gösterilemedi. Verilerin güvende.',
+    retryAction: 'Yeniden dene',
   },
   onboarding: {
     stepPosition: (position: number, total: number) => `${total} adımdan ${position}. adım`,
@@ -202,6 +211,7 @@ export const tr = {
     identifierFooter: 'Verilerinle ilgili bir talepte bu kimliği belirtebilirsin.',
     withdrawnIdentifierFooter: 'Paylaşım kapalı ve bu kimlik artık kullanılmıyor. Bu cihazda ve yedeklerinde durur; kuyara onu hiçbir yere göndermez. Bu kimlikle toplanan verilerin silinmesini istediğinde belirtebilirsin.',
     removeIdentifier: 'Kimliği bu telefondan kaldır',
+    removeIdentifierFailed: 'Kimlik kaldırılamadı. Yeniden dene.',
     privacyPolicyLabel: 'Gizlilik politikası',
   },
   profile: {
@@ -515,7 +525,7 @@ export const tr = {
     typeRequiredError: 'Kaydetmeden önce bunun ne tür bir parça olduğunu seç.',
     phraseLabel: 'Parçayı tarif et',
     phrasePlaceholder: 'Örneğin lacivert keten gömlek',
-    phraseHint: 'Klavyenin onay tuşuna bastığında aşağıdaki tür ve renk dolar. Sonra yine değiştirebilirsin.',
+    phraseHint: 'Onay tuşuna bastığında ya da alandan çıktığında aşağıdaki tür ve renk dolar. Sonra yine değiştirebilirsin.',
     phraseFilled: ({ type, color }: { type: string; color: string | null }) =>
       color === null ? `Tür dolduruldu: ${type}.` : `Tür ve renk dolduruldu: ${type}, ${color}.`,
     phraseNotUnderstood: {
@@ -624,6 +634,11 @@ export const tr = {
         smart: 'Şık bir güne göre güncelleniyor…',
         formal: 'Resmî bir güne göre güncelleniyor…',
       },
+      updatingEvening: {
+        casual: 'Rahat bir akşama göre güncelleniyor…',
+        smart: 'Şık bir akşama göre güncelleniyor…',
+        formal: 'Resmî bir akşama göre güncelleniyor…',
+      },
       usualQuestion: {
         casual: 'Her zamanki gibi Rahat bir gün mü?',
         smart: 'Her zamanki gibi Şık bir gün mü?',
@@ -638,10 +653,13 @@ export const tr = {
       differentQuestion: 'Yoksa bugün farklı mı?',
       differentQuestionEvening: 'Yoksa bu akşam farklı mı?',
       pickStyles: 'Bugün için stil seç',
+      pickStylesEvening: 'Bu akşam için stil seç',
       close: 'Kapat',
       saveError: 'Seçimin kaydedilemedi. Yeniden dene.',
       stylesQuestion: 'Bugün hangi stiller?',
+      stylesQuestionEvening: 'Bu akşam hangi stiller?',
       stylesNote: 'Yalnızca bugün için. Ayarların olduğu gibi kalır.',
+      stylesNoteEvening: 'Yalnızca bu akşam için. Ayarların olduğu gibi kalır.',
     },
     greetingNamed: (name) => `Tekrar hoş geldin, ${name}`,
     greetingFirstNamed: (name) => `Hoş geldin, ${name}`,
@@ -697,16 +715,27 @@ export const tr = {
         : `Bugünkü havaya uygun ${count} kombin daha.`),
     },
     tomorrow: {
-      heading: 'Yarın',
-      morningHeading: 'Bu sabah',
+      labels: {
+        tomorrow: {
+          heading: 'Yarın',
+          stripAccessibilityLabel: ({ outfit, weather }) => `Yarın: ${outfit} ${weather}`,
+          stripAccessibilityHint: 'Yarının kombinini açar',
+        },
+        morning: {
+          heading: 'Bu sabah',
+          stripAccessibilityLabel: ({ outfit, weather }) => `Bu sabah: ${outfit} ${weather}`,
+          stripAccessibilityHint: 'Bu sabahın kombinini açar',
+        },
+        today: {
+          heading: 'Bugün',
+          stripAccessibilityLabel: ({ outfit, weather }) => `Bugün: ${outfit} ${weather}`,
+          stripAccessibilityHint: 'Bugünün kombinini açar',
+        },
+      },
       weather: ({ condition, minimum, maximum }) => `${condition}, ${minimum}\u00a0ile\u00a0${maximum}\u00a0arası`,
       range: ({ minimum, maximum }) => `${minimum}\u00a0ile\u00a0${maximum}\u00a0arası`,
       weatherAccessibilityLabel: ({ condition, minimum, maximum, unitName }) =>
         `${condition}. En düşük ${minimum} ${unitName}, en yüksek ${maximum} ${unitName}.`,
-      stripAccessibilityLabel: ({ outfit, weather }) => `Yarın: ${outfit} ${weather}`,
-      stripAccessibilityHint: 'Yarının kombinini açar',
-      morningStripAccessibilityLabel: ({ outfit, weather }) => `Bu sabah: ${outfit} ${weather}`,
-      morningStripAccessibilityHint: 'Bu sabahın kombinini açar',
       recapAccessibilityLabel: ({ condition, minimum, maximum, unitName, rainProbability, coverageCaption }) =>
         `${condition}, ${minimum} ile ${maximum} ${unitName} arası, yağmur olasılığı yüzde ${rainProbability}` +
         (coverageCaption ? `. ${coverageCaption}` : ''),
@@ -856,6 +885,8 @@ export const tr = {
       back: 'Geri',
       limitHint: (limit) =>
         `${capitalizedNumberWord(limit, 'tr')} parça seçili. Bunu seçmek için birini bırak.`,
+      limitNote: (limit) =>
+        `${capitalizedNumberWord(limit, 'tr')} parça seçili. Bir parçayı değiştirebilir ya da yer açmak için çıkarabilirsin.`,
       colorLabel: {
         primary_top: 'Üst parçanın rengi',
         bottom: 'Alt parçanın rengi',
@@ -928,48 +959,6 @@ export const tr = {
       `${requirement}: ${garments.join(', ')}.`,
     requirementTradeoffRow: ({ garments }) =>
       `Bu katman sıcakta biraz terletebilir ama seni hava koşullarından korur: ${garments.join(', ')}.`,
-    requirementReasons: {
-      temperature_low: 'Hava soğuk, daha sıcak giyinmek gerekiyor.',
-      apparent_temperature_low: 'Hissedilen sıcaklık düşük, sıcak tutan katmanlar gerekiyor.',
-      temperature_high: 'Yüksek sıcaklıkta nefes alan giysiler gerekiyor.',
-      apparent_temperature_high: 'Hissedilen sıcaklık yüksek, nefes alan giysiler gerekiyor.',
-      daily_range_wide: 'Gün içinde sıcaklık çok değişiyor, bu yüzden ayarlanabilir katmanlar gerekiyor.',
-      daily_extrema_fallback: 'Günün sıcaklık aralığı şu anki hava koşullarına göre alındı.',
-      wind_elevated: 'Rüzgâr belirgin, rüzgâr koruması gerekiyor.',
-      wind_strong: 'Rüzgâr kuvvetli, rüzgâr koruması gerekiyor.',
-      precipitation_possible: 'Yağış ihtimali var, su koruması gerekiyor.',
-      precipitation_likely: 'Yağış bekleniyor, su koruması gerekiyor.',
-      condition_drizzle: 'Çiselemede hafif bir su koruması gerekiyor.',
-      condition_rain: 'Yağmurda su koruması gerekiyor.',
-      condition_heavy_rain: 'Kuvvetli yağmurda su geçirmez koruma gerekiyor.',
-      condition_sleet: 'Karla karışık yağmurda sıcak tutan, su geçirmez giysiler ve kaymaz taban gerekiyor.',
-      condition_snow: 'Karda sıcak tutan, su geçirmez giysiler ve kaymaz taban gerekiyor.',
-      condition_thunderstorm: 'Gök gürültülü fırtınada su koruması ve kaymaz taban gerekiyor.',
-    },
-    optionalRequirementReasons: {
-      temperature_low: 'Serin saatler için sıcak tutan bir katman iyi olur.',
-      apparent_temperature_low: 'Hava serin hissettirebilir, sıcak tutan bir katman iyi olur.',
-      temperature_high: 'Sıcak saatler için nefes alan giysiler iyi bir seçim olur.',
-      apparent_temperature_high: 'Hava sıcak hissettirebilir, nefes alan giysiler iyi bir seçim olur.',
-      daily_range_wide: 'Gün içinde sıcaklık çok değişiyor, çıkarıp giyebileceğin katmanlar iyi olur.',
-      daily_extrema_fallback: 'Günün sıcaklık aralığı şu anki hava koşullarına göre alındı.',
-      wind_elevated: 'Rüzgâr belirgin, rüzgâr geçirmeyen bir katman iyi olur.',
-      wind_strong: 'Rüzgâr kuvvetli, rüzgâr geçirmeyen bir katman iyi olur.',
-      precipitation_possible: 'Yağış ihtimali var, suya dayanıklı bir katman iyi olur.',
-      precipitation_likely: 'Yağış bekleniyor, su geçirmez bir katman iyi olur.',
-      condition_drizzle: 'Çiseleme var, suya dayanıklı hafif bir katman iyi olur.',
-      condition_rain: 'Yağmur var, su geçirmeyen bir katman iyi olur.',
-      condition_heavy_rain: 'Kuvvetli yağmur var, su geçirmez bir katman iyi olur.',
-      condition_sleet: 'Karla karışık yağmur var, sıcak tutan su geçirmez giysiler ve kaymaz taban iyi olur.',
-      condition_snow: 'Kar var, sıcak tutan su geçirmez giysiler ve kaymaz taban iyi olur.',
-      condition_thunderstorm: 'Gök gürültülü fırtına var, su geçirmeyen bir katman ve kaymaz taban iyi olur.',
-    },
-    compositionReasons: {
-      breathability_protection_tradeoff: 'Koruma, nefes alabilirlikten daha önemli görüldü.',
-      thermal_over_protection: 'Bu kombin günün gerektirdiğinden daha sıcak tutuyor.',
-      unnecessary_water_protection: 'Bu kombin gerekenden daha fazla su koruması içeriyor.',
-    },
-    mildWeatherRationale: 'Havada özel bir koruma isteyen bir şey yok.',
     dayInsight: {
       sentences: {
       clear_day: 'Gün boyu güneşli.',
@@ -1027,13 +1016,9 @@ export const tr = {
     refreshingStatus: 'Yenileniyor…',
     refreshFailedAt: (time: string) => `Yenilenemedi · ${time} güncellemesi gösteriliyor`,
     refreshAction: 'Yenile',
-    apparentTemperature: (temperature: string) => `Hissedilen ${temperature}`,
-    temperatureRange: (minimum: string, maximum: string) => `En düşük ${minimum} · En yüksek ${maximum}`,
     rainProbability: (probability: string) => `Yağmur olasılığı ${probability}`,
-    optionPosition: (position: number, total: number) => `${total} seçenekten ${position}. seçenek`,
     loadingTitle: 'Bugünün önerileri hazırlanıyor',
     loadingBody: 'Hava özeti ve kombin seçenekleri burada görünecek.',
-    loadingAccessibilityLabel: 'Bugünün önerileri hazırlanıyor. İçerik yükleniyor.',
     generatingStatus: 'Bugünün kombinleri seçiliyor.',
     generatingLongWaitStatus: 'Bugünün kombinleri seçiliyor. Bu biraz daha uzun sürebilir.',
     loading: {
@@ -1065,17 +1050,6 @@ export const tr = {
     noOutfitBody: 'Bu koşullar için eksiksiz bir kombin önerilemiyor.',
     replacedOutfitTitle: 'Bu kombin yenilendi',
     replacedOutfitBody: 'Bugün senin için yeni bir kombin var. Görmek için geri dön.',
-    weatherAccessibilityLabel: ({
-      condition,
-      current,
-      apparent,
-      minimum,
-      maximum,
-      rainProbability,
-      unitName,
-    }) =>
-      `${condition}. Sıcaklık ${current} ${unitName}, hissedilen ${apparent} ${unitName}. ` +
-      `En düşük ${minimum} ${unitName}, en yüksek ${maximum} ${unitName}. Yağmur olasılığı yüzde ${rainProbability}.`,
     titleAccessibilityLabel: ({ temperature, unitName, condition }) =>
       `Bugün, ${temperature} ${unitName}, ${condition}`,
     weatherRecapAccessibilityLabel: ({ temperature, unitName, condition, rainProbability, coverageCaption }) =>
@@ -1084,21 +1058,6 @@ export const tr = {
     boardAccessibilityLabel: ({ archetype, pieces }) => `${archetype}. ${pieces.join(', ')}.`,
     stageAccessibilityLabel: ({ temperature, unitName, condition, pieces, archetype }) =>
       `${temperature} ${unitName}. ${condition}. ${pieces.join(', ')}. ${archetype}.`,
-    outfitAccessibilityLabel: ({
-      position,
-      total,
-      archetype,
-      pieces,
-      reasons,
-    }) => {
-      const ordinal = ['birincisi', 'ikincisi', 'üçüncüsü'][position - 1] ?? `${position}. seçenek`;
-      return [
-        `${total} seçenekten ${ordinal}.`,
-        `${archetype}.`,
-        ...pieces.map(({ slot, item }) => `${slot}: ${item}.`),
-        reasons.length > 0 ? `Neden bu kombin: ${reasons.join(' ')}` : null,
-      ].filter(Boolean).join(' ');
-    },
   },
   walkthrough: {
     name: 'kuyara’yı adım adım tanı',
@@ -1122,6 +1081,7 @@ export const tr = {
       worn: {
         title: 'Giydiğin gün',
         body: 'Bu kombini giydiğinde “Bugün bunu giydim” düğmesine dokun. Geçmiş onu o günün altında listeler. Şimdi dokunman gerekmez.',
+        bodyWorn: 'Bu kombini bugün giydin, Geçmiş onu şimdiden bugünün altında listeliyor.',
       },
       back: {
         title: 'Bugün’e dön',
@@ -1130,6 +1090,7 @@ export const tr = {
       again: {
         title: 'Günün değişirse',
         body: 'kuyara her sabah ve akşam gününün rahat mı, şık mı, resmî mi olduğunu sorar. Gün içinde planın değişirse “Stiliste tekrar sor” düğmesine dokun.',
+        bodyNoQuestions: 'Gün içinde planın değişirse “Stiliste tekrar sor” düğmesine dokun ve rahat, şık ya da resmî seç.',
       },
       profileTab: {
         title: 'Gardırop ve Geçmiş',
@@ -1209,6 +1170,7 @@ export const tr = {
         `Gardırobundaki ${pieces} parça ve Geçmişindeki ${days} gün hesabına eklendi.`,
       withoutRecords: 'Adın ve cinsiyetin hesabına eklendi. Gardırobunu ve Geçmişini sonra Ayarlar > Hesap’tan eşitleyebilirsin.',
       notYet: 'Hesabın hazır. Bilgilerin bir sonraki eşitlemede hesabına eklenecek.',
+      empty: 'Hesabın hazır. Bundan sonra Gardırobuna ve Geçmişine eklediklerin hesabına da eklenecek.',
       done: 'Bitti',
     },
     method: { apple: 'Apple ile giriş kullanılıyor', google: 'Google ile giriş kullanılıyor' },
@@ -1256,6 +1218,10 @@ export const tr = {
       connected: 'Bağlı',
       add: { apple: 'Apple ekle', google: 'Google ekle' },
       methodsFooter: 'Aynı hesaba ikinci bir giriş yolu ekle.',
+      addFailed: {
+        apple: 'kuyara Apple bağlantısını doğrulayamadı. Biraz sonra giriş yollarını yeniden kontrol et.',
+        google: 'kuyara Google bağlantısını doğrulayamadı. Biraz sonra giriş yollarını yeniden kontrol et.',
+      },
       signOut: 'Çıkış yap',
       delete: 'Hesabı sil',
       deleteFooter: 'Hesabını ve hesabına kaydedilen her şeyi siler.',
@@ -1284,7 +1250,7 @@ export const tr = {
       },
       action: 'Hesabı sil',
       deleting: 'Hesabın siliniyor. Bu bir dakikayı bulabilir.',
-      failed: 'kuyara hesabını silemedi. Hiçbir şey silinmedi. Yeniden dene.',
+      failed: 'kuyara hesabının silindiğini doğrulayamadı. Bağlantını kontrol edip yeniden dene.',
       offline: 'İnternet bağlantın yok. Bağlandıktan sonra hesabını silebilirsin.',
     },
     deleteAlert: {

@@ -12,6 +12,10 @@ import { useRecommendationApplication } from '@/features/recommendation/applicat
 import type { AnalyticsConsent, OnboardingPreferences } from '@/features/profile/domain/profile';
 import { OnboardingScreen } from '@/features/profile/presentation/onboarding-screen';
 import { LocationSelectionControls } from '@/features/weather/presentation/location-selection-controls';
+import { useHoldOffIncomingLinks } from '@/navigation/incoming-link-hold';
+
+// A failure to draw this route shows a short message with Try again in its place.
+export { RouteErrorBoundary as ErrorBoundary } from '@/navigation/route-error-boundary';
 
 export default function OnboardingRoute() {
   const { completeOnboarding, state } = useProfileApplication();
@@ -75,6 +79,8 @@ function ReadyOnboarding({ answerSetupDay, completeOnboarding, ...props }: Ready
   // Launch metrics count from the process start, so a session that shows setup would time the
   // setup: like a launch nobody saw, it reports no first recommendation and no interactive mark.
   useEffect(() => launchVisibility.markUntimed(), []);
+  // A link would stack a second setup over this one, at step 1 without the answers.
+  useHoldOffIncomingLinks();
   return (
     <OnboardingScreen
       {...props}
