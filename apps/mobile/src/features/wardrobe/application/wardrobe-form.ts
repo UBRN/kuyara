@@ -251,9 +251,10 @@ export function mapWardrobeCreateValues(
 }
 
 /**
- * The update payload. A palette choice is sent only when it differs from `initialValues`':
- * an untouched colour leaves the key out, so the repository keeps the stored choice, an
- * option this build does not know included (O8).
+ * The update payload: with `initialValues`, only the fields that differ from them. An untouched
+ * field leaves its key out, so the repository keeps what is stored now, an edit another phone
+ * synced while the form was open included, and so does an untouched palette choice, an option
+ * this build does not know included (O8).
  */
 export function mapWardrobeUpdateValues(
   values: WardrobeFormValues,
@@ -264,11 +265,15 @@ export function mapWardrobeUpdateValues(
     return null;
   }
 
+  const visible = visibleFields(values, garmentTypeId);
+  const fields = initialValues
+    ? (Object.fromEntries(Object.entries(visible).filter(
+        ([key, value]) => initialValues[key as keyof typeof visible] !== value,
+      )) as Partial<typeof visible>)
+    : visible;
   const choiceChanged = values.colorChoice !== null &&
     !sameClosetColorChoice(values.colorChoice, initialValues?.colorChoice ?? null);
-  return choiceChanged
-    ? { ...visibleFields(values, garmentTypeId), colorChoice: values.colorChoice }
-    : visibleFields(values, garmentTypeId);
+  return choiceChanged ? { ...fields, colorChoice: values.colorChoice } : fields;
 }
 
 export function isWardrobeRouteId(value: unknown): value is string {

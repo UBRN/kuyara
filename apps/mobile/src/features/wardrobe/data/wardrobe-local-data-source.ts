@@ -42,6 +42,12 @@ export interface WardrobeLocalDataSource {
   ): Promise<WardrobeItemRecord | null>;
   listActiveItems(localProfileId: string): Promise<WardrobeItemRecord[]>;
   updateActiveItem(record: UpdateWardrobeItemRecord): Promise<WardrobeItemRecord | null>;
+  /** The photo alone, a device-only column: the edit time and the upload flag stay as they are. */
+  updateActivePhoto(
+    localProfileId: string,
+    id: string,
+    photoRelativePath: string | null,
+  ): Promise<WardrobeItemRecord | null>;
   softDeleteActiveItem(
     localProfileId: string,
     id: string,

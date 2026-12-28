@@ -373,6 +373,37 @@ export class SqliteWardrobeLocalDataSource implements WardrobeLocalDataSource {
     return updated;
   }
 
+  async updateActivePhoto(
+    localProfileId: string,
+    id: string,
+    photoRelativePath: string | null,
+  ): Promise<WardrobeItemRecord | null> {
+    let updated: WardrobeItemRecord | null = null;
+
+    await this.database.withExclusiveTransactionAsync(async (transaction) => {
+      const result = await transaction.runAsync(
+        `
+          UPDATE wardrobe_items
+          SET photo_relative_path = ?
+          WHERE id = ? AND local_profile_id = ? AND deleted_at IS NULL
+        `,
+        [photoRelativePath, id, localProfileId],
+      );
+
+      if (result.changes === 0) {
+        return;
+      }
+
+      if (result.changes !== 1) {
+        throw new WardrobeDataSourceError('write-failed');
+      }
+
+      updated = await readItem(transaction, localProfileId, id, false);
+    });
+
+    return updated;
+  }
+
   async softDeleteActiveItem(
     localProfileId: string,
     id: string,
