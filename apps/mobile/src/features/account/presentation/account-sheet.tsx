@@ -21,7 +21,7 @@ export function AccountSheet({ host }: Readonly<{ host: AccountSheetHost }>) {
   useAccountHarness();
   const { port, snapshot } = useAccountScreens();
   const push = useSinglePush();
-  const { consent, result } = snapshot;
+  const { consent, result, session } = snapshot;
   const asking = consent.prompt === 'signIn';
   const text = useConsentTextToggle(asking);
   // Duplicates are never removed for the person: the merge result opens the Closet (ADR 0041 section 4).
@@ -49,7 +49,7 @@ export function AccountSheet({ host }: Readonly<{ host: AccountSheetHost }>) {
         : result?.kind === 'merged'
           ? <AccountMergeResultContent counts={result.counts} onDone={port.closeSheet} onOpenCloset={openCloset} profileFrom={result.profileFrom} />
           : result
-            ? <AccountResultContent onDone={port.closeSheet} result={result} />
+            ? <AccountResultContent onDone={port.closeSheet} recordsOn={session.kind === 'signedIn' && session.syncConsent === 'given'} result={result} />
             : <AccountSignInPage initialPage={accountIntroFirstPage(host)} />}
     </NativeSheet>
   );

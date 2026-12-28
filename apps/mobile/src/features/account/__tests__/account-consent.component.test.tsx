@@ -70,6 +70,17 @@ describe('the sync consent sheet after sign-in (ADR 0041 section 5)', () => {
     expect(screen.getByText(en.welcome.withoutRecords)).toBeTruthy();
   });
 
+  test.each([0, 2])('an open welcome with %i pieces follows a withdrawal on another phone', async (pieces) => {
+    const welcome = accountScenarios.welcome;
+    const port = createInMemoryAccountScreens({ ...welcome, result: { ...welcome.result, pieces, days: 0 } });
+    const screen = await renderWith(port, <AccountSheet host="profile" />);
+    const original = pieces ? en.welcome.summary(pieces, 0) : en.welcome.empty;
+    expect(screen.getByText(original)).toBeTruthy();
+    await act(async () => port.load({ ...port.getSnapshot(), session: accountScenarios.recordsWithdrawn.session }));
+    expect(screen.queryByText(original)).toBeNull();
+    expect(screen.getByText(en.welcome.withoutRecords)).toBeTruthy();
+  });
+
   test.each(['en', 'tr'] as const)('after a first sync that failed, the welcome claims nothing reached the account yet (%s)', async (language) => {
     const welcome = accountScenarios.welcomeWithoutRecords;
     if (welcome.result?.kind !== 'signedIn') throw new Error('the scenario shows the welcome');
