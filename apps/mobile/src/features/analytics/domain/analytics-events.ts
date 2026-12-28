@@ -16,7 +16,7 @@ import type { WardrobeEntryState } from '@/features/wardrobe/domain/wardrobe-ite
 
 // Taxonomy 5.0: incremented only when an existing event's properties change meaning or an
 // allowed value set changes, never when a new event is added.
-export const ANALYTICS_SCHEMA_VERSION = 5;
+export const ANALYTICS_SCHEMA_VERSION = 6;
 
 type AnalyticsEventBase = Readonly<{
   schema_version: typeof ANALYTICS_SCHEMA_VERSION;
@@ -170,7 +170,11 @@ export type ScreenName =
   | 'settings_birth_date'
   | 'settings_ai_status'
   | 'settings_privacy'
-  | 'analytics_consent_sheet';
+  | 'settings_easier_to_see'
+  | 'settings_account'
+  | 'settings_delete_account'
+  | 'settings_feedback'
+  | 'history';
 
 export type FeatureName =
   | 'closet'

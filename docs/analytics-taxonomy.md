@@ -167,7 +167,7 @@ surface became a requirement under ADR 0033.
 
 Every custom event sent through the `ProductAnalytics` boundary carries `schema_version`
 (integer). It is incremented when an existing event's properties change meaning or an
-allowed value set changes. The current version is 5. The SDK-supplied app
+allowed value set changes. The current version is 6. The SDK-supplied app
 version, OS version, and build number (already covered by the provider default, section 5.1)
 are not duplicated as custom properties on any event.
 
@@ -257,7 +257,7 @@ to keep coverage of "every screen" proportionate in event count.
 
 | Event | Trigger | Properties |
 | --- | --- | --- |
-| `screen_viewed` | A tracked screen gains focus. | `screen_name`: `today`, `outfit_detail`, `weather`, `weather_location`, `profile`, `closet_list`, `closet_item_form`, `settings`, `settings_notifications`, `settings_birth_date`, `settings_ai_status`, `settings_privacy`, `analytics_consent_sheet` |
+| `screen_viewed` | A tracked screen gains focus. | `screen_name`: `today`, `outfit_detail`, `weather`, `weather_location`, `profile`, `closet_list`, `closet_item_form`, `settings`, `settings_notifications`, `settings_birth_date`, `settings_ai_status`, `settings_privacy`, `settings_easier_to_see`, `settings_account`, `settings_delete_account`, `settings_feedback`, `history` |
 
 The implemented values mirror routes that exist, including `settings_privacy`, which is the
 Privacy surface under Settings. There is no `closet_item_detail` value because there is no
@@ -267,8 +267,8 @@ new and edit routes. Adding a route means adding a value here, not inventing an 
 at the call site.
 
 The consent sheet on Today, which asks a profile that finished onboarding with the question
-unanswered, is its own route, `analytics-consent`, so `screen_name` carries
-`analytics_consent_sheet`. Onboarding, its consent step included, has no value (section 5.2).
+unanswered, has no value: it is only ever on screen while the answer is open, so nothing it
+recorded could be sent. Onboarding, its consent step included, has none either (section 5.2).
 
 **Product questions answered.**
 

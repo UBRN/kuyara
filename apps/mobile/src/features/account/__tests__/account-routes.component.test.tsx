@@ -17,6 +17,7 @@ jest.mock('@expo/ui/community/bottom-sheet', () => {
   };
 });
 jest.mock('@/navigation/primary-tabs', () => ({ PrimaryTabs: () => null }));
+jest.mock('@/features/analytics/application/use-screen-viewed', () => ({ useScreenViewed: () => {} }));
 jest.mock('@/features/profile/application/profile-context', () => ({
   useProfileApplication: () => ({ state: { status: 'ready', profile: {} } }),
 }));

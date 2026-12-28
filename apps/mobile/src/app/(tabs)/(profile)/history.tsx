@@ -2,6 +2,7 @@ import { Stack, useFocusEffect } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 
 import { useTransitionLanded } from '@/components/ui';
+import { useScreenViewed } from '@/features/analytics/application/use-screen-viewed';
 import { useRecommendationApplication } from '@/features/recommendation/application/recommendation-application-context';
 import { weekSummary } from '@/features/recommendation/domain/outfit-history-week';
 import { HistoryScreen, type HistoryEntry } from '@/features/profile/presentation/history-screen';
@@ -9,6 +10,7 @@ import { useMessages } from '@/localization/use-messages';
 import { useOpenTabRoot } from '@/navigation/open-tab-root';
 
 export default function HistoryRoute() {
+  useScreenViewed('history');
   const messages = useMessages();
   const { dressingDayKey, outfitHistory, reevaluateLocalDay } = useRecommendationApplication();
   const [entries, setEntries] = useState<readonly HistoryEntry[] | null>(null);

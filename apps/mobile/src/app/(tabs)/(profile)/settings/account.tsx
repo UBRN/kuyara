@@ -5,6 +5,7 @@ import { ACCOUNT_SCREENS_ENABLED } from '@/features/account/application/account-
 import { AccountScreen } from '@/features/account/presentation/account-screen';
 import { useAccountHarness } from '@/features/account/presentation/use-account-harness';
 import { useLeaveEndedAccount } from '@/features/account/presentation/use-leave-ended-account';
+import { useScreenViewed } from '@/features/analytics/application/use-screen-viewed';
 import { useMessages } from '@/localization/use-messages';
 
 export default function AccountRoute() {
@@ -12,6 +13,7 @@ export default function AccountRoute() {
 }
 
 function AccountRouteContent() {
+  useScreenViewed('settings_account');
   useAccountHarness();
   const messages = useMessages();
   const push = useSinglePush();

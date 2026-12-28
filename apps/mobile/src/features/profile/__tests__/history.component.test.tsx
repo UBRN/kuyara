@@ -25,6 +25,7 @@ const mockHistoryFocus = { refocus: undefined as (() => void) | undefined };
 const mockOpenTabRoot = jest.fn();
 jest.mock('@/navigation/open-tab-root', () => ({ useOpenTabRoot: () => mockOpenTabRoot }));
 jest.mock('@/components/ui/use-transition-landed', () => ({ useTransitionLanded: () => true }));
+jest.mock('@/features/analytics/application/use-screen-viewed', () => ({ useScreenViewed: () => {} }));
 jest.mock('expo-router', () => {
   const actualReact = jest.requireActual('react') as typeof import('react');
   return {

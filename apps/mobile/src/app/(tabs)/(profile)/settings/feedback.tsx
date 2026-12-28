@@ -3,6 +3,7 @@ import { Redirect, Stack, router } from 'expo-router';
 import { Platform } from 'react-native';
 
 import { resolveAppWorkerBaseUrl } from '@/config/app-worker-base-url';
+import { useScreenViewed } from '@/features/analytics/application/use-screen-viewed';
 import { FEEDBACK_FORM_ENABLED } from '@/features/feedback/application/feedback-form-flag';
 import { sendFeedback } from '@/features/feedback/data/worker-feedback-client';
 import { FeedbackScreen } from '@/features/feedback/presentation/feedback-screen';
@@ -14,6 +15,7 @@ export default function FeedbackRoute() {
 }
 
 function FeedbackRouteContent() {
+  useScreenViewed('settings_feedback');
   const { language, messages } = useLocalization();
   return (
     <>
