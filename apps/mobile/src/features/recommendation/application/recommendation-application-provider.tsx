@@ -505,21 +505,21 @@ export function RecommendationApplicationProvider({
   const [tomorrowAnswer, setTomorrowAnswer] = useState<DayChoiceRead | null>(null);
   useEffect(() => {
     if (!tomorrowKey) return;
-    let latest = 0;
+    const reads = { latest: 0 };
     const read = () => {
-      const attempt = ++latest;
+      const attempt = (reads.latest += 1);
       void loadChoiceRepository().then((repository) => repository.get(localProfileId, tomorrowKey))
         .then((choice) => {
-          if (attempt === latest) setTomorrowAnswer(dayChoiceRead(localProfileId, tomorrowKey, choice));
+          if (attempt === reads.latest) setTomorrowAnswer(dayChoiceRead(localProfileId, tomorrowKey, choice));
         })
         .catch(() => {
-          if (attempt !== latest) return;
+          if (attempt !== reads.latest) return;
           setTomorrowAnswer((previous) => failedDayChoiceRead(previous, localProfileId, tomorrowKey));
         });
     };
     const stop = followWritesWhileAccountsOpen(read);
-    if (latest === 0) read(); // With accounts closed the subscription makes no initial read.
-    return () => { latest++; stop(); };
+    if (reads.latest === 0) read(); // With accounts closed the subscription makes no initial read.
+    return () => { reads.latest += 1; stop(); };
   }, [localProfileId, tomorrowAnswerRead, tomorrowKey]);
   const tomorrowRead = tomorrowKey ? currentDayChoiceRead(tomorrowAnswer, localProfileId, tomorrowKey) : null;
   const tomorrowChoice = answeredChoice(tomorrowRead);
