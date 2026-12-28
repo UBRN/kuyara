@@ -18,7 +18,7 @@ import {
   type TodaySnapshot,
 } from '@/features/today/model';
 import type { WeatherApplicationState } from '@/features/weather/application/weather-application-controller';
-import { isSameWeatherLocation, showsSnapshotForLocation, weatherFreshness } from '@/features/weather/domain/weather';
+import { activeLocationSnapshot, weatherFreshness } from '@/features/weather/domain/weather';
 
 type TodayStateShared = Readonly<{
   weather: WeatherApplicationState;
@@ -79,11 +79,6 @@ export function moreIdeas(
   return ideas;
 }
 
-export function todayWeatherSnapshot(weather: WeatherApplicationState) {
-  return weather.status === 'ready' && weather.snapshot &&
-    showsSnapshotForLocation(weather.snapshot, weather.activeLocation) ? weather.snapshot : null;
-}
-
 /**
  * `launchReady` is whether the surface the device's own data gives has been drawn, which is
  * what the cold launch waits for: true once both stores have loaded and Today shows the active
@@ -98,7 +93,8 @@ export function classifyTodayState(input: TodayStateInput): Readonly<{
 }> {
   const { weather, recommendation, profile } = input;
   const activeLocation = weather.status === 'ready' ? weather.activeLocation : null;
-  const placeSnapshot = todayWeatherSnapshot(weather);
+  const placeSnapshot = weather.status === 'ready'
+    ? activeLocationSnapshot(weather.snapshot, activeLocation) : null;
   const outfit = recommendation.status === 'ready'
     ? activeLocationRecommendation(recommendation.snapshot, activeLocation) : null;
   const waitingForOutfit = recommendation.status === 'ready' && outfit === null &&
@@ -151,11 +147,9 @@ export function classifyTodayState(input: TodayStateInput): Readonly<{
       snapshot: {
         weather: placeSnapshot,
         activeLocation,
-        freshness: isSameWeatherLocation(placeSnapshot, activeLocation)
-          ? todayFreshness(input.surface === 'detail'
-            ? weatherFreshness(placeSnapshot.fetchedAt, input.now)
-            : weather.freshness)
-          : 'stale',
+        freshness: todayFreshness(input.surface === 'detail'
+          ? weatherFreshness(placeSnapshot.fetchedAt, input.now)
+          : weather.freshness),
         recommendation: outfit,
         coverageStart: recommendation.snapshot?.coverageStart,
         coverageEnd: recommendation.snapshot?.coverageEnd,
@@ -188,5 +182,6 @@ export function mayOfferDayQuestion(
 ): boolean {
   return weather.status === 'ready' && weather.activeLocation !== null &&
     state.kind !== 'unavailable' &&
-    (weather.refreshFailure === null || todayWeatherSnapshot(weather) !== null);
+    (weather.refreshFailure === null ||
+      activeLocationSnapshot(weather.snapshot, weather.activeLocation) !== null);
 }

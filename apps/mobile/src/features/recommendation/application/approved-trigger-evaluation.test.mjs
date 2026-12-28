@@ -62,36 +62,6 @@ test('a changed approved signal refreshes with its trigger', async () => {
   assert.deepEqual(calls, [['refresh', 'dress-style-changed', '2026-08-01T12:00:00.000Z', 'weather-one']]);
 });
 
-test('the saved outfits survive nearby device weather, but not a change of place or style', async () => {
-  const timeZone = 'Europe/Istanbul';
-  const stored = persistedFor({ locationKey: 'device:4101:2898', timeZone });
-  async function evaluate(locationKey, zone = timeZone, dressStyle = 'smart') {
-    const { calls, recommendation } = recordingRecommendation(stored);
-    const input = inputFor({ snapshot: { id: 'weather-two', locationKey, timeZone: zone }, dressStyle });
-    await createApprovedTriggerEvaluation().followRender(input, readingFor(recommendation));
-    return calls;
-  }
-
-  assert.deepEqual(await evaluate('device:4101:2899'), [['pool']]);
-  assert.deepEqual(await evaluate('device:4096:2903'), [['pool']]);
-  assert.equal((await evaluate('device:4101:2904'))[0][1], 'active-location-changed');
-  assert.equal((await evaluate('manual:sample.istanbul'))[0][1], 'active-location-changed');
-  assert.equal((await evaluate('device:4101:2899', 'Europe/Athens'))[0][1], 'active-location-changed');
-  assert.equal((await evaluate('device:4101:2899', timeZone, 'formal'))[0][1], 'dress-style-changed');
-});
-
-test('outfits saved without a time zone still need their original device cell', async () => {
-  const locationKey = 'device:4101:2898';
-  const { calls, recommendation } = recordingRecommendation(persistedFor({ locationKey }));
-  const evaluation = createApprovedTriggerEvaluation();
-  const snapshot = { id: 'weather-two', locationKey, timeZone: 'Europe/Istanbul' };
-  await evaluation.followRender(inputFor({ snapshot }), readingFor(recommendation));
-  assert.deepEqual(calls, [['pool']]);
-  await evaluation.followRender(inputFor({ snapshot: { ...snapshot, locationKey: 'device:4101:2899' } }),
-    readingFor(recommendation));
-  assert.equal(calls[1][1], 'active-location-changed');
-});
-
 test('no persisted recommendation asks for the first one', async () => {
   const { calls, recommendation } = recordingRecommendation(null);
   await createApprovedTriggerEvaluation().evaluate(() => inputFor(), readingFor(recommendation), false);

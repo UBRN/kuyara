@@ -3198,27 +3198,6 @@ test('a retained previous-place snapshot never renders under the new place', asy
   expect(view.queryByTestId('today-title')).toBeNull();
 });
 
-test('a nearby device move keeps the outfit and its re-ask available offline', async () => {
-  const saved = recommendationReady();
-  if (saved.status !== 'ready' || !saved.snapshot) throw new Error('Expected saved fixture');
-  const snapshot = { ...todayScreenState.snapshot.weather, locationKey: 'device:4101:2898' };
-  const { locationKey, timeZone } = snapshot;
-  const view = await render(
-    <Providers productAnalytics={createProductAnalytics()} profile={profileValue()}
-      recommendation={recommendationReady({ snapshot: { ...saved.snapshot, locationKey, timeZone } })}
-      wardrobe={wardrobeValue()} weather={weatherValue({
-        activeLocation: { source: 'device', accuracy: 'full', locationKey: 'device:4101:2899',
-          coordinates: { latitudeE2: 4101, longitudeE2: 2899 }, timeZone },
-        snapshot, freshness: 'stale', refreshFailure: 'offline',
-      })}>
-      <TodayRoute />
-    </Providers>,
-  );
-  expect(view.getByTestId('today-outfit-list')).toBeOnTheScreen();
-  await fireEvent.press(view.getByTestId('today-ask-again'));
-  expect(view.getByTestId('ask-again-sheet')).toBeOnTheScreen();
-});
-
 test('a place change keeps the old weather and outfit hidden until the new request resolves', async () => {
   const newPlace = { ...todayActiveLocation, locationKey: 'manual:sample.ankara', displayName: 'Ankara' };
   const newWeather = { ...todayScreenState.snapshot.weather, id: 'ankara-weather',

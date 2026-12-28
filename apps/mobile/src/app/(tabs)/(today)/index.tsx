@@ -12,7 +12,7 @@ import { StyleAestheticsOptions } from '@/features/profile/presentation/style-ae
 import { useRecommendationApplication } from '@/features/recommendation/application/recommendation-application-context';
 import { detailFromBand, detailOfTomorrow } from '@/features/today/application/outfit-detail-state';
 import { pieceColorsParam, type PaintedColors } from '@/features/today/application/piece-colors';
-import { classifyTodayState, todayWeatherSnapshot } from '@/features/today/application/today-state';
+import { classifyTodayState } from '@/features/today/application/today-state';
 import {
   isFirstDressingDay,
   showsLaterReadyLine,
@@ -30,6 +30,7 @@ import { eveningLaterReadyLine } from '@/features/today/presentation/today-prese
 import { AskAgainSheet } from '@/features/today/presentation/ask-again-sheet';
 import { DailyFormalitySheet } from '@/features/today/presentation/daily-formality-sheet';
 import { useWeatherApplication } from '@/features/weather/application/weather-application-context';
+import { activeLocationSnapshot } from '@/features/weather/domain/weather';
 import { isEveningDressingDayKey } from '@/features/weather/domain/wardrobe-day';
 import { useForegroundClock } from '@/hooks/use-foreground-clock';
 import { useLocalization } from '@/localization/use-messages';
@@ -64,7 +65,9 @@ export default function TodayRoute() {
   const launch = useLaunchReveal();
   useScreenViewed('today');
 
-  const placeTimeZone = todayWeatherSnapshot(weatherState)?.timeZone ?? null;
+  const placeSnapshot = weatherState.status === 'ready'
+    ? activeLocationSnapshot(weatherState.snapshot, weatherState.activeLocation) : null;
+  const placeTimeZone = placeSnapshot?.timeZone ?? null;
   const askAgain = useAskAgainSheet(placeTimeZone);
   const { state, todayFailure, recommendationFailure, launchReady } = classifyTodayState({
     weather: weatherState,

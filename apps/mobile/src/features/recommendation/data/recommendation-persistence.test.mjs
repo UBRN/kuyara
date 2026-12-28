@@ -14,7 +14,6 @@ import { SqliteRecommendationLocalDataSource } from './sqlite-recommendation-loc
 import { SqliteDressingDayChoiceRepository } from './sqlite-dressing-day-choice-repository.ts';
 import { SqliteDressingDayDepartureRepository } from './sqlite-dressing-day-departure-repository.ts';
 import {
-  aiRequestFromContext,
   createRecommendationContext,
 } from '../application/recommendation-context.ts';
 import { recommendOutfits } from '../application/recommend-outfits.ts';
@@ -132,24 +131,6 @@ test('migration v5 persists a validated recommendation snapshot with lifecycle f
   assert.equal(new Set(replaced.recommendation.outfits.map(
     ({ archetypeId }) => archetypeId)).size, 3);
   assert.deepEqual(await repository.getSnapshot(profileId), replaced);
-});
-
-test('the forecast zone stays with the saved outfits on device and older rows still load', async (t) => {
-  const { database, repository } = await setup();
-  t.after(() => database.close());
-  const { input, request, recommendation } = generatedRecommendation();
-  await repository.saveSnapshot(profileId, {
-    weatherSnapshotId: input.snapshot.id,
-    locationKey: input.snapshot.locationKey,
-    context: request,
-    recommendation,
-  });
-  assert.equal((await repository.getSnapshot(profileId)).timeZone, input.snapshot.timeZone);
-  assert.equal('timeZone' in aiRequestFromContext(request), false);
-  const older = { ...request };
-  delete older.timeZone;
-  await database.runAsync('UPDATE recommendation_snapshots SET context_json = ?', [JSON.stringify(older)]);
-  assert.equal((await repository.getSnapshot(profileId)).timeZone, undefined);
 });
 
 test('palette weather round trips in context_json and older rows remain readable', async (t) => {

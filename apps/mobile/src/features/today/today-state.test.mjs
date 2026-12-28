@@ -108,38 +108,6 @@ const storedSnapshot = {
   recommendation: shownRecommendation,
 };
 
-test('Today and detail keep the three outfits before and after a nearby device forecast lands', () => {
-  const timeZone = todayWeatherSnapshot.timeZone;
-  const saved = { ...storedSnapshot, locationKey: 'device:4101:2898', timeZone };
-  const active = { source: 'device', locationKey: 'device:4101:2899', timeZone };
-  for (const surface of ['today', 'detail']) {
-    const show = (location, retained = false) => classifyTodayState({
-      weather: weather({
-        activeLocation: location,
-        snapshot: { ...todayWeatherSnapshot, locationKey: retained ? saved.locationKey : location.locationKey,
-          timeZone: retained ? timeZone : location.timeZone },
-        freshness: retained ? 'stale' : 'fresh',
-        refreshFailure: retained ? 'offline' : null,
-      }),
-      recommendation: { status: 'ready', snapshot: saved, isRefreshing: false, lastFailure: null },
-      profile: { status: 'ready', profile: { clothingPreference: 'womens' } },
-      surface,
-      now: '2026-08-13T06:10:00.000Z',
-    }).state;
-    const fresh = show(active);
-    assert.equal(fresh.kind, 'loaded');
-    assert.equal(fresh.snapshot.recommendation, shownRecommendation);
-    const offline = show(active, true);
-    assert.equal(offline.kind, 'loaded');
-    assert.equal(offline.snapshot.recommendation, shownRecommendation);
-    assert.equal(offline.snapshot.freshness, 'stale');
-    assert.equal(offline.refreshFailed, true);
-    assert.equal(show({ ...active, locationKey: 'device:4101:2904' }).kind, 'loading');
-    assert.equal(show({ ...active, timeZone: 'Europe/Athens' }).kind, 'loading');
-    assert.equal(show({ ...active, timeZone: 'Europe/Athens' }, true).kind, 'unavailable');
-  }
-});
-
 test('more ideas are the composed pool past the outfits on screen, each labelled, none composed anew', () => {
   assert.equal(composedPool.status, 'composed');
   const shown = new Set(shownRecommendation.outfits.map(({ optionId }) => optionId));
