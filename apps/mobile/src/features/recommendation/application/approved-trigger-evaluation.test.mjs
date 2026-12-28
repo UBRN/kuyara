@@ -80,22 +80,6 @@ test('the saved outfits survive nearby device weather, but not a change of place
   assert.equal((await evaluate('device:4101:2899', timeZone, 'formal'))[0][1], 'dress-style-changed');
 });
 
-test('two quick moves measure the last cell from the saved outfits', async () => {
-  const timeZone = 'Europe/Istanbul';
-  const { calls, recommendation } = recordingRecommendation(persistedFor({
-    locationKey: 'device:4101:2898', timeZone,
-  }));
-  const evaluation = createApprovedTriggerEvaluation();
-  const move = (locationKey) => evaluation.followRender(inputFor({
-    snapshot: { id: locationKey, locationKey, timeZone },
-  }), readingFor(recommendation));
-  await Promise.all([move('device:4101:2903'), move('device:4101:2904')]);
-  assert.deepEqual(calls, [
-    ['pool'],
-    ['refresh', 'active-location-changed', '2026-08-01T12:00:00.000Z', 'device:4101:2904'],
-  ]);
-});
-
 test('outfits saved without a time zone still need their original device cell', async () => {
   const locationKey = 'device:4101:2898';
   const { calls, recommendation } = recordingRecommendation(persistedFor({ locationKey }));

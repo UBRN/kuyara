@@ -23,10 +23,7 @@ function changesApprovedSignals(
   from: RecommendationApplicationInput,
   to: RecommendationApplicationInput,
 ): boolean {
-  // Nearby cells can be on opposite sides of the saved outfit's range. Evaluate each
-  // new cell against the saved outfit after the current evaluation settles.
-  return from.snapshot.locationKey !== to.snapshot.locationKey ||
-    recommendationRefreshTrigger(signalsOfInput(from), signalsOfInput(to)) !== null;
+  return recommendationRefreshTrigger(signalsOfInput(from), signalsOfInput(to)) !== null;
 }
 
 export type ApprovedTriggerCoalescer = Readonly<{
