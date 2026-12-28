@@ -235,6 +235,8 @@ export function WardrobeItemFormScreen({
   // Why the phrase filled nothing, with the types to choose from when it named several.
   const [phraseProblem, setPhraseProblem] =
     useState<Extract<WardrobePhraseFill, { kind: 'not-understood' }> | null>(null);
+  // The phrase last applied, so leaving the field or Save applies only a phrase not yet applied.
+  const appliedPhraseRef = useRef<string | null>(null);
   // A filled phrase remounts the type picker, so it shows the chosen row like a tile pick.
   const [typePickerKey, setTypePickerKey] = useState(0);
   // A phrase choice chip vanishes once pressed, so the collapsed type row takes VoiceOver's
@@ -379,11 +381,13 @@ export function WardrobeItemFormScreen({
   };
 
   // `chosenTypeId` is a type the phrase offered and the person chose; it fills like a match.
-  const applyPhrase = (chosenTypeId: GarmentTypeId | null, typed = phrase) => {
-    if (busy) return;
+  // Gives the values the phrase filled, or null when it filled nothing.
+  const applyPhrase = (chosenTypeId: GarmentTypeId | null, typed = phrase): WardrobeFormValues | null => {
+    if (busy) return null;
+    appliedPhraseRef.current = typed;
     const fill = fillWardrobeFormFromPhrase(values, typed, clothingPreference, chosenTypeId);
     setPhraseProblem(fill?.kind === 'not-understood' ? fill : null);
-    if (fill?.kind !== 'filled') return;
+    if (fill?.kind !== 'filled') return null;
     // A phrase's colour is the person's choice; without one the piece keeps a picked colour
     // or starts on its type's natural one, as a tile pick does (O10).
     if (fill.colorFilled) colorChosenRef.current = true;
@@ -400,7 +404,10 @@ export function WardrobeItemFormScreen({
       type: messages.catalog[fill.garmentType.nameKey],
       color: fill.colorFilled ? closetColorName(messages, next.colorChoice, next.colorFamily) : null,
     }));
+    return next;
   };
+  const applyPendingPhrase = () =>
+    mode === 'create' && phrase.trim() !== '' && phrase !== appliedPhraseRef.current ? applyPhrase(null) : null;
 
   // Each arrival fills the form once, as a submitted field does; while the form is busy only the
   // latest one waits, and it fills the form once the form is free.
@@ -426,7 +433,9 @@ export function WardrobeItemFormScreen({
       return;
     }
 
-    if (validateWardrobeForm(values)) {
+    // A typed or dictated phrase never submitted is applied first, and the form saves what it filled.
+    const current = applyPendingPhrase() ?? values;
+    if (validateWardrobeForm(current)) {
       setValidationError(true);
       // Save sits in the toolbar, so the question it is waiting on is brought into view.
       scrollRef.current?.scrollTo({ animated: true, y: Math.max(typeSectionY.current - spacing.md, 0) });
@@ -437,7 +446,7 @@ export function WardrobeItemFormScreen({
     setIsSaving(true);
     const operation = (mode === 'create'
       ? (() => {
-          const payload = mapWardrobeCreateValues(values);
+          const payload = mapWardrobeCreateValues(current);
           return payload
             ? photoChange.kind === 'unchanged'
               ? onCreate({ ...payload, entryState })
@@ -445,7 +454,7 @@ export function WardrobeItemFormScreen({
             : Promise.reject(new Error('The form is invalid.'));
         })()
       : (() => {
-          const payload = mapWardrobeUpdateValues(values, initialValues);
+          const payload = mapWardrobeUpdateValues(current, initialValues);
           return payload && onUpdate
             ? photoChange.kind === 'unchanged'
               ? onUpdate({ ...payload, entryState })
@@ -637,6 +646,7 @@ export function WardrobeItemFormScreen({
                   setPhrase(text);
                   setPhraseProblem(null);
                 }}
+                onBlur={applyPendingPhrase}
                 onSubmitEditing={() => applyPhrase(null)}
                 placeholder={copy.phrasePlaceholder}
                 placeholderTextColor={theme.colors.textSecondary}

@@ -2111,6 +2111,47 @@ test('a phrase fills the type and colour, leaves the name empty, says so to Voic
   }));
 });
 
+test('a phrase never submitted fills the form when the field is left', async () => {
+  const result = await render(<CreateForm clothingPreference="mens" />);
+  const field = result.getByTestId(PHRASE);
+
+  await fireEvent.changeText(field, 'lacivert keten gömlek');
+  await fireEvent(field, 'blur');
+
+  const shirt = messages.en.catalog['catalog.garment_type.shirt.name'];
+  expect(result.getByTestId('wardrobe-type-row-name')).toHaveTextContent(shirt);
+  expect(result.getByTestId('wardrobe-color-navy').props.accessibilityState.selected).toBe(true);
+});
+
+test('Save applies a phrase never submitted, then saves what it filled', async () => {
+  const onCreate = jest.fn(async () => undefined);
+  const result = await render(<CreateForm clothingPreference="mens" onCreate={onCreate} />);
+
+  await fireEvent.changeText(result.getByTestId(PHRASE), 'lacivert keten gömlek');
+  await fireEvent.press(result.getByTestId(SAVE));
+
+  expect(result.queryByTestId('wardrobe-type-error')).not.toBeOnTheScreen();
+  expect(onCreate).toHaveBeenCalledWith(expect.objectContaining({
+    garmentTypeId: 'shirt', colorChoice: { kind: 'option', id: 'navy' },
+  }));
+});
+
+test('a phrase already applied is not applied again on Save, so a colour picked after it stays', async () => {
+  const onCreate = jest.fn(async () => undefined);
+  const result = await render(<CreateForm clothingPreference="mens" onCreate={onCreate} />);
+  const field = result.getByTestId(PHRASE);
+
+  await fireEvent.changeText(field, 'lacivert keten gömlek');
+  await fireEvent(field, 'submitEditing');
+  await fireEvent(field, 'blur');
+  await fireEvent.press(result.getByTestId('wardrobe-color-black'));
+  await fireEvent.press(result.getByTestId(SAVE));
+
+  expect(onCreate).toHaveBeenCalledWith(expect.objectContaining({
+    garmentTypeId: 'shirt', colorChoice: { kind: 'option', id: 'black' },
+  }));
+});
+
 test.each([
   ['unknown', 'zzqx'],
   ['unsupported', 'çanta'],

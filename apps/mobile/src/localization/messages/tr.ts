@@ -525,7 +525,7 @@ export const tr = {
     typeRequiredError: 'Kaydetmeden önce bunun ne tür bir parça olduğunu seç.',
     phraseLabel: 'Parçayı tarif et',
     phrasePlaceholder: 'Örneğin lacivert keten gömlek',
-    phraseHint: 'Klavyenin onay tuşuna bastığında aşağıdaki tür ve renk dolar. Sonra yine değiştirebilirsin.',
+    phraseHint: 'Onay tuşuna bastığında ya da alandan çıktığında aşağıdaki tür ve renk dolar. Sonra yine değiştirebilirsin.',
     phraseFilled: ({ type, color }: { type: string; color: string | null }) =>
       color === null ? `Tür dolduruldu: ${type}.` : `Tür ve renk dolduruldu: ${type}, ${color}.`,
     phraseNotUnderstood: {
