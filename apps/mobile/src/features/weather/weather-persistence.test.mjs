@@ -203,6 +203,29 @@ for (const [stage, previous] of [
   });
 }
 
+test('a failed forecast restore rolls back the location change too', async (t) => {
+  const { database, repository } = await setup();
+  t.after(() => database.close());
+  const previous = await repository.setActiveLocation(profileId, getManualLocation('sample.london'));
+  const cached = await repository.saveSnapshot(profileId, provided(previous, '2026-07-30T09:55:00.000Z'));
+  await repository.saveSnapshot(profileId, provided(getManualLocation('sample.ankara'), '2026-07-30T09:58:00.000Z'));
+  const device = await repository.setActiveLocation(profileId, {
+    source: 'device', accuracy: 'approximate', locationKey: 'device:4101:2898',
+    coordinates: { latitudeE2: 4101, longitudeE2: 2898 }, timeZone: 'Europe/Istanbul',
+  });
+  const current = await repository.saveSnapshot(profileId, provided(device, '2026-07-30T10:00:00.000Z'));
+  assert.equal(await repository.getSnapshot(profileId, previous.locationKey), null);
+  await database.execAsync(`CREATE TRIGGER reject_hour BEFORE INSERT ON weather_hourly_entries
+    BEGIN SELECT RAISE(ABORT, 'forecast save failed'); END`);
+
+  await assert.rejects(() => repository.undoDeviceLocation(profileId, device.locationKey, previous, cached),
+    (error) => error.code === 'unavailable');
+  const active = await repository.getActiveLocation(profileId);
+  assert.equal(active.locationKey, device.locationKey);
+  assert.deepEqual(await repository.getSnapshot(profileId, active.locationKey), current);
+  assert.equal(await repository.getSnapshot(profileId, previous.locationKey), null);
+});
+
 test('the device location carries the geocode locality, persists it, and stays valid without one', async (t) => {
   assert.equal(deviceLocationDisplayName('  Kadıköy  ', 'İstanbul'), 'Kadıköy');
   assert.equal(deviceLocationDisplayName(null, 'İstanbul'), 'İstanbul');

@@ -3,9 +3,14 @@ import type {
   WeatherSnapshotRecord,
 } from '@/features/weather/data/weather-records';
 
+export type LocationWriteOptions = Readonly<{
+  isCurrent?: () => boolean;
+  restoreSnapshot?: WeatherSnapshotRecord;
+}>;
+
 export interface WeatherLocalDataSource {
   getActiveLocation(localProfileId: string): Promise<ActiveLocationRecord | null>;
-  setActiveLocation(record: ActiveLocationRecord, isCurrent?: () => boolean): Promise<ActiveLocationRecord>;
+  setActiveLocation(record: ActiveLocationRecord, options: LocationWriteOptions): Promise<ActiveLocationRecord>;
   clearDeviceLocation(localProfileId: string, locationKey: string): Promise<void>;
   getSnapshot(localProfileId: string, locationKey: string): Promise<WeatherSnapshotRecord | null>;
   replaceSnapshot(record: WeatherSnapshotRecord): Promise<WeatherSnapshotRecord>;
