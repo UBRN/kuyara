@@ -1528,7 +1528,9 @@ test('a return to the foreground moves the provider to the dressing day now in f
     await changeAppState('active');
     await waitFor(() => expect(view.getByTestId('probe-day')).toHaveTextContent('2026-09-24:evening'));
     await waitFor(() => expect(mockChoiceGet).toHaveBeenLastCalledWith('profile-one', '2026-09-24:evening'));
-    expect(mockChoiceGet).toHaveBeenCalledTimes(3);
+    // The evening reads its own answer and tomorrow's, which a re-ask for tomorrow morning
+    // writes; the mocked day key names both days alike.
+    expect(mockChoiceGet).toHaveBeenCalledTimes(4);
     expect(mockDepartureGet).toHaveBeenLastCalledWith('profile-one', '2026-09-24:evening');
 
     // A change that stays in the foreground is no return to it.
