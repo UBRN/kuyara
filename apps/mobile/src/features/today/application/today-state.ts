@@ -118,7 +118,10 @@ export function classifyTodayState(input: TodayStateInput): Readonly<{
     return { state: { kind: 'loading' }, todayFailure: undefined, recommendationFailure: undefined, launchReady: false };
   }
   if (weather.status !== 'ready' || placeSnapshot === null || activeLocation === null ||
-      (input.surface === 'today' && weather.freshness === null)) {
+      (input.surface === 'today' && weather.freshness === null) ||
+      // A neighbouring forecast cannot replace a saved outfit outside the device's range.
+      (weather.refreshFailure !== null && !isSameWeatherLocation(placeSnapshot, activeLocation) &&
+        recommendation.status === 'ready' && recommendation.snapshot !== null && outfit === null)) {
     return {
       state: unavailableTodayState(weather.status === 'ready' ? weather.refreshFailure : null),
       todayFailure: weather.status === 'ready' ? weather.refreshFailure ?? 'unknown' : 'unknown',
