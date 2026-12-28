@@ -105,7 +105,7 @@ test('a launch is still restoring until the session read confirms nobody is sign
   assert.deepEqual(manager.getSnapshot().session, { kind: 'signedOut', notice: null });
 });
 
-test('a launch that cannot read the session ends nothing and reads it again at the next foreground', async () => {
+test('an unreadable session releases waiting routes and retries at the next foreground without signing out', async () => {
   let reads = 0;
   const { manager, calls } = setup({ auth: { currentSession: async () => {
     reads += 1;
@@ -113,8 +113,7 @@ test('a launch that cannot read the session ends nothing and reads it again at t
     return identity;
   } } });
   await manager.start();
-  assert.equal(manager.getSnapshot().session.kind, 'signedOut');
-  assert.equal(manager.getSnapshot().session.restoring, true);
+  assert.deepEqual(manager.getSnapshot().session, { kind: 'signedOut', notice: null });
   await manager.foreground();
   assert.equal(manager.getSnapshot().session.kind, 'signedIn');
   assert.equal(calls.some(([name]) => name === 'signOut'), false);
