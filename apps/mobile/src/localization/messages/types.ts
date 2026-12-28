@@ -288,6 +288,8 @@ export type TodayMessages = Readonly<{
     back: string;
     /** Spoken on a piece that cannot be ticked while the limit is chosen. */
     limitHint: (limit: number) => string;
+    /** Written under the list once the limit is reached; `limitHint` is the refused row's spoken hint. */
+    limitNote: (limit: number) => string;
     colorLabel: Readonly<Record<SwappableSlot, string>>;
     build: string;
     chosenCount: (count: number, limit: number) => string;

@@ -5485,6 +5485,31 @@ describe('compose around chosen pieces on detail', () => {
     expect(screen.queryByTestId('compose-result-position')).toBeNull();
   });
 
+  // The person built it while signed in, so signing out leaves it on detail, still to be worn.
+  test('a result built before sign-out stays on detail and can still be recorded', async () => {
+    mockAccountsOpen = true;
+    const want = expected();
+    if (want.status !== 'composed') throw new Error('fixture');
+    const outfitHistory = {
+      list: jest.fn(async () => []),
+      day: jest.fn(async () => []),
+      log: jest.fn(async (_day: string, outfit: WornOutfit) => ({ outfit }) as never),
+    };
+    const { port, result } = renderDetail('upToDate', outfitHistory);
+    const screen = await result;
+    await composeSkirt(screen);
+    expect(await screen.findByTestId('compose-result-position')).toHaveTextContent(`1 / ${want.options.length}`);
+    await act(async () => { await port.signOut(); });
+    expect(port.getSnapshot().session.kind).toBe('signedOut');
+    expect(screen.getByTestId('compose-entry-row').props.accessibilityLabel).toBe(`${copy.compose.entry}, ${copy.compose.membersChip}`);
+    expect(screen.getByTestId('compose-result-position')).toHaveTextContent(`1 / ${want.options.length}`);
+    expect(screen.getByTestId('outfit-detail-changed-from')).toHaveTextContent(copy.compose.builtFrom);
+    await waitFor(() => expect(outfitHistory.day).toHaveBeenCalled());
+    await fireEvent.press(await screen.findByTestId('outfit-detail-wore-this'));
+    expect(outfitHistory.log).toHaveBeenCalledWith('2026-08-13', wornOutfitFrom(want.options[0].outfit, 'manual'),
+      expect.any(Object));
+  });
+
   // The colour the reader chose is the one drawn, whatever the composed pin or the other paints
   // would have drawn: a Yours tile that swaps the piece back in its own colour keeps that colour.
   test('a Yours piece chosen over a composed pin is drawn in its own colour', async () => {

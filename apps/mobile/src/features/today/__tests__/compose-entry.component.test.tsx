@@ -183,8 +183,14 @@ describe('"What do you want to wear today?"', () => {
     await openSheet(screen);
     await tick(screen, 'primary_top', 'shirt');
     await tick(screen, 'bottom', 'trousers');
+    expect(screen.queryByTestId('compose-limit')).toBeNull();
     await tick(screen, 'footwear', 'loafers');
     expect(screen.getByTestId('compose-count')).toHaveTextContent(en.chosenCount(3, composePieceLimit));
+    // The reason is written under the list as well as spoken, here and on the catalog page.
+    expect(screen.getByTestId('compose-limit')).toHaveTextContent(en.limitNote(composePieceLimit));
+    await fireEvent.press(screen.getByTestId('compose-choose-another'));
+    expect(within(screen.getByTestId('compose-catalog')).getByTestId('compose-limit')).toHaveTextContent(en.limitNote(composePieceLimit));
+    await fireEvent.press(screen.getByTestId('compose-catalog-back'));
     const jacket = screen.getByTestId('compose-piece-outer_layer-light_jacket');
     expect(jacket.props.accessibilityState).toEqual({ checked: false, disabled: true });
     expect(jacket.props.accessibilityHint).toBe(en.limitHint(composePieceLimit));
@@ -193,6 +199,7 @@ describe('"What do you want to wear today?"', () => {
     // A ticked piece can still be let go.
     await tick(screen, 'footwear', 'loafers');
     expect(screen.getByTestId('compose-count')).toHaveTextContent(en.chosenCount(2, composePieceLimit));
+    expect(screen.queryByTestId('compose-limit')).toBeNull();
   });
 
   test('"Choose another piece" lists the catalog by slot; a one-piece takes the top and the bottom\'s places', async () => {

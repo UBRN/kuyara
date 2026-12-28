@@ -896,6 +896,8 @@ export const en = {
       back: 'Back',
       limitHint: (limit) =>
         `You’ve chosen ${numberWord(limit, 'en')} pieces. Remove one to add this one.`,
+      limitNote: (limit) =>
+        `You’ve chosen ${numberWord(limit, 'en')} pieces. Remove one to choose another.`,
       colorLabel: {
         primary_top: 'Color of the top',
         bottom: 'Color of the bottom',
