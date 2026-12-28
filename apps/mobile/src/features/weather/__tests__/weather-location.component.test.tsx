@@ -756,3 +756,27 @@ test('an unnamed fix is spoken as found without a name, and a manual pick shows 
   await manual.rerender(<Providers><WeatherLocationScreen /></Providers>);
   expect(manual.queryByLabelText(copy.locatingDevice)).toBeNull();
 });
+
+test('a place can be picked while the device is still being found, and the lookup then confirms nothing', async () => {
+  const { weather, search, Providers } = harness();
+  const copy = messages.en.weather;
+  const success = jest.spyOn(haptics, 'success').mockImplementation(() => undefined);
+  weather.state = { ...readyState(weather.state), permission: granted };
+  let endLookup: () => void = () => undefined;
+  weather.beginDeviceLocationSelection.mockImplementation(() => new Promise<undefined>((resolve) => {
+    weather.state = { ...readyState(weather.state), isSelectingLocation: true };
+    endLookup = () => resolve(undefined);
+  }));
+  const screen = () => <Providers><WeatherLocationScreen /></Providers>;
+  const result = await render(screen());
+  await fireEvent.press(result.getByRole('button', { name: copy.useCurrentLocation }));
+  await result.rerender(screen());
+  expect(result.getByLabelText(copy.locatingDevice)).toBeOnTheScreen();
+  await fireEvent.changeText(result.getByTestId('weather-place-search'), 'Ista'); await debounce();
+  jest.mocked(AccessibilityInfo.announceForAccessibility).mockClear();
+  await fireEvent.press(result.getByTestId('weather-place-place.745044'));
+  expect(search.selectPlaceSearchResult).toHaveBeenCalledTimes(1);
+  await act(async () => { endLookup(); });
+  expect(success).not.toHaveBeenCalled();
+  expect(AccessibilityInfo.announceForAccessibility).not.toHaveBeenCalledWith(copy.locationFound);
+});

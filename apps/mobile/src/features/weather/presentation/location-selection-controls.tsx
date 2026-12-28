@@ -320,10 +320,15 @@ export function LocationSelectionControls({
                 chevron={false}
                 label={copy.placeSearchResultLabel(place.displayName, place.region)}
                 onPress={
-                  state.isSelectingLocation
+                  // A place can be picked while the device is still being found: the pick
+                  // cancels that lookup. Only a save in progress refuses a second press.
+                  state.isSelectingLocation && !locatingStatus
                     ? undefined
                     : () => {
                         const before = application.state;
+                        // The lookup the pick cancelled reports nothing when it ends.
+                        lastLookup.current += 1;
+                        setLocatingHere(false);
                         // The pick is the answer: the keyboard goes and the results step aside,
                         // so the place it names under the button and the footer can be seen.
                         Keyboard.dismiss();

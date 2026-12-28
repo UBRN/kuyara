@@ -1578,3 +1578,28 @@ test('a snapshot read failure while selecting a place is treated as no cache and
   assert.equal(harness.controller.getSnapshot().snapshot.locationKey, london.locationKey);
   assert.equal(harness.controller.getSnapshot().refreshFailure, null);
 });
+
+test('a place picked while "Use my current location" is still finding the device wins, and the late fix is dropped', async () => {
+  const harness = createHarness({ permissionState: { kind: 'granted', accuracy: 'approximate' } });
+  await harness.controller.initialize();
+  let answerLookup;
+  harness.deviceLocation.getCurrentLocation = () => new Promise((resolve) => { answerLookup = resolve; });
+  const lookup = harness.controller.beginDeviceLocationSelection();
+  await settle();
+  assert.equal(harness.controller.getSnapshot().isSelectingLocation, true);
+  await harness.controller.selectPlaceSearchResult(searchedPlace);
+  assert.equal(harness.controller.getSnapshot().activeLocation?.catalogId, searchedPlace.id);
+  answerLookup({
+    kind: 'success',
+    location: {
+      source: 'device', accuracy: 'approximate', locationKey: 'device:3998:3277',
+      coordinates: { latitudeE2: 3998, longitudeE2: 3277 }, timeZone: 'Europe/Istanbul',
+    },
+  });
+  await lookup;
+  await settle();
+  assert.equal(harness.controller.getSnapshot().activeLocation.catalogId, searchedPlace.id);
+  assert.equal((await harness.repository.getActiveLocation()).catalogId, searchedPlace.id);
+  assert.equal(harness.controller.getSnapshot().isSelectingLocation, false);
+  assert.equal(harness.controller.getSnapshot().locationFlow, 'idle');
+});

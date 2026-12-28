@@ -118,6 +118,9 @@ export class WeatherApplicationController {
   // return from the background ends it, and finds the device location when access was
   // granted there. Held in memory only, so a cold launch never resumes it.
   private endSettingsTrip: (() => void) | null = null;
+  // The device lookup "Use my current location" is waiting on, if any. A place picked by hand
+  // meanwhile cancels it, so the fix that arrives later is dropped instead of winning.
+  private pendingDeviceLookup: symbol | null = null;
 
   constructor(
     localProfileId: string,
@@ -205,13 +208,15 @@ export class WeatherApplicationController {
     const location = getManualLocation(id);
     if (!location) return;
     this.cancelSettingsTrip();
+    this.pendingDeviceLookup = null;
     await this.selectLocation(location);
   }
 
   async selectPlaceSearchResult(place: PlaceSearchResult): Promise<void> {
     if (place.timeZone === null || !isManualLocationId(place.id)) return;
-    if (this.requireReady().isSelectingLocation) return;
+    if (this.requireReady().isSelectingLocation && !this.pendingDeviceLookup) return;
     this.cancelSettingsTrip();
+    this.pendingDeviceLookup = null;
     await this.selectLocation({
       source: 'manual',
       catalogId: place.id,
@@ -389,7 +394,11 @@ export class WeatherApplicationController {
   private async acquireDeviceLocation(): Promise<void> {
     const current = this.requireReady();
     this.setReady({ ...current, isSelectingLocation: true, locationFlow: 'idle' });
+    const lookup = Symbol('device lookup');
+    this.pendingDeviceLookup = lookup;
     const result = await this.dependencies.deviceLocation.getCurrentLocation();
+    if (this.pendingDeviceLookup !== lookup) return;
+    this.pendingDeviceLookup = null;
     const ready = this.requireReady();
     if (result.kind !== 'success') {
       this.setReady({
