@@ -1275,11 +1275,12 @@ const productAiIdentifierPattern = new RegExp([
   ['\\bplatform\\.cl', 'aude\\.com/docs/en/(?:about-cl', 'aude/pricing|build-with-cl', 'aude/structured-outputs|api/errors)\\b'],
 ].map((parts) => parts.join('')).join('|'), 'gi');
 // Private notes stores, the private design-spec label and the maintainer's personal handle and
-// first name stay out of tracked text; the legal pages and licence notice name the controller.
+// first name stay out of tracked text; only the legal pages name the controller, and the licence
+// notice names the public handle.
 const privateIdentityPattern = new RegExp([
   ['\\bva', 'ult\\b'], ['final', '-spec'], ['ubar', 'in'], ['ut', 'ku'],
 ].map((parts) => parts.join('')).join('|'), 'i');
-const privateIdentityAllowlist = new Set(['LICENSE', 'docs/privacy-policy.md', 'docs/tr/privacy-policy.md']);
+const privateIdentityAllowlist = new Set(['docs/privacy-policy.md', 'docs/tr/privacy-policy.md']);
 const processTraceAllowlist = new Set([
   'apps/mobile/src/features/recommendation/domain/insight-sentence.ts',
   'apps/mobile/src/features/recommendation/domain/insight-sentence.test.mjs',
