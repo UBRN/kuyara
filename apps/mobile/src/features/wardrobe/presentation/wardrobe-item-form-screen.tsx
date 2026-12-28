@@ -354,7 +354,9 @@ export function WardrobeItemFormScreen({
   };
 
   const selectType = (typeId: GarmentTypeId) => {
-    if (typeId === values.garmentTypeId || busy) {
+    if (busy) return;
+    if (typeId === values.garmentTypeId) {
+      keepManualPick();
       return;
     }
 

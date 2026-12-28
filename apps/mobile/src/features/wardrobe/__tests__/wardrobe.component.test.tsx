@@ -2151,6 +2151,22 @@ test.each(['type', 'type and colour'])('Save keeps the %s picked while a phrase 
   }));
 });
 
+test.each(['type', 'colour'])('Save keeps the same %s picked again while a phrase is pending', async (pick) => {
+  const onCreate = jest.fn(async () => undefined);
+  const result = await render(<CreateForm clothingPreference="mens" onCreate={onCreate} />);
+  await chooseType(result, 'top', 'sweater');
+  await fireEvent.press(result.getByTestId('wardrobe-color-black'));
+
+  await fireEvent.changeText(result.getByTestId(PHRASE), 'lacivert gömlek');
+  if (pick === 'type') await chooseType(result, 'top', 'sweater');
+  else await fireEvent.press(result.getByTestId('wardrobe-color-black'));
+  await fireEvent.press(result.getByTestId(SAVE));
+
+  expect(onCreate).toHaveBeenCalledWith(expect.objectContaining({
+    garmentTypeId: 'sweater', colorChoice: { kind: 'option', id: 'black' },
+  }));
+});
+
 test('a colour pick alone takes precedence over a pending phrase on blur and Save', async () => {
   const onCreate = jest.fn(async () => undefined);
   const result = await render(<CreateForm clothingPreference="mens" onCreate={onCreate} />);
