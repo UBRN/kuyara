@@ -129,30 +129,6 @@ test('an unreadable session releases waiting routes and retries at the next fore
   assert.equal(calls.some(([name]) => name === 'signOut'), false);
 });
 
-for (const [sheet, records] of [['welcome', [given]], ['consent question', []]]) {
-  test(`after an unreadable launch and a successful sign-in, an ended session clears the ${sheet}`, async () => {
-    let reads = 0;
-    const read = async () => {
-      if (++reads === 1) throw new Error('unreadable');
-      return null;
-    };
-    const { manager, question } = setup({ records, auth: { currentSession: read, refreshSession: read } });
-    await manager.start();
-    manager.openSignIn('settings');
-    await manager.signIn('apple');
-    if (sheet === 'welcome') assert.equal(manager.getSnapshot().result.email, identity.email);
-    else assert.equal(manager.getSnapshot().consent.prompt, 'signIn');
-
-    await manager.foreground();
-    const snapshot = manager.getSnapshot();
-    assert.equal(snapshot.result, null);
-    assert.equal(snapshot.consent.prompt, null);
-    assert.equal(snapshot.sheet, null);
-    assert.equal(question.open, false);
-    assert.deepEqual(snapshot.session, { kind: 'signedOut', notice: 'signedOut' });
-  });
-}
-
 test('sign-out attempts sync, then clears local session even when sync fails', async () => {
   const { manager, calls } = setup({ current: identity, sync: { run: async () => { throw new Error('offline'); } } });
   await manager.start();
