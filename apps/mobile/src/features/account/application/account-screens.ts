@@ -33,6 +33,8 @@ export type AccountSession =
     provider: AccountProvider;
     email: string;
     providers: readonly AccountProvider[];
+    /** The method whose link could not be confirmed in this session. */
+    addFailed?: AccountProvider;
     sync: AccountSync;
     /** Rows written on this phone that the account has not received yet. */
     pendingChanges: number;

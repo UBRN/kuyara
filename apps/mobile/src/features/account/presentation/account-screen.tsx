@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { AppText, Icon, ListRowTile, NativeList, NativeListContentRow, NativeListRow, NativeListSection } from '@/components/ui';
@@ -34,8 +33,8 @@ export function AccountScreen({ onOpenDelete }: Readonly<{ onOpenDelete: () => v
   const recordsFailed = snapshot.consent.status === 'failed' && snapshot.consent.prompt === null;
   useErrorAnnouncement(recordsFailed ? copy.records.failed : null);
   // Adding a method runs one at a time; an unconfirmed link is reported under the methods.
-  const [addFailed, setAddFailed] = useState<AccountProvider | null>(null);
-  const addFailedText = addFailed === null ? null : copy.account.addFailed[addFailed];
+  const addFailedText = session.kind === 'signedIn' && session.addFailed && !session.providers.includes(session.addFailed)
+    ? copy.account.addFailed[session.addFailed] : null;
   useErrorAnnouncement(addFailedText);
   if (session.kind !== 'signedIn') return null;
   const recordsOn = session.syncConsent === 'given';
@@ -57,10 +56,8 @@ export function AccountScreen({ onOpenDelete }: Readonly<{ onOpenDelete: () => v
   ]);
   const recordsFooter = recordsFailed ? copy.records.failed : recordsOn ? copy.records.onFooter : copy.records.offFooter;
   const addProvider = (provider: AccountProvider) => {
-    setAddFailed(null);
     void port.addProvider(provider).then((outcome) => {
       if (outcome === 'identityTaken') showIdentityTakenAlert(copy, provider);
-      if (outcome === 'failed') setAddFailed(provider);
     });
   };
 

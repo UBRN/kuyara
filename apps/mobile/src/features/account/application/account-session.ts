@@ -688,6 +688,7 @@ export function createAccountSessionManager({
       const request = ++providerRequest;
       const current = () => request === providerRequest && isCurrent(session);
       update({ addingProvider: true });
+      if (signedIn()?.addFailed) updateSession({ addFailed: undefined });
       try {
         const linked = await auth.addProvider(provider);
         if (!current() || linked.userId !== session.userId) return 'unchanged';
@@ -699,8 +700,12 @@ export function createAccountSessionManager({
         if (!current()) return 'unchanged';
         // ADR 0041 section 1: an identity another account owns gets the system alert, a cancel
         // changes nothing, and any other failure leaves the link unconfirmed.
-        if (!(error instanceof AccountProviderError)) return 'failed';
-        return error.code === 'identityTaken' ? 'identityTaken' : error.code === 'cancelled' ? 'unchanged' : 'failed';
+        if (error instanceof AccountProviderError) {
+          if (error.code === 'identityTaken') return 'identityTaken';
+          if (error.code === 'cancelled') return 'unchanged';
+        }
+        updateSession({ addFailed: provider });
+        return 'failed';
       } finally {
         if (request === providerRequest) update({ addingProvider: false });
       }

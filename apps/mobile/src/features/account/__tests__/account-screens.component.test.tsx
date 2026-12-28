@@ -7,10 +7,10 @@ import {
   accountScenarios,
   createInMemoryAccountScreens,
   type AccountScenarioName,
-  type AddProviderOutcome,
   type AccountSession,
   type AccountScreensPort,
 } from '@/features/account/application/account-screens';
+import { AccountProviderError, createAccountSessionManager } from '@/features/account/application/account-session';
 import { renderWith } from '@/features/account/__tests__/render-account-screen';
 import { AccountProfileCard } from '@/features/account/presentation/account-profile-card';
 import { AccountScreen } from '@/features/account/presentation/account-screen';
@@ -369,35 +369,43 @@ describe('the Account screen (frames 07-10, 21, 22, 34, 35)', () => {
     expect(port.getSnapshot().session).toMatchObject({ pendingChanges: 0, lastSyncedAt: '2026-10-02T07:05:00.000Z' });
   });
 
-  test('while a method is added its rows take no second press; a failure says so in the footer, a cancel does not', async () => {
+  test('reopening Account keeps the pending link locked and shows its failure until a retry', async () => {
     const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation(() => undefined);
-    let finish: (outcome: AddProviderOutcome) => void = () => undefined;
-    const base = portFor('upToDate');
-    const addProvider = jest.fn(() => new Promise<AddProviderOutcome>((resolve) => {
-      base.load({ ...base.getSnapshot(), addingProvider: true });
-      finish = (outcome) => {
-        base.load({ ...base.getSnapshot(), addingProvider: false });
-        resolve(outcome);
-      };
+    let fail: (error: Error) => void = () => undefined;
+    const addProvider = jest.fn(() => new Promise<never>((_, reject) => {
+      fail = reject;
     }));
-    const port: AccountScreensPort = { ...base, addProvider };
+    const port = createAccountSessionManager({
+      auth: {
+        addProvider, currentSession: jest.fn(), signIn: jest.fn(), signOut: jest.fn(), refreshSession: jest.fn(),
+        reauthorizeDeletion: jest.fn(), appleCredentialState: jest.fn(), hasAccessToken: jest.fn(),
+      },
+      consent: { records: jest.fn(), give: jest.fn(), withdraw: jest.fn() },
+      consentQuestion: { wasOpen: jest.fn(), setOpen: jest.fn() },
+      appleMark: { userId: jest.fn(), set: jest.fn() },
+      sync: { hasLinked: jest.fn(), run: jest.fn(), pendingChanges: jest.fn() },
+      deletion: { deleteAccount: jest.fn() },
+      now: jest.fn(), scenarioUserId: 'user-a',
+    });
+    port.load(accountScenarios.upToDate);
     const first = await renderWith(port, <AccountScreen onOpenDelete={jest.fn()} />);
     await fireEvent.press(first.getByTestId('account-add-google-row'));
     await first.unmount();
     const screen = await renderWith(port, <AccountScreen onOpenDelete={jest.fn()} />);
     await fireEvent.press(screen.getByTestId('account-add-google-row'));
     expect(addProvider).toHaveBeenCalledTimes(1);
-    await act(async () => finish('unchanged'));
-    expect(screen.getByText(en.account.methodsFooter)).toBeTruthy();
-    expect(screen.queryByTestId('account-methods-group-footer')).toBeNull();
-    await fireEvent.press(screen.getByTestId('account-add-google-row'));
-    expect(addProvider).toHaveBeenCalledTimes(2);
-    await act(async () => finish('failed'));
+    await act(async () => fail(new Error('offline')));
     expect(screen.getByTestId('account-methods-group-footer')).toHaveTextContent(en.account.addFailed.google);
     expect(announce).toHaveBeenCalledWith(en.account.addFailed.google);
     const group = screen.getByTestId('account-methods-group');
     expect(within(group).getAllByTestId('expo-ui-icon').some((icon) => icon.props.accessibilityLabel === 'exclamationmark.triangle.fill'
       && StyleSheet.flatten(icon.props.style).backgroundColor === lightTheme.colors.dangerInk)).toBe(true);
+    await fireEvent.press(screen.getByTestId('account-add-google-row'));
+    expect(addProvider).toHaveBeenCalledTimes(2);
+    expect(screen.queryByTestId('account-methods-group-footer')).toBeNull();
+    await act(async () => fail(new AccountProviderError('cancelled')));
+    expect(screen.getByText(en.account.methodsFooter)).toBeTruthy();
+    expect(screen.queryByTestId('account-methods-group-footer')).toBeNull();
   });
 
   test('Add Google links a second method', async () => {
