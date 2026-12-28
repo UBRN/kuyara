@@ -13,7 +13,7 @@ import type {
 import type { RecommendationContext } from '@/features/recommendation/application/recommendation-context';
 import { forecastBoundedCoverage, outfitCoverage } from '@/features/recommendation/domain/outfit-coverage';
 import type { WornOutfit } from '@/features/recommendation/domain/outfit-history';
-import { showsSnapshotForLocation, type WeatherSnapshot } from '@/features/weather/domain/weather';
+import type { WeatherSnapshot } from '@/features/weather/domain/weather';
 import { defaultDressStyle, sameStyleAesthetics } from '@/features/profile/domain/profile';
 
 /**
@@ -28,14 +28,6 @@ export function forecastCoversWindow(snapshot: WeatherSnapshot, departureAt: str
     snapshot.hourly.some(({ forecastAt }) => Date.parse(forecastAt) <= Date.parse(coverage.start));
 }
 
-/** Tomorrow's forecast needs the exact place, including the zone when the preview saved one. */
-export function previewMatchesLocation(
-  preview: RecommendationSnapshot,
-  location: Readonly<{ locationKey: string; timeZone?: string }>,
-): boolean {
-  return preview.locationKey === location.locationKey && showsSnapshotForLocation(preview, location);
-}
-
 /**
  * Whether a stored preview still answers the question asked: the same dressing day, place,
  * gender, dress style and sorted styles. The one owner of that comparison, so what Today shows
@@ -46,14 +38,13 @@ export function previewAnswersQuestion(
   question: Readonly<{
     localDayKey: string | undefined;
     locationKey: string;
-    timeZone?: string;
     clothingPreference: string;
     dressStyle: RecommendationSnapshot['dressStyle'];
     styleAesthetics: readonly string[];
   }>,
 ): boolean {
   return preview.localDayKey === question.localDayKey &&
-    previewMatchesLocation(preview, question) &&
+    preview.locationKey === question.locationKey &&
     preview.clothingPreference === question.clothingPreference &&
     preview.dressStyle === question.dressStyle &&
     sameStyleAesthetics(preview.styleAesthetics, question.styleAesthetics);
@@ -78,7 +69,6 @@ export function reusablePreviewRecommendation(
   const same = previewAnswersQuestion(preview, {
     localDayKey: context.localDayKey,
     locationKey,
-    timeZone: context.timeZone,
     clothingPreference: context.clothingPreference,
     dressStyle: context.dressStyle ?? defaultDressStyle,
     styleAesthetics: context.styleAesthetics ?? [],

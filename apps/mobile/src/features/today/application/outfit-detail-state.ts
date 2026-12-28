@@ -6,7 +6,6 @@ import type {
 } from '@/features/recommendation/application/recommend-outfits';
 import type { RecommendationApplicationState } from '@/features/recommendation/application/recommendation-application-controller';
 import type { RecommendationSnapshot } from '@/features/recommendation/application/recommendation-repository';
-import { previewMatchesLocation } from '@/features/recommendation/application/tomorrow-preview';
 import {
   sameWornGarments,
   wornOutfitFrom,
@@ -14,7 +13,7 @@ import {
   type WornPieceColors,
 } from '@/features/recommendation/domain/outfit-history';
 import { moreIdeas } from '@/features/today/application/today-state';
-import { todayFreshness, type TodayScreenState } from '@/features/today/model';
+import { activeLocationRecommendation, todayFreshness, type TodayScreenState } from '@/features/today/model';
 import type { WeatherApplicationState } from '@/features/weather/application/weather-application-controller';
 import { isBeforeDayStart } from '@/features/weather/domain/wardrobe-day';
 import { activeLocationSnapshot, weatherFreshness, type DailyWeather, type WeatherSnapshot } from '@/features/weather/domain/weather';
@@ -83,7 +82,7 @@ export function tomorrowDetailState(
   const placeSnapshot = activeLocationSnapshot(weather.snapshot, weather.activeLocation);
   if (!placeSnapshot) return { kind: 'unavailable' };
   const forecastDay = tomorrowForecastDay(preview, placeSnapshot);
-  if (!forecastDay || !previewMatchesLocation(preview, weather.activeLocation)) {
+  if (!forecastDay || !activeLocationRecommendation(preview, weather.activeLocation)) {
     return { kind: 'unavailable' };
   }
   return {

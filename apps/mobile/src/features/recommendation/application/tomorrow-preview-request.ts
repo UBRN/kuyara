@@ -87,7 +87,6 @@ export function shownTomorrowPreview(
   return preview && tomorrow && today && previewAnswersQuestion(preview, {
     localDayKey: tomorrow.key,
     locationKey: today.snapshot.locationKey,
-    timeZone: today.snapshot.timeZone,
     clothingPreference: today.clothingPreference,
     dressStyle: question.dressStyle,
     styleAesthetics: question.styleAesthetics,
