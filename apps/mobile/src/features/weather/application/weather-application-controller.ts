@@ -91,6 +91,7 @@ type Dependencies = Readonly<{
 }>;
 
 type Listener = () => void;
+type DeviceSelection = { write?: Promise<ActiveLocation> };
 
 function cachedWeatherFreshness(fetchedAt: string, now: string): WeatherFreshness | 'invalid' {
   const freshness = weatherFreshness(fetchedAt, now);
@@ -118,9 +119,8 @@ export class WeatherApplicationController {
   // return from the background ends it, and finds the device location when access was
   // granted there. Held in memory only, so a cold launch never resumes it.
   private endSettingsTrip: (() => void) | null = null;
-  // The device lookup "Use my current location" is waiting on, if any. A place picked by hand
-  // meanwhile cancels it, so the fix that arrives later is dropped instead of winning.
-  private pendingDeviceLookup: symbol | null = null;
+  // A manual pick can take over from the permission check through the last cache read.
+  private deviceSelection: DeviceSelection | null = null;
 
   constructor(
     localProfileId: string,
@@ -164,18 +164,24 @@ export class WeatherApplicationController {
   async beginDeviceLocationSelection(): Promise<void> {
     this.cancelSettingsTrip();
     const current = this.requireReady();
+    const selection = {};
+    this.deviceSelection = selection;
     this.setReady({ ...current, isSelectingLocation: true, locationFlow: 'idle' });
     let permission = await this.dependencies.deviceLocation.getPermissionState();
+    if (this.deviceSelection !== selection) return;
     if (permission.kind === 'undetermined' || (permission.kind === 'denied' && permission.canRequestAgain)) {
       permission = await this.dependencies.deviceLocation.requestForegroundPermission();
+      if (this.deviceSelection !== selection) return;
     }
-    this.setReady({ ...this.requireReady(), permission, isSelectingLocation: false });
     if (permission.kind === 'granted') {
-      await this.acquireDeviceLocation();
+      this.setReady({ ...this.requireReady(), permission });
+      await this.acquireDeviceLocation(selection);
       return;
     }
+    this.deviceSelection = null;
     this.setReady({
       ...this.requireReady(),
+      permission, isSelectingLocation: false,
       locationFlow: permission.kind === 'denied' && permission.canRequestAgain
         ? 'denied-requestable'
         : 'denied-permanent',
@@ -208,15 +214,13 @@ export class WeatherApplicationController {
     const location = getManualLocation(id);
     if (!location) return;
     this.cancelSettingsTrip();
-    this.pendingDeviceLookup = null;
     await this.selectLocation(location);
   }
 
   async selectPlaceSearchResult(place: PlaceSearchResult): Promise<void> {
     if (place.timeZone === null || !isManualLocationId(place.id)) return;
-    if (this.requireReady().isSelectingLocation && !this.pendingDeviceLookup) return;
+    if (this.requireReady().isSelectingLocation && !this.deviceSelection) return;
     this.cancelSettingsTrip();
-    this.pendingDeviceLookup = null;
     await this.selectLocation({
       source: 'manual',
       catalogId: place.id,
@@ -358,7 +362,7 @@ export class WeatherApplicationController {
     await this.selectLocation(moved ? result.location : {
       ...result.location,
       displayName: result.location.displayName ?? previous.displayName,
-    });
+    }, {});
   }
 
   private async initializeOnce(): Promise<void> {
@@ -391,16 +395,15 @@ export class WeatherApplicationController {
     }
   }
 
-  private async acquireDeviceLocation(): Promise<void> {
+  private async acquireDeviceLocation(selection: DeviceSelection = {}): Promise<void> {
+    this.deviceSelection = selection;
     const current = this.requireReady();
     this.setReady({ ...current, isSelectingLocation: true, locationFlow: 'idle' });
-    const lookup = Symbol('device lookup');
-    this.pendingDeviceLookup = lookup;
     const result = await this.dependencies.deviceLocation.getCurrentLocation();
-    if (this.pendingDeviceLookup !== lookup) return;
-    this.pendingDeviceLookup = null;
+    if (this.deviceSelection !== selection) return;
     const ready = this.requireReady();
     if (result.kind !== 'success') {
+      this.deviceSelection = null;
       this.setReady({
         ...ready,
         isSelectingLocation: false,
@@ -408,22 +411,30 @@ export class WeatherApplicationController {
       });
       return;
     }
-    this.setReady({ ...ready, isSelectingLocation: false });
-    await this.selectLocation(result.location);
+    await this.selectLocation(result.location, selection);
   }
 
-  private async selectLocation(location: ActiveLocation): Promise<void> {
+  private async selectLocation(location: ActiveLocation, selection: DeviceSelection | null = null): Promise<void> {
+    const previousWrite = this.deviceSelection?.write;
+    this.deviceSelection = selection;
     this.setReady({ ...this.requireReady(), isSelectingLocation: true, locationFlow: 'idle' });
+    // A write already handed to storage cannot be cancelled. Save the city after it settles.
+    if (previousWrite) await previousWrite.catch(() => null);
     let persisted: ActiveLocation;
     try {
-      persisted = await this.requireRepository().setActiveLocation(this.localProfileId, location);
+      const write = this.requireRepository().setActiveLocation(this.localProfileId, location);
+      if (selection) selection.write = write;
+      persisted = await write;
     } catch {
+      if (this.deviceSelection !== selection) return;
+      this.deviceSelection = null;
       // Only the fields this selection set are put back: a refresh or permission answer that
       // landed while the save ran is newer than anything from before it.
       this.setReady({ ...this.requireReady(), isSelectingLocation: false, locationFlow: 'selection-failed' });
       return;
     }
 
+    if (this.deviceSelection !== selection) return;
     const current = this.requireReady();
     const locationChanged = persisted.locationKey !== current.activeLocation?.locationKey
       || persisted.timeZone !== current.activeLocation?.timeZone;
@@ -438,6 +449,8 @@ export class WeatherApplicationController {
 
     // A cache that cannot be read is no cache: the new place still gets its fetch.
     const stored = await this.loadMatchingSnapshot(persisted).catch(() => null);
+    if (this.deviceSelection !== selection) return;
+    this.deviceSelection = null;
     const ready = this.requireReady();
     // A refresh of this place that landed while the cache was read is newer than the read.
     const landed = activeLocationSnapshot(ready.snapshot, persisted);

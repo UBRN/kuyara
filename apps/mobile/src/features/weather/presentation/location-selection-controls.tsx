@@ -320,9 +320,8 @@ export function LocationSelectionControls({
                 chevron={false}
                 label={copy.placeSearchResultLabel(place.displayName, place.region)}
                 onPress={
-                  // A place can be picked while the device is still being found: the pick
-                  // cancels that lookup. Only a save in progress refuses a second press.
-                  state.isSelectingLocation && !locatingStatus
+                  // A city can replace a device selection even before the permission answer.
+                  state.isSelectingLocation && !locatingHere
                     ? undefined
                     : () => {
                         const before = application.state;

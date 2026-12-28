@@ -780,3 +780,27 @@ test('a place can be picked while the device is still being found, and the looku
   expect(success).not.toHaveBeenCalled();
   expect(AccessibilityInfo.announceForAccessibility).not.toHaveBeenCalledWith(copy.locationFound);
 });
+
+test('a city picked before permission settles is confirmed once and cancels device feedback', async () => {
+  const { weather, search, analytics, Providers } = harness();
+  const success = jest.spyOn(haptics, 'success').mockImplementation(() => undefined);
+  let endPermission = () => {};
+  weather.beginDeviceLocationSelection.mockImplementation(() => new Promise<undefined>((resolve) => {
+    weather.state = { ...readyState(weather.state), isSelectingLocation: true };
+    endPermission = () => resolve(undefined);
+  }));
+  search.selectPlaceSearchResult.mockImplementation(async () => {
+    weather.state = { ...readyState(weather.state), isSelectingLocation: false, activeLocation: istanbul };
+  });
+  const screen = () => <Providers><WeatherLocationScreen /></Providers>;
+  const result = await render(screen());
+  await fireEvent.press(result.getByRole('button', { name: messages.en.weather.useCurrentLocation }));
+  await result.rerender(screen());
+  await fireEvent.changeText(result.getByTestId('weather-place-search'), 'Ista'); await debounce();
+  await fireEvent.press(result.getByTestId('weather-place-place.745044'));
+  await act(async () => { endPermission(); });
+  expect(search.selectPlaceSearchResult).toHaveBeenCalledTimes(1);
+  expect(analytics.captures.filter((event) => event.name === 'location_changed')).toHaveLength(1);
+  expect(success).not.toHaveBeenCalled();
+  expect(mockRouter.back).toHaveBeenCalledTimes(1);
+});

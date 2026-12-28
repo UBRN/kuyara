@@ -1603,3 +1603,41 @@ test('a place picked while "Use my current location" is still finding the device
   assert.equal(harness.controller.getSnapshot().isSelectingLocation, false);
   assert.equal(harness.controller.getSnapshot().locationFlow, 'idle');
 });
+
+for (const stage of ['permission check', 'permission request', 'device save', 'device cache read']) {
+  test(`a city picked during the ${stage} wins in storage and on screen`, async () => {
+    const { controller, repository, deviceLocation, calls } = createHarness();
+    await controller.initialize();
+    const held = Promise.withResolvers();
+    const granted = { kind: 'granted', accuracy: 'approximate' };
+    if (stage === 'permission check') deviceLocation.getPermissionState = () => held.promise;
+    if (stage === 'permission request') deviceLocation.requestForegroundPermission = () => held.promise;
+    if (stage === 'device save') {
+      const save = repository.setActiveLocation;
+      repository.setActiveLocation = async (profile, location) => {
+        if (location.source === 'device') await held.promise;
+        return save(profile, location);
+      };
+    }
+    if (stage === 'device cache read') {
+      repository.getSnapshot = async (_profile, key) => {
+        if (key.startsWith('device:')) await held.promise;
+        return null;
+      };
+    }
+    const lookup = controller.beginDeviceLocationSelection();
+    await settle();
+    assert.equal(controller.getSnapshot().isSelectingLocation, true);
+    const pick = controller.selectPlaceSearchResult(searchedPlace);
+    await settle();
+    held.resolve(granted);
+    await Promise.all([lookup, pick]);
+    await settle();
+    assert.equal(controller.getSnapshot().activeLocation?.catalogId, searchedPlace.id);
+    assert.equal((await repository.getActiveLocation()).catalogId, searchedPlace.id);
+    assert.equal(controller.getSnapshot().snapshot.locationKey, 'manual:place.745044');
+    assert.equal(controller.getSnapshot().isSelectingLocation, false);
+    assert.equal(calls.provider, 1);
+    if (stage.startsWith('permission')) assert.equal(calls.lookups, 0);
+  });
+}
