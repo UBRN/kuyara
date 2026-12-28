@@ -108,7 +108,7 @@ export type AccountScreensPort = Readonly<{
   closeSheet: () => void;
   signIn: (provider: AccountProvider) => void;
   syncNow: () => void;
-  /** Links a second sign-in method; `identityTaken` means another account already holds it, `failed` that the link did not complete. */
+  /** Links a second sign-in method; `identityTaken` means another account already holds it, `failed` that the link could not be confirmed. */
   addProvider: (provider: AccountProvider) => Promise<AddProviderOutcome>;
   signOut: () => void;
   deleteAccount: () => void;

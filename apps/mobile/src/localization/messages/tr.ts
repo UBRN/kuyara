@@ -1219,8 +1219,8 @@ export const tr = {
       add: { apple: 'Apple ekle', google: 'Google ekle' },
       methodsFooter: 'Aynı hesaba ikinci bir giriş yolu ekle.',
       addFailed: {
-        apple: 'kuyara Apple’ı ekleyemedi. Hiçbir şey değişmedi. Biraz sonra yeniden dene.',
-        google: 'kuyara Google’ı ekleyemedi. Hiçbir şey değişmedi. Biraz sonra yeniden dene.',
+        apple: 'kuyara Apple bağlantısını doğrulayamadı. Biraz sonra giriş yollarını yeniden kontrol et.',
+        google: 'kuyara Google bağlantısını doğrulayamadı. Biraz sonra giriş yollarını yeniden kontrol et.',
       },
       signOut: 'Çıkış yap',
       delete: 'Hesabı sil',

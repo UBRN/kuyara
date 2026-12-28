@@ -682,7 +682,7 @@ export function createAccountSessionManager({
         return 'linked';
       } catch (error) {
         // ADR 0041 section 1: an identity another account owns gets the system alert, a cancel
-        // changes nothing, and any other failure leaves the session as it was with a failure line.
+        // changes nothing, and any other failure leaves the link unconfirmed.
         if (!(error instanceof AccountProviderError)) return 'failed';
         return error.code === 'identityTaken' ? 'identityTaken' : error.code === 'cancelled' ? 'unchanged' : 'failed';
       } finally {

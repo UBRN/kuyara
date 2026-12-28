@@ -1223,8 +1223,8 @@ export const en = {
       add: { apple: 'Add Apple', google: 'Add Google' },
       methodsFooter: 'Add a second way to sign in to the same account.',
       addFailed: {
-        apple: 'kuyara could not add Apple. Nothing changed. Try again in a moment.',
-        google: 'kuyara could not add Google. Nothing changed. Try again in a moment.',
+        apple: 'kuyara couldn’t confirm the link to Apple. Check your sign-in methods again in a moment.',
+        google: 'kuyara couldn’t confirm the link to Google. Check your sign-in methods again in a moment.',
       },
       signOut: 'Sign out',
       delete: 'Delete account',

@@ -33,7 +33,7 @@ export function AccountScreen({ onOpenDelete }: Readonly<{ onOpenDelete: () => v
   // VoiceOver hears it the moment it appears.
   const recordsFailed = snapshot.consent.status === 'failed' && snapshot.consent.prompt === null;
   useErrorAnnouncement(recordsFailed ? copy.records.failed : null);
-  // Adding a method runs one at a time; a link that did not complete says so under the methods.
+  // Adding a method runs one at a time; an unconfirmed link is reported under the methods.
   const [addFailed, setAddFailed] = useState<AccountProvider | null>(null);
   const addFailedText = addFailed === null ? null : copy.account.addFailed[addFailed];
   useErrorAnnouncement(addFailedText);
