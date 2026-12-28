@@ -228,6 +228,8 @@ export function createAccountSessionManager({
   let snapshot: AccountScreensSnapshot = restoringSession;
   let identity: AuthSession | null = null;
   let signInRequest = 0;
+  /** A link survives a token refresh, but not signing out and back in to the same account. */
+  let providerRequest = 0;
   /** The sign-in request whose provider exchange is still running and may yet store a session. */
   let exchanging: number | null = null;
   /** An abandoned exchange stored a session nothing adopted; the next sign-in to settle ends it. */
@@ -385,6 +387,7 @@ export function createAccountSessionManager({
    */
   const forgetSession = async () => {
     identity = null;
+    providerRequest += 1;
     waitingForToken = null;
     awaitingConsent = null;
     unfinishedAppleDeletion = null;
@@ -392,7 +395,8 @@ export function createAccountSessionManager({
     await markQuestion(false);
     await markApple(null);
     const asking = snapshot.consent.prompt === 'signIn';
-    update({ consent: noConsentPrompt, signIn: { kind: 'idle' }, deletion: 'idle', ...(asking ? { sheet: null, result: null } : {}) });
+    update({ consent: noConsentPrompt, signIn: { kind: 'idle' }, addingProvider: false, deletion: 'idle',
+      ...(asking ? { sheet: null, result: null } : {}) });
   };
   /**
    * ADR 0041 section 5, for a session the app restores: the app was closed while the consent
@@ -680,19 +684,25 @@ export function createAccountSessionManager({
     syncNow: () => { void runSync('manual'); },
     async addProvider(provider) {
       if (!identity || snapshot.addingProvider || identity.providers.includes(provider)) return 'unchanged';
+      const session = identity;
+      const request = ++providerRequest;
+      const current = () => request === providerRequest && isCurrent(session);
       update({ addingProvider: true });
       try {
-        identity = await auth.addProvider(provider);
+        const linked = await auth.addProvider(provider);
+        if (!current() || linked.userId !== session.userId) return 'unchanged';
+        identity = linked;
         updateSession({ providers: identity.providers });
         if (provider === 'apple') await markApple(identity.userId);
         return 'linked';
       } catch (error) {
+        if (!current()) return 'unchanged';
         // ADR 0041 section 1: an identity another account owns gets the system alert, a cancel
         // changes nothing, and any other failure leaves the link unconfirmed.
         if (!(error instanceof AccountProviderError)) return 'failed';
         return error.code === 'identityTaken' ? 'identityTaken' : error.code === 'cancelled' ? 'unchanged' : 'failed';
       } finally {
-        update({ addingProvider: false });
+        if (request === providerRequest) update({ addingProvider: false });
       }
     },
     async signOut() {

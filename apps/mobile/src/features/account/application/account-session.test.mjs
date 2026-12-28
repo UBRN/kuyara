@@ -622,6 +622,67 @@ test('adding Apple marks the credential for that account; a Google sign-in does 
   assert.equal(apple.userId, null);
 });
 
+for (const end of ['signOut', 'deleteAccount']) {
+  test(`a late Apple link after ${end} cannot restore the credential or change the next account's sync`, async () => {
+    const link = held();
+    const google = { ...identity, provider: 'google', providers: ['google'] };
+    const { manager, calls, apple } = setup({ current: google, auth: {
+      addProvider: () => link.promise,
+      signIn: async () => ({ ...google, userId: 'user-b', email: 'b@example.com' }),
+    } });
+    await manager.start();
+    const adding = manager.addProvider('apple');
+    await manager[end]();
+    await manager.signIn('google');
+    link.resolve({ ...google, providers: ['google', 'apple'] });
+    await adding;
+    await manager.localWrite();
+    assert.deepEqual(calls.at(-1), ['sync', 'user-b']);
+    assert.equal(apple.userId, null);
+    assert.deepEqual(manager.getSnapshot().session.providers, ['google']);
+  });
+}
+
+test('an Apple link that finishes after sign-out leaves the phone signed out and unmarked', async () => {
+  const link = held();
+  const google = { ...identity, provider: 'google', providers: ['google'] };
+  const { manager, apple } = setup({ current: google, auth: { addProvider: () => link.promise } });
+  await manager.start();
+  const adding = manager.addProvider('apple');
+  await manager.signOut();
+  link.resolve({ ...google, providers: ['google', 'apple'] });
+  await adding;
+  assert.equal(apple.userId, null);
+  assert.equal(await manager.addProvider('apple'), 'unchanged');
+});
+
+test('a foreground refresh of the same session keeps its Apple link', async () => {
+  const link = held();
+  const google = { ...identity, provider: 'google', providers: ['google'] };
+  const { manager, apple } = setup({ current: google, auth: { addProvider: () => link.promise } });
+  await manager.start();
+  const adding = manager.addProvider('apple');
+  await manager.foreground();
+  link.resolve({ ...google, providers: ['google', 'apple'] });
+  assert.equal(await adding, 'linked');
+  assert.equal(apple.userId, google.userId);
+});
+
+test('signing back into the same account leaves an earlier Apple link behind', async () => {
+  const link = held();
+  const google = { ...identity, provider: 'google', providers: ['google'] };
+  const { manager, apple } = setup({ current: google, auth: {
+    addProvider: () => link.promise, signIn: async () => google,
+  } });
+  await manager.start();
+  const adding = manager.addProvider('apple');
+  await manager.signOut();
+  await manager.signIn('google');
+  link.resolve({ ...google, providers: ['google', 'apple'] });
+  assert.equal(await adding, 'unchanged');
+  assert.equal(apple.userId, null);
+});
+
 test('a Google sign-in replaces an Apple mark left from an earlier session, so Apple is not asked', async () => {
   // The earlier Apple session ended while the app was closed; this launch found no session to forget.
   let checks = 0;
