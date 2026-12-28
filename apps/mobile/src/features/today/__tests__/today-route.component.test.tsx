@@ -205,6 +205,7 @@ jest.mock('@/features/analytics/data/observe-performance-telemetry', () => ({
 const mockChoiceGet = jest.fn();
 const mockChoiceUpsert = jest.fn();
 let mockRecommendationSnapshot: RecommendationSnapshot | null = null;
+let mockMorningPreview: RecommendationSnapshot | null = null;
 let mockRecommendationReadError: Error | null = null;
 const mockRecommendationSave = jest.fn();
 let mockLocalDayKey: string | null = '2026-09-24';
@@ -270,8 +271,9 @@ jest.mock('@/features/today/presentation/daily-formality-sheet', () => {
 jest.mock('@/features/recommendation/data/recommendation-repository', () => ({
   ...jest.requireActual('@/features/recommendation/data/recommendation-repository'),
   LocalRecommendationRepository: class {
-    async getSnapshot() {
+    async getSnapshot(_profile: string, dayKey: string) {
       if (mockRecommendationReadError) throw mockRecommendationReadError;
+      if (mockMorningPreview?.localDayKey === dayKey) return mockMorningPreview;
       return mockRecommendationSnapshot;
     }
     saveSnapshot(...args: unknown[]) { return mockRecommendationSave(...args); }
@@ -643,6 +645,7 @@ beforeEach(() => {
   mockDepartureClear.mockReset().mockResolvedValue(false);
   mockDepartureGet.mockReset().mockResolvedValue(null);
   mockRecommendationSnapshot = null;
+  mockMorningPreview = null;
   mockRecommendationReadError = null;
   mockRecommendationSave.mockReset();
   mockLocalDayKey = '2026-09-24';
@@ -4987,6 +4990,9 @@ describe('tomorrow’s saved answer', () => {
       <>
         <Text testID="morning">{application.tomorrowPreview ? 'preview' : application.tomorrowSetTo ?? 'none'}</Text>
         <Pressable testID="open" onPress={() => application.evaluateApprovedTriggers(true)} />
+        <Pressable testID="set-morning" onPress={() => application.reask?.({
+          formality: 'formal', departureAt: '2026-09-25T08:00:00.000Z', timeZone: 'UTC',
+        })} />
       </>
     );
   }
@@ -5010,6 +5016,17 @@ describe('tomorrow’s saved answer', () => {
     await view.rerender(screen(weatherValue({ snapshot: { ...todayScreenState.snapshot.weather, id: 'full' } })));
     await waitFor(() => expect(ensure).toHaveBeenCalledTimes(1));
     expect(ensure.mock.calls[0][0].dressStyle).toBe('formal');
+  });
+
+  test('a failed read after saving the morning keeps the answer instead of restoring the old preview', async () => {
+    mockMorningPreview = { ...snapshot, localDayKey: morning };
+    mockChoiceUpsert.mockResolvedValue(answer);
+    const view = await render(screen());
+    await waitFor(() => expect(view.getByTestId('morning')).toHaveTextContent('preview'));
+    mockChoiceGet.mockRejectedValue(new Error('read failed'));
+    await fireEvent.press(view.getByTestId('set-morning'));
+    expect(mockChoiceUpsert).toHaveBeenCalledWith('profile-one', morning, 'formal', 'chip');
+    expect(view.getByTestId('morning')).toHaveTextContent('formal');
   });
 });
 

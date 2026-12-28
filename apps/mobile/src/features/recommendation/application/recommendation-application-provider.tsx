@@ -508,8 +508,10 @@ export function RecommendationApplicationProvider({
     if (!tomorrowKey) return;
     let live = true;
     void loadChoiceRepository().then((repository) => repository.get(localProfileId, tomorrowKey))
-      .catch(() => null)
-      .then((choice) => { if (live) setTomorrowAnswer(dayChoiceRead(localProfileId, tomorrowKey, choice)); });
+      .then((choice) => { if (live) setTomorrowAnswer(dayChoiceRead(localProfileId, tomorrowKey, choice)); })
+      .catch(() => {
+        if (live) setTomorrowAnswer((previous) => failedDayChoiceRead(previous, localProfileId, tomorrowKey));
+      });
     return () => { live = false; };
   }, [localProfileId, tomorrowAnswerRead, tomorrowKey]);
   const tomorrowRead = tomorrowKey ? currentDayChoiceRead(tomorrowAnswer, localProfileId, tomorrowKey) : null;
@@ -600,6 +602,9 @@ export function RecommendationApplicationProvider({
       const settled = approvedTriggers.trackReask(result.settled);
       if (result.choice) {
         setDayChoiceState(writtenDayChoice(localProfileId, day.key, result.choice));
+      }
+      if (result.futureChoice) {
+        setTomorrowAnswer(writtenDayChoice(localProfileId, result.futureChoice.dayKey, result.futureChoice));
       }
       setDepartureState({ key: day.key, value: result.departure });
       setTomorrowAnswerRead((read) => read + 1);
