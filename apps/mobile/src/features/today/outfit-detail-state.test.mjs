@@ -56,6 +56,7 @@ test('tomorrow detail is unavailable without the preview, the place, its forecas
   assert.equal(tomorrowDetailState({ ...weather, snapshot: { ...weather.snapshot, daily: [] } }, preview, now).kind,
     'unavailable');
   assert.equal(tomorrowDetailState(weather, { ...preview, locationKey: 'manual:elsewhere' }, now).kind, 'unavailable');
+  assert.equal(tomorrowDetailState(weather, { ...preview, timeZone: 'Europe/London' }, now).kind, 'unavailable');
 });
 
 test('tomorrow detail is titled this morning only between midnight and 04:00 of its own day', () => {

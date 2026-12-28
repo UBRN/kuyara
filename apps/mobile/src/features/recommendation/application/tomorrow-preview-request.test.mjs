@@ -112,6 +112,10 @@ test('a stored preview shows only while it answers tomorrow\'s question', () => 
     styleAesthetics: ['classic'],
   };
   assert.equal(shownTomorrowPreview(preview, eveningKey, today(), question), preview);
+  const zoned = { ...preview, timeZone: weather().timeZone };
+  assert.equal(shownTomorrowPreview(zoned, eveningKey, today(), question), zoned);
+  const changedZone = zoned.timeZone === 'UTC' ? 'Europe/Istanbul' : 'UTC';
+  assert.equal(shownTomorrowPreview({ ...zoned, timeZone: changedZone }, eveningKey, today(), question), null);
   assert.equal(shownTomorrowPreview(null, eveningKey, today(), question), null);
   assert.equal(shownTomorrowPreview(preview, eveningKey, null, question), null);
   assert.equal(shownTomorrowPreview(preview, afternoonKey, today(), question), null);

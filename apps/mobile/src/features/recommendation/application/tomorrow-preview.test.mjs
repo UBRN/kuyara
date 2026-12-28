@@ -113,6 +113,7 @@ function snapshotFrom(localProfileId, value) {
     localProfileId,
     weatherSnapshotId: value.weatherSnapshotId,
     locationKey: value.locationKey,
+    timeZone: value.context.timeZone,
     clothingPreference: value.context.clothingPreference,
     dressStyle: value.context.dressStyle,
     styleAesthetics: value.context.styleAesthetics ?? [],
@@ -240,6 +241,8 @@ test('the morning reuses the preview only while every input and requirement is u
   assert.equal(reusablePreviewRecommendation(preview, morningContext(), location), preview.recommendation);
 
   assert.equal(reusablePreviewRecommendation(preview, morningContext(), 'manual:sample.ankara'), null);
+  assert.equal(reusablePreviewRecommendation({ ...preview, timeZone: deviceZone === 'UTC' ? 'Europe/Istanbul' : 'UTC' },
+    morningContext(), location), null);
   assert.equal(reusablePreviewRecommendation(preview,
     morningContext(morningInput({ dressStyle: 'formal' })), location), null);
   assert.equal(reusablePreviewRecommendation(preview,
@@ -286,6 +289,7 @@ test('one predicate decides whether a preview still answers the question, for To
   const question = {
     localDayKey: preview.localDayKey,
     locationKey: preview.locationKey,
+    timeZone: preview.timeZone,
     clothingPreference: preview.clothingPreference,
     dressStyle: preview.dressStyle,
     styleAesthetics: preview.styleAesthetics ?? [],
