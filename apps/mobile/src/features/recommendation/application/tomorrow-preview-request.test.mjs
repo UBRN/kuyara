@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import {
+  eveningTomorrow,
   shownTomorrowPreview,
   tomorrowOfEvening,
   tomorrowPreviewRequest,
@@ -119,4 +120,25 @@ test('a stored preview shows only while it answers tomorrow\'s question', () => 
     { ...question, dressStyle: 'casual' }), null);
   assert.equal(shownTomorrowPreview(preview, eveningKey,
     today({ snapshot: { ...weather(), locationKey: 'manual:other' } }), question), null);
+});
+
+test('a re-ask that already set tomorrow to another day type hides the strip and names that day type', () => {
+  const preview = {
+    localDayKey: tomorrowKey,
+    locationKey: 'manual:sample.istanbul',
+    clothingPreference: 'womens',
+    dressStyle: 'smart',
+    styleAesthetics: ['classic'],
+  };
+  const answer = (formality) => ({ formality, styleAesthetics: null });
+  assert.deepEqual(eveningTomorrow(preview, eveningKey, today(), question, null), { preview, setTo: null });
+  assert.deepEqual(eveningTomorrow(preview, eveningKey, today(), question, answer('formal')),
+    { preview: null, setTo: 'formal' });
+  assert.deepEqual(eveningTomorrow(preview, eveningKey, today(), question, answer('smart')),
+    { preview, setTo: null });
+  // With no preview at all the re-ask is still confirmed; outside an evening nothing is shown.
+  assert.deepEqual(eveningTomorrow(null, eveningKey, today(), question, answer('formal')),
+    { preview: null, setTo: 'formal' });
+  assert.deepEqual(eveningTomorrow(preview, afternoonKey, today(), question, answer('formal')),
+    { preview: null, setTo: null });
 });

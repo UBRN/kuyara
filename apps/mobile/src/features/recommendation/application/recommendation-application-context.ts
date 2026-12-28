@@ -34,6 +34,11 @@ export type RecommendationApplicationValue = Readonly<{
    * or it no longer fits tomorrow's place, gender, dress style or styles.
    */
   tomorrowPreview?: RecommendationSnapshot | null;
+  /**
+   * In the evening, the day type a re-ask already set for tomorrow when the preview does not
+   * fit it (or there is none), so Today confirms it in the strip's place; null otherwise.
+   */
+  tomorrowSetTo?: DressStyle | null;
   dressingDayChoiceReady?: boolean;
   dressingDayChoiceFailed?: boolean;
   /**

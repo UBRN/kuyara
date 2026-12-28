@@ -53,6 +53,7 @@ function screen(
   tomorrowPreview: RecommendationSnapshot | null,
   daily: WeatherSnapshot['daily'] = [tomorrowRow],
   onOpenTomorrowDetail: (id: string) => void = jest.fn(),
+  tomorrowSetTo: RecommendationApplicationValue['tomorrowSetTo'] = null,
 ) {
   const weather = {
     state: {
@@ -78,6 +79,7 @@ function screen(
     state: { status: 'ready', snapshot: null, isRefreshing: false, lastFailure: null, phase: null,
       exhausted: false, showFirstGenerationOverlay: false },
     tomorrowPreview,
+    tomorrowSetTo,
   } as unknown as RecommendationApplicationValue;
   return (
     <LocalizationContext value={{ language, messages: messages[language], hour12: false, temperatureUnit: 'celsius' }}>
@@ -129,4 +131,17 @@ test('no preview, or no forecast row for its day, leaves the section out without
   expect(none.queryByTestId('today-tomorrow')).toBeNull();
   const noRow = await render(screen('en', preview, []));
   expect(noRow.queryByTestId('today-tomorrow')).toBeNull();
+});
+
+test.each([
+  ['en', 'Tomorrow is set as a Formal day. Your outfit will be ready in the morning.'],
+  ['tr', 'Yarın Resmî bir gün olarak ayarlandı. Kombinin sabah hazır olacak.'],
+] as const)('%s: a re-ask that set tomorrow to another day type shows one confirming line in the strip\'s place', async (
+  language, line,
+) => {
+  const result = await render(screen(language, null, [tomorrowRow], jest.fn(), 'formal'));
+  expect(result.queryByTestId('today-tomorrow')).toBeNull();
+  expect(result.getByTestId('today-tomorrow-set')).toHaveTextContent(line);
+  expect(result.getAllByTestId(/^today-(tomorrow-set|outfit-list|ask-again)$/).map(({ props }) => props.testID))
+    .toEqual(['today-outfit-list', 'today-tomorrow-set', 'today-ask-again']);
 });

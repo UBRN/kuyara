@@ -159,6 +159,8 @@ export type TodayMessages = Readonly<{
       condition: string; minimum: string; maximum: string; unitName: string;
       rainProbability: number; coverageCaption: string | null;
     }) => string;
+    /** In the strip's place, after a re-ask set tomorrow to a day type the preview does not fit. */
+    set: DayTypeMessages;
   }>;
   piecesHeading: string;
   finishingTouchesHeading: string;
