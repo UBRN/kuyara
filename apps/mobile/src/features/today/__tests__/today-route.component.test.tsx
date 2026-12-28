@@ -4962,6 +4962,57 @@ test('a worn day recorded through the provider reaches the Closet counts already
   }
 });
 
+describe('tomorrow’s saved answer', () => {
+  const morning = '2026-09-25';
+  const evening = '2026-09-24:evening';
+  const saved = recommendationReady();
+  if (saved.status !== 'ready' || !saved.snapshot) throw new Error('Expected saved fixture');
+  const snapshot = saved.snapshot;
+  const answer = {
+    id: 'choice-one', localProfileId: 'profile-one', dayKey: morning, formality: 'formal', source: 'chip',
+    styleAesthetics: null, createdAt: '2026-09-24T19:00:00.000Z', updatedAt: '2026-09-24T19:00:00.000Z',
+    deletedAt: null,
+  };
+  beforeEach(() => {
+    mockLocalDayKey = null;
+    jest.useFakeTimers({ now: new Date('2026-09-24T19:00:00.000Z'),
+      doNotFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'] });
+    mockRecommendationSnapshot = { ...snapshot, localDayKey: evening };
+    jest.spyOn(RecommendationApplicationController.prototype, 'refresh').mockResolvedValue(null);
+  });
+  afterEach(() => { jest.restoreAllMocks(); jest.useRealTimers(); });
+  function Probe() {
+    const application = useRecommendationApplication();
+    return (
+      <>
+        <Text testID="morning">{application.tomorrowPreview ? 'preview' : application.tomorrowSetTo ?? 'none'}</Text>
+        <Pressable testID="open" onPress={() => application.evaluateApprovedTriggers(true)} />
+      </>
+    );
+  }
+  const screen = (weather = weatherValue()) => (
+    <Providers productAnalytics={createProductAnalytics()} profile={profileValue()}
+      recommendation={saved} liveRecommendationProvider wardrobe={wardrobeValue()} weather={weather}>
+      <Probe />
+    </Providers>
+  );
+
+  test('a forecast that fills in later never selects the profile default over the saved answer', async () => {
+    mockChoiceGet.mockImplementation(async (_profile, key) => key === morning ? answer : null);
+    const covers = jest.spyOn(tomorrowPreview, 'forecastCoversWindow').mockReturnValue(false);
+    const ensure = jest.spyOn(tomorrowPreview.TomorrowPreviewController.prototype, 'ensure')
+      .mockResolvedValue(undefined);
+    const view = await render(screen());
+    await waitFor(() => expect(view.getByTestId('morning')).toHaveTextContent('formal'));
+    await fireEvent.press(view.getByTestId('open'));
+    expect(ensure).not.toHaveBeenCalled();
+    covers.mockReturnValue(true);
+    await view.rerender(screen(weatherValue({ snapshot: { ...todayScreenState.snapshot.weather, id: 'full' } })));
+    await waitFor(() => expect(ensure).toHaveBeenCalledTimes(1));
+    expect(ensure.mock.calls[0][0].dressStyle).toBe('formal');
+  });
+});
+
 // Tomorrow's preview is chosen on a foreground open of Today after 18:00. An open of Today in
 // the afternoon asks for nothing in the evening: the ask belongs to the dressing day it was made in.
 test("an afternoon open of Today does not choose tomorrow's preview when the evening starts elsewhere", async () => {

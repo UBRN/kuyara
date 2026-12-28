@@ -503,22 +503,24 @@ export function RecommendationApplicationProvider({
   // Tomorrow's own stored answer, which a re-ask for a departure tomorrow writes; read again
   // after every re-ask.
   const [tomorrowAnswerRead, setTomorrowAnswerRead] = useState(0);
-  const [tomorrowAnswer, setTomorrowAnswer] = useState<Readonly<{
-    key: string; choice: DressingDayChoice | null;
-  }> | null>(null);
+  const [tomorrowAnswer, setTomorrowAnswer] = useState<DayChoiceRead | null>(null);
   useEffect(() => {
     if (!tomorrowKey) return;
     let live = true;
     void loadChoiceRepository().then((repository) => repository.get(localProfileId, tomorrowKey))
       .catch(() => null)
-      .then((choice) => { if (live) setTomorrowAnswer({ key: tomorrowKey, choice }); });
+      .then((choice) => { if (live) setTomorrowAnswer(dayChoiceRead(localProfileId, tomorrowKey, choice)); });
     return () => { live = false; };
   }, [localProfileId, tomorrowAnswerRead, tomorrowKey]);
+  const tomorrowRead = tomorrowKey ? currentDayChoiceRead(tomorrowAnswer, localProfileId, tomorrowKey) : null;
+  const tomorrowChoice = answeredChoice(tomorrowRead);
+  const tomorrowReady = tomorrowRead?.status === 'row' || tomorrowRead?.status === 'none';
   const tomorrowQuestion = useMemo(() => ({
     dressStyle: profileDefault,
     styleAesthetics: orderStyleAesthetics(settingsStyles ?? []),
   }), [profileDefault, settingsStyles]);
   useEffect(() => {
+    if (!tomorrowReady) return;
     const request = tomorrowPreviewRequest({
       dressingDayKey: localDay.key,
       wanted: previewWanted,
@@ -527,14 +529,15 @@ export function RecommendationApplicationProvider({
       // What the morning will exclude too, unless today's outfit changes before then.
       settledOutfits: settledRecommendation?.outfits ?? null,
       question: tomorrowQuestion,
+      answer: tomorrowChoice,
       locale: language,
       now,
     });
     if (request) void previewController.ensure(request);
   }, [input, language, localDay.key, pendingDayQuestion, previewController, previewWanted,
-    settledRecommendation, tomorrowQuestion]);
-  const { preview: tomorrowPreview, setTo: tomorrowSetTo } = eveningTomorrow(preview, localDay.key, input,
-    tomorrowQuestion, tomorrowAnswer?.key === tomorrowKey ? tomorrowAnswer.choice : null);
+    settledRecommendation, tomorrowChoice, tomorrowQuestion, tomorrowReady]);
+  const { preview: tomorrowPreview, setTo: tomorrowSetTo } = eveningTomorrow(
+    tomorrowReady ? preview : null, localDay.key, input, tomorrowQuestion, tomorrowChoice);
 
   const [historyRevision, setHistoryRevision] = useState(0);
   const historyAccess = useMemo(() => createOutfitHistoryAccess({

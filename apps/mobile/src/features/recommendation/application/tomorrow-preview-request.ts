@@ -37,6 +37,15 @@ export type TomorrowQuestion = Readonly<{
   styleAesthetics: readonly StyleAesthetic[];
 }>;
 
+type TomorrowAnswer = Pick<DressingDayChoice, 'formality' | 'styleAesthetics'> | null;
+
+function answeredQuestion(question: TomorrowQuestion, answer: TomorrowAnswer): TomorrowQuestion {
+  return answer ? {
+    dressStyle: answer.formality,
+    styleAesthetics: answer.styleAesthetics?.length ? answer.styleAesthetics : question.styleAesthetics,
+  } : question;
+}
+
 /**
  * The selection tomorrow's preview asks for, or null while it may not ask yet: a foreground
  * open of Today in this evening dressing day wanted it, the evening question is answered,
@@ -44,7 +53,7 @@ export type TomorrowQuestion = Readonly<{
  * evening's own outfits are excluded, as the morning would exclude them.
  */
 export function tomorrowPreviewRequest({
-  dressingDayKey, wanted, eveningChoicePending, today, settledOutfits, question, locale, now,
+  dressingDayKey, wanted, eveningChoicePending, today, settledOutfits, question, answer, locale, now,
 }: Readonly<{
   dressingDayKey: string;
   wanted: boolean;
@@ -52,6 +61,7 @@ export function tomorrowPreviewRequest({
   today: RecommendationApplicationInput | null;
   settledOutfits: readonly OutfitCandidate[] | null;
   question: TomorrowQuestion;
+  answer: TomorrowAnswer;
   locale: SupportedLanguage;
   now: () => string;
 }>): TomorrowPreviewInput | null {
@@ -64,8 +74,7 @@ export function tomorrowPreviewRequest({
     now: now(),
     departureAt,
     clothingPreference: today.clothingPreference,
-    dressStyle: question.dressStyle,
-    styleAesthetics: question.styleAesthetics,
+    ...answeredQuestion(question, answer),
     dayVariant: localDayVariant(tomorrow.morning),
     dayKind: localDayKind(tomorrow.morning),
     localDayKey: tomorrow.key,
@@ -105,13 +114,9 @@ export function eveningTomorrow(
   dressingDayKey: string,
   today: RecommendationApplicationInput | null,
   question: TomorrowQuestion,
-  answer: Pick<DressingDayChoice, 'formality' | 'styleAesthetics'> | null,
+  answer: TomorrowAnswer,
 ): Readonly<{ preview: RecommendationSnapshot | null; setTo: DressStyle | null }> {
-  const answered = answer ? {
-    dressStyle: answer.formality,
-    styleAesthetics: answer.styleAesthetics?.length ? answer.styleAesthetics : question.styleAesthetics,
-  } : question;
-  const shown = shownTomorrowPreview(preview, dressingDayKey, today, answered);
+  const shown = shownTomorrowPreview(preview, dressingDayKey, today, answeredQuestion(question, answer));
   const setTo = answer && !shown && tomorrowOfEvening(dressingDayKey, today) ? answer.formality : null;
   return { preview: shown, setTo };
 }
