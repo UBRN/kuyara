@@ -84,7 +84,8 @@ export function showsLaterReadyLine(
 ): boolean {
   return state.kind === 'loaded' && !state.isRefreshing &&
     state.snapshot.recommendation.status === 'recommended' &&
-    state.snapshot.coverageStart === departure?.departureAt;
+    state.snapshot.activeLocation.timeZone === departure?.timeZone &&
+    state.snapshot.coverageStart === departure.departureAt;
 }
 
 /** Taxonomy 5.5's `cache_state` of a shown recommendation. */

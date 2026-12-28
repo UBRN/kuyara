@@ -112,9 +112,10 @@ test('the styles step writes only a changed set, whatever its order', () => {
 });
 
 test('the later-ready line stands only under the settled outfit made for the departure', () => {
-  const departure = { departureAt: '2026-08-13T16:00:00.000Z' };
+  const departure = { departureAt: '2026-08-13T16:00:00.000Z', timeZone: todayActiveLocation.timeZone };
   const covered = { ...todayScreenState, snapshot: { ...todayScreenState.snapshot, coverageStart: departure.departureAt } };
   assert.equal(showsLaterReadyLine(covered, departure), true);
+  assert.equal(showsLaterReadyLine(covered, { ...departure, timeZone: 'America/New_York' }), false);
   assert.equal(showsLaterReadyLine({ ...covered, isRefreshing: true }, departure), false);
   assert.equal(showsLaterReadyLine(covered, { departureAt: '2026-08-13T17:00:00.000Z' }), false);
   assert.equal(showsLaterReadyLine({ kind: 'loading' }, departure), false);
