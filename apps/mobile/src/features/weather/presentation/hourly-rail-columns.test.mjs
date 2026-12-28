@@ -15,7 +15,12 @@ const hour = (forecastAt, temperatureCelsius = 17) => ({
 const istanbulAfternoon = Array.from({ length: 14 }, (_, offset) => hour(
   new Date(Date.parse('2026-10-03T09:00:00.000Z') + offset * 3_600_000).toISOString(),
 ));
-const snapshot = { timeZone: 'Europe/Istanbul', hourly: istanbulAfternoon };
+const snapshot = {
+  timeZone: 'Europe/Istanbul',
+  fetchedAt: '2026-10-03T10:50:00.000Z',
+  current: { ...hour('2026-10-03T10:50:00.000Z'), observedAt: '2026-10-03T10:50:00.000Z' },
+  hourly: istanbulAfternoon,
+};
 const wording = {
   copy: messages.en.weather,
   hour12: false,
@@ -82,4 +87,23 @@ test('the Now column wears the daypart of the moment, as the hero above it does'
     const [first] = hourlyRailColumns(snapshot, Date.parse(now), kadikoy, wording);
     assert.equal(first.daypart, resolveDaypart(now, 'Europe/Istanbul', kadikoy), now);
   }
+});
+
+test('the Now column shows the reading the hero shows while fresh, and the hour\'s forecast once stale', () => {
+  const rainyHours = istanbulAfternoon.map((entry) => ({ ...entry, condition: 'rain', precipitationProbability: 0.8 }));
+  const observed = { ...hour('2026-10-03T10:50:00.000Z', 14), condition: 'cloudy', precipitationProbability: 0.1,
+    observedAt: '2026-10-03T10:50:00.000Z' };
+  const measured = { ...snapshot, hourly: rainyHours, current: observed };
+
+  const [fresh, next] = hourlyRailColumns(measured, Date.parse('2026-10-03T10:54:00.000Z'), undefined, wording);
+  assert.equal(fresh.condition, 'cloudy');
+  assert.equal(fresh.temperature, '14.0°');
+  assert.equal(fresh.precipitationProbability, 0.1);
+  assert.match(fresh.accessibilityLabel, /14\.0 degrees Celsius\. Cloudy\. 10%/u);
+  assert.equal(next.condition, 'rain');
+
+  // Forty minutes after the reading it is stale: the hour in progress speaks for now.
+  const [stale] = hourlyRailColumns(measured, Date.parse('2026-10-03T11:30:00.000Z'), undefined, wording);
+  assert.equal(stale.condition, 'rain');
+  assert.equal(stale.temperature, '17.0°');
 });
