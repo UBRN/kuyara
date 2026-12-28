@@ -1604,8 +1604,8 @@ test('a place picked while "Use my current location" is still finding the device
   assert.equal(harness.controller.getSnapshot().locationFlow, 'idle');
 });
 
-for (const first of ['city save', 'device cache read']) {
-  test(`a failed city pick keeps the device forecast when the ${first} finishes first`, async () => {
+for (const timing of ['before the save', 'after the save', 'during a retry']) {
+  test(`a failed city pick keeps the device forecast when the cache read finishes ${timing}`, async () => {
     const active = getManualLocation('sample.ankara');
     const device = snapshotFor(travelledFrom, '2026-07-30T09:55:00.000Z');
     const { controller, repository, calls } = createHarness({
@@ -1623,22 +1623,29 @@ for (const first of ['city save', 'device cache read']) {
     };
     const lookup = controller.beginDeviceLocationSelection();
     await reading.promise;
+    if (timing === 'during a retry') {
+      repository.setActiveLocation = async () => { throw new Error('storage failure'); };
+      await controller.selectPlaceSearchResult(searchedPlace);
+      assert.equal(controller.getSnapshot().locationFlow, 'selection-failed');
+    }
     const save = Promise.withResolvers();
     repository.setActiveLocation = () => save.promise;
     const pick = controller.selectPlaceSearchResult(searchedPlace);
-    if (first === 'city save') {
+    if (timing === 'after the save') {
       save.reject(new Error('storage failure'));
       await pick;
       resume.resolve();
     } else {
       resume.resolve();
       await settle();
+      assert.equal(controller.getSnapshot().selectionSource, 'manual');
       save.reject(new Error('storage failure'));
     }
     await Promise.all([lookup, pick]);
     const state = controller.getSnapshot();
     assert.equal(state.locationFlow, 'selection-failed');
     assert.equal(state.isSelectingLocation, false);
+    assert.deepEqual(state.activeLocation, travelledFrom);
     assert.deepEqual(state.activeLocation, await repository.getActiveLocation());
     assert.equal(state.snapshot.locationKey, device.locationKey);
     assert.equal(state.freshness, 'fresh');
