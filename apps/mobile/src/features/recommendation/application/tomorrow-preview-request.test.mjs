@@ -58,7 +58,6 @@ function ask(overrides = {}) {
     today: today(),
     settledOutfits,
     question,
-    answer: null,
     locale: 'en',
     now: () => evening,
     ...overrides,
