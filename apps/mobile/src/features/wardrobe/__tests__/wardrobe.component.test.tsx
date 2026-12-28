@@ -2166,6 +2166,28 @@ test('a colour pick alone takes precedence over a pending phrase on blur and Sav
   }));
 });
 
+test('Save waits for a choice when a new phrase is ambiguous instead of saving the previous shirt', async () => {
+  const onCreate = jest.fn(async () => undefined);
+  const result = await render(<CreateForm clothingPreference="mens" onCreate={onCreate} />);
+  const field = result.getByTestId(PHRASE);
+  await fireEvent.changeText(field, 'lacivert gömlek');
+  await fireEvent(field, 'submitEditing');
+  await fireEvent.changeText(field, 'siyah ceket');
+  await fireEvent.press(result.getByTestId(SAVE));
+
+  expect(onCreate).not.toHaveBeenCalled();
+  expect(result.getByTestId(PHRASE_NOTICE)).toHaveTextContent(messages.en.wardrobe.phraseNotUnderstood.ambiguous);
+  await fireEvent.press(result.getByTestId(SAVE));
+  expect(onCreate).not.toHaveBeenCalled();
+  await fireEvent.press(result.getByTestId('wardrobe-phrase-choice-blazer'));
+  await fireEvent.press(result.getByTestId(SAVE));
+
+  expect(onCreate).toHaveBeenCalledTimes(1);
+  expect(onCreate).toHaveBeenCalledWith(expect.objectContaining({
+    garmentTypeId: 'blazer', colorChoice: { kind: 'option', id: 'black' },
+  }));
+});
+
 test('a phrase already applied is not applied again on Save, so a colour picked after it stays', async () => {
   const onCreate = jest.fn(async () => undefined);
   const result = await render(<CreateForm clothingPreference="mens" onCreate={onCreate} />);

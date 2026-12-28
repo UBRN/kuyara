@@ -413,7 +413,7 @@ export function WardrobeItemFormScreen({
     return next;
   };
   const applyPendingPhrase = () =>
-    mode === 'create' && phrase.trim() !== '' && phrase !== settledPhraseRef.current ? applyPhrase(null) : null;
+    mode === 'create' && phrase.trim() !== '' && phrase !== settledPhraseRef.current ? applyPhrase(null) : values;
 
   // Each arrival fills the form once, as a submitted field does; while the form is busy only the
   // latest one waits, and it fills the form once the form is free.
@@ -439,10 +439,10 @@ export function WardrobeItemFormScreen({
       return;
     }
 
-    // A typed or dictated phrase never submitted is applied first, and the form saves what it filled.
-    const current = applyPendingPhrase() ?? values;
-    if (validateWardrobeForm(current)) {
-      setValidationError(true);
+    // An unresolved phrase has its own notice. Never fall back to the previous piece.
+    const current = applyPendingPhrase();
+    if (!current || validateWardrobeForm(current)) {
+      setValidationError(current !== null);
       // Save sits in the toolbar, so the question it is waiting on is brought into view.
       scrollRef.current?.scrollTo({ animated: true, y: Math.max(typeSectionY.current - spacing.md, 0) });
       return;
