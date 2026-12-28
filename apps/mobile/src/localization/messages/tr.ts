@@ -886,7 +886,7 @@ export const tr = {
       limitHint: (limit) =>
         `${capitalizedNumberWord(limit, 'tr')} parça seçili. Bunu seçmek için birini bırak.`,
       limitNote: (limit) =>
-        `${capitalizedNumberWord(limit, 'tr')} parça seçili. Başka bir parça seçmek için birini bırak.`,
+        `${capitalizedNumberWord(limit, 'tr')} parça seçili. Bir parçayı değiştirebilir ya da yer açmak için çıkarabilirsin.`,
       colorLabel: {
         primary_top: 'Üst parçanın rengi',
         bottom: 'Alt parçanın rengi',
