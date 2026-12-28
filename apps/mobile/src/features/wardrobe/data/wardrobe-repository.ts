@@ -299,6 +299,10 @@ function mutableFieldsFromUpdate(
   current: WardrobeItem,
   input: UpdateWardrobeItemInput,
 ): MutableWardrobeFields {
+  if (!hasMutableUpdate(input)) {
+    throw new WardrobeItemValidationError();
+  }
+
   const hasGarmentTypeUpdate = Object.prototype.hasOwnProperty.call(
     input,
     'garmentTypeId',
@@ -500,11 +504,6 @@ export class LocalWardrobeRepository implements WardrobeRepository {
       }
 
       const current = this.mapScopedRecord(currentRecord, owner, false);
-      // A save that names no field (a form saved as it opened) changes nothing.
-      if (!hasMutableUpdate(input)) {
-        return current;
-      }
-
       const fields = mutableFieldsFromUpdate(current, input);
       const preserveStoredColorChoice =
         !Object.prototype.hasOwnProperty.call(input, 'colorChoice') &&
@@ -541,18 +540,10 @@ export class LocalWardrobeRepository implements WardrobeRepository {
         return current;
       }
 
-      // The photo never goes to the account (ADR 0041): a change of it alone writes only the
-      // photo, moving neither the edit time nor the upload flag, so it sends no synced field
-      // over another phone's newer edit or deletion, nor over one that lands meanwhile.
-      const updatedRecord = isUnchangedByUpdate(currentRecord, {
+      const updatedRecord = await this.dataSource.updateActiveItem({
         ...changes,
-        photoRelativePath: currentRecord.photoRelativePath,
-      })
-        ? await this.dataSource.updateActivePhoto(owner, itemId, changes.photoRelativePath)
-        : await this.dataSource.updateActiveItem({
-            ...changes,
-            updatedAt: requireTimestamp(this.dependencies.now()),
-          });
+        updatedAt: requireTimestamp(this.dependencies.now()),
+      });
 
       if (!updatedRecord) {
         throw new WardrobeRepositoryError('not-found');

@@ -4416,8 +4416,9 @@ test('the piece sheet writes a new shade of the same family without an analytics
   await fireEvent.press(result.getByTestId(`wardrobe-color-${second}`));
   await fireEvent.press(result.getByTestId('piece-edit-done'));
 
-  // Only the changed field is sent, so the sheet writes back no stale state or family.
-  expect(wardrobe.updateItem).toHaveBeenCalledWith('item-one', { colorChoice: { kind: 'option', id: second } });
+  expect(wardrobe.updateItem).toHaveBeenCalledWith(
+    'item-one', { entryState: 'owned', colorFamily: family, colorChoice: { kind: 'option', id: second } },
+  );
   await waitFor(() => expect(result.queryByTestId('piece-edit-sheet')).toBeNull());
   expect(productAnalytics.analytics.captures.some((c) => c.name === 'closet_item_updated')).toBe(false);
 });

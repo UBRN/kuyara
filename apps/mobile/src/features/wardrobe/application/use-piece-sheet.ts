@@ -28,13 +28,7 @@ export function usePieceSheet() {
     // the repository keeps the stored choice. The choice itself never enters analytics.
     const choice = colorChoice ? { colorChoice } : {};
     if (match.kind === 'owned' || match.kind === 'wanted') {
-      // Only what changed since the sheet opened, so the repository keeps every other stored
-      // value, an edit synced from another phone meanwhile included.
-      const submitted = {
-        ...(entryState === match.item.entryState ? {} : { entryState }),
-        ...(colorFamily === match.item.colorFamily ? {} : { colorFamily }),
-        ...choice,
-      };
+      const submitted = { entryState, colorFamily, ...choice };
       const fieldsChanged = closetFieldsChanged(match.item, submitted, photoChange.kind !== 'unchanged');
       if (fieldsChanged.length > 0 || colorChoice) {
         const item = photo

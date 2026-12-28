@@ -462,13 +462,11 @@ export function WardrobeItemFormScreen({
             : Promise.reject(new Error('The form is invalid.'));
         })()
       : (() => {
-          const fields = mapWardrobeUpdateValues(current, initialValues);
-          // An untouched state is left out too, so the stored one stays.
-          const payload = fields && (entryState === initialEntryState ? fields : { ...fields, entryState });
+          const payload = mapWardrobeUpdateValues(current, initialValues);
           return payload && onUpdate
             ? photoChange.kind === 'unchanged'
-              ? onUpdate(payload)
-              : onUpdate(payload, photoChange)
+              ? onUpdate({ ...payload, entryState })
+              : onUpdate({ ...payload, entryState }, photoChange)
             : Promise.reject(new Error('Update is unavailable.'));
         })())
       // The record now owns the committed photo, so leaving must not discard it.

@@ -174,10 +174,8 @@ export class SqliteOutfitHistoryRepository implements OutfitHistoryRepository {
           }
           if (photo.kind !== 'keep') {
             outcome.oldPhotoPath = same.photoPath;
-            // The photo never goes to the account (ADR 0041): a change of it alone moves neither
-            // the edit time nor the upload flag, so it never sends the look over another
-            // phone's deletion.
-            await transaction.runAsync('UPDATE outfit_history SET photo_path = ? WHERE id = ?', [copied, id]);
+            await transaction.runAsync(`UPDATE outfit_history SET photo_path = ?, updated_at = ?,
+              pending_sync = 1 WHERE id = ?`, [copied, timestamp, id]);
           }
         } else {
           id = uuidV4Schema.parse(this.createId());

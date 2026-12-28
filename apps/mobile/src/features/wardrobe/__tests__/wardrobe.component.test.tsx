@@ -889,10 +889,9 @@ test.each([
   await fireEvent.changeText(result.getByTestId('wardrobe-name-input'), 'Renamed');
   await fireEvent.press(result.getByTestId(SAVE));
   expect(onUpdate).toHaveBeenCalledTimes(1);
-  // Only the field the person changed is sent; the repository keeps every other stored value,
-  // an edit synced from another phone while the form was open included.
   const [payload] = onUpdate.mock.calls[0];
-  expect(payload).toEqual({ name: 'Renamed' });
+  expect(payload).toMatchObject({ name: 'Renamed', colorFamily: stored.colorFamily });
+  expect(payload).not.toHaveProperty('colorChoice');
 
   // Picking a colour does send it, with the family it belongs to.
   await fireEvent.press(result.getByTestId('wardrobe-color-olive'));
