@@ -739,11 +739,6 @@ export const tr = {
       recapAccessibilityLabel: ({ condition, minimum, maximum, unitName, rainProbability, coverageCaption }) =>
         `${condition}, ${minimum} ile ${maximum} ${unitName} arası, yağmur olasılığı yüzde ${rainProbability}` +
         (coverageCaption ? `. ${coverageCaption}` : ''),
-      set: {
-        casual: 'Yarın Rahat bir gün olarak ayarlandı. Kombinin sabah hazır olacak.',
-        smart: 'Yarın Şık bir gün olarak ayarlandı. Kombinin sabah hazır olacak.',
-        formal: 'Yarın Resmî bir gün olarak ayarlandı. Kombinin sabah hazır olacak.',
-      },
     },
     piecesHeading: 'Parçalar',
     finishingTouchesHeading: 'Son dokunuşlar',

@@ -63,7 +63,7 @@ import {
   type TomorrowPreviewStore,
 } from '@/features/recommendation/application/tomorrow-preview';
 import {
-  eveningTomorrow,
+  shownTomorrowPreview,
   tomorrowOfEvening,
   tomorrowPreviewRequest,
 } from '@/features/recommendation/application/tomorrow-preview-request';
@@ -500,20 +500,6 @@ export function RecommendationApplicationProvider({
   const settledRecommendation = state.status === 'ready' && !state.isRefreshing &&
     state.snapshot?.localDayKey === localDay.key &&
     state.snapshot?.recommendation.status === 'recommended' ? state.snapshot.recommendation : null;
-  // Tomorrow's own stored answer, which a re-ask for a departure tomorrow writes; read again
-  // after every re-ask.
-  const [tomorrowAnswerRead, setTomorrowAnswerRead] = useState(0);
-  const [tomorrowAnswer, setTomorrowAnswer] = useState<Readonly<{
-    key: string; choice: DressingDayChoice | null;
-  }> | null>(null);
-  useEffect(() => {
-    if (!tomorrowKey) return;
-    let live = true;
-    void loadChoiceRepository().then((repository) => repository.get(localProfileId, tomorrowKey))
-      .catch(() => null)
-      .then((choice) => { if (live) setTomorrowAnswer({ key: tomorrowKey, choice }); });
-    return () => { live = false; };
-  }, [localProfileId, tomorrowAnswerRead, tomorrowKey]);
   const tomorrowQuestion = useMemo(() => ({
     dressStyle: profileDefault,
     styleAesthetics: orderStyleAesthetics(settingsStyles ?? []),
@@ -533,8 +519,7 @@ export function RecommendationApplicationProvider({
     if (request) void previewController.ensure(request);
   }, [input, language, localDay.key, pendingDayQuestion, previewController, previewWanted,
     settledRecommendation, tomorrowQuestion]);
-  const { preview: tomorrowPreview, setTo: tomorrowSetTo } = eveningTomorrow(preview, localDay.key, input,
-    tomorrowQuestion, tomorrowAnswer?.key === tomorrowKey ? tomorrowAnswer.choice : null);
+  const tomorrowPreview = shownTomorrowPreview(preview, localDay.key, input, tomorrowQuestion);
 
   const [historyRevision, setHistoryRevision] = useState(0);
   const historyAccess = useMemo(() => createOutfitHistoryAccess({
@@ -568,7 +553,6 @@ export function RecommendationApplicationProvider({
     skipWait: () => controller.skipWait(),
     dressingDayKey: localDay.key,
     tomorrowPreview,
-    tomorrowSetTo,
     dressingDayChoiceReady: choiceReady,
     dressingDayChoiceFailed: choiceFailed,
     pendingDayQuestion,
@@ -599,7 +583,6 @@ export function RecommendationApplicationProvider({
         setDayChoiceState(writtenDayChoice(localProfileId, day.key, result.choice));
       }
       setDepartureState({ key: day.key, value: result.departure });
-      setTomorrowAnswerRead((read) => read + 1);
       setLocalDay((previous) => dayInForce(previous, day));
       return { settled };
     },
@@ -637,7 +620,6 @@ export function RecommendationApplicationProvider({
     outfitHistory,
     state,
     tomorrowPreview,
-    tomorrowSetTo,
   ]);
 
   return (

@@ -513,8 +513,6 @@ function TodayScreenContent({
     ? createTomorrowPreviewPresentation(tomorrowPreview, tomorrowWeather, language, temperatureUnit, now)
     : null;
   const tomorrowRow = tomorrowStrip(tomorrow, onOpenTomorrowDetail);
-  // A re-ask already set tomorrow to a day type the preview does not fit: one line says so.
-  const tomorrowSetTo = primary && !tomorrowRow ? recommendationApplication?.tomorrowSetTo ?? null : null;
 
   return (
     <Screen
@@ -658,11 +656,6 @@ function TodayScreenContent({
               tomorrow={tomorrowRow.tomorrow}
             />
           </Entrance>
-        ) : tomorrowSetTo ? (
-          <AppText colorRole="textSecondary" style={styles.tomorrowSet} testID="today-tomorrow-set"
-            variant="caption">
-            {copy.tomorrow.set[tomorrowSetTo]}
-          </AppText>
         ) : null}
 
         {/* O4: one tonal Large capsule, followed only by the notification offer. A7 hides it
@@ -810,7 +803,6 @@ const styles = StyleSheet.create({
   wornSwitchButton: { marginLeft: -buttonGeometry.medium.paddingHorizontal },
   askAgain: { marginTop: spacing.md },
   laterReady: { marginTop: spacing.xs },
-  tomorrowSet: { marginTop: spacing.md },
   // S15: a quiet line on the ground plane, never a card, after the last button.
   alertOffer: { gap: spacing.sm, marginTop: spacing.lg },
   // The glyph sits with the first line of wrapped words, as every glyph-and-words row does.

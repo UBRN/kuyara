@@ -1,7 +1,5 @@
 import type { DressStyle, StyleAesthetic } from '@kuyara/contracts';
 
-import type { DressingDayChoice } from '@/features/recommendation/domain/dressing-day-choice';
-
 import type { SupportedLanguage } from '@/domain/preferences';
 import {
   localDayKey,
@@ -93,25 +91,4 @@ export function shownTomorrowPreview(
     dressStyle: question.dressStyle,
     styleAesthetics: question.styleAesthetics,
   }) ? preview : null;
-}
-
-/**
- * What the evening shows of tomorrow once tomorrow's own stored answer is read: the preview
- * while it fits that answer, and otherwise the day type a re-ask set, which Today confirms in
- * the strip's place. The preview's single selection is not spent again either way.
- */
-export function eveningTomorrow(
-  preview: RecommendationSnapshot | null,
-  dressingDayKey: string,
-  today: RecommendationApplicationInput | null,
-  question: TomorrowQuestion,
-  answer: Pick<DressingDayChoice, 'formality' | 'styleAesthetics'> | null,
-): Readonly<{ preview: RecommendationSnapshot | null; setTo: DressStyle | null }> {
-  const answered = answer ? {
-    dressStyle: answer.formality,
-    styleAesthetics: answer.styleAesthetics?.length ? answer.styleAesthetics : question.styleAesthetics,
-  } : question;
-  const shown = shownTomorrowPreview(preview, dressingDayKey, today, answered);
-  const setTo = answer && !shown && tomorrowOfEvening(dressingDayKey, today) ? answer.formality : null;
-  return { preview: shown, setTo };
 }

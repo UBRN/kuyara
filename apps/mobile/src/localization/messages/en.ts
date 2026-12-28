@@ -743,11 +743,6 @@ export const en = {
       recapAccessibilityLabel: ({ condition, minimum, maximum, unitName, rainProbability, coverageCaption }) =>
         `${condition}, ${minimum} to ${maximum} ${unitName}, ${rainProbability} percent chance of rain` +
         (coverageCaption ? `. ${coverageCaption}` : ''),
-      set: {
-        casual: 'Tomorrow is set as a Casual day. Your outfit will be ready in the morning.',
-        smart: 'Tomorrow is set as a Smart day. Your outfit will be ready in the morning.',
-        formal: 'Tomorrow is set as a Formal day. Your outfit will be ready in the morning.',
-      },
     },
     piecesHeading: 'Wear',
     finishingTouchesHeading: 'Finishing touches',
