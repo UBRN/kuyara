@@ -141,15 +141,13 @@ export type WardrobePhraseFill =
  * The add form read from a phrase (ADR 0042 section 2): the matched type, when the clothing
  * preference offers it, and the palette colour when the phrase names one. A word for several
  * types offers, as `choices`, those the preference offers, in catalog order; `chosenTypeId` is
- * the one the person chose, and fills the form as a match would. The name takes the phrase only
- * while the person has not written one: it is empty, or still the name an earlier phrase filled
- * (`phraseName`). A blank phrase asks nothing and gives `null`. Nothing is saved.
+ * the one the person chose, and fills the form as a match would. The phrase never fills the name,
+ * so it is stored nowhere. A blank phrase asks nothing and gives `null`. Nothing is saved.
  */
 export function fillWardrobeFormFromPhrase(
   values: WardrobeFormValues,
   phrase: string,
   clothingPreference: ClothingPreference | null,
-  phraseName: string | null,
   chosenTypeId: GarmentTypeId | null = null,
 ): WardrobePhraseFill | null {
   const typed = phrase.trim();
@@ -168,8 +166,7 @@ export function fillWardrobeFormFromPhrase(
   }
   const garmentType = offered.find(({ typeId }) => typeId === match.garmentTypeId);
   if (!garmentType) return { kind: 'not-understood', reason: 'not-offered', choices: [] };
-  const named = values.name.trim() === '' || values.name === phraseName ? { ...values, name: typed } : values;
-  const filled = selectWardrobeGarmentType(named, garmentType.typeId);
+  const filled = selectWardrobeGarmentType(values, garmentType.typeId);
   return match.colorChoice
     ? {
         kind: 'filled',

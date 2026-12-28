@@ -235,8 +235,6 @@ export function WardrobeItemFormScreen({
   // Why the phrase filled nothing, with the types to choose from when it named several.
   const [phraseProblem, setPhraseProblem] =
     useState<Extract<WardrobePhraseFill, { kind: 'not-understood' }> | null>(null);
-  // The name a phrase filled, so a later phrase may replace it until the person edits it.
-  const phraseNameRef = useRef<string | null>(null);
   // A filled phrase remounts the type picker, so it shows the chosen row like a tile pick.
   const [typePickerKey, setTypePickerKey] = useState(0);
   // A phrase choice chip vanishes once pressed, so the collapsed type row takes VoiceOver's
@@ -383,7 +381,7 @@ export function WardrobeItemFormScreen({
   // `chosenTypeId` is a type the phrase offered and the person chose; it fills like a match.
   const applyPhrase = (chosenTypeId: GarmentTypeId | null, typed = phrase) => {
     if (busy) return;
-    const fill = fillWardrobeFormFromPhrase(values, typed, clothingPreference, phraseNameRef.current, chosenTypeId);
+    const fill = fillWardrobeFormFromPhrase(values, typed, clothingPreference, chosenTypeId);
     setPhraseProblem(fill?.kind === 'not-understood' ? fill : null);
     if (fill?.kind !== 'filled') return;
     // A phrase's colour is the person's choice; without one the piece keeps a picked colour
@@ -392,7 +390,6 @@ export function WardrobeItemFormScreen({
     const next = colorChosenRef.current
       ? fill.values
       : { ...fill.values, colorFamily: startingColorFamily(garmentUsualColorFamilies(fill.garmentType.typeId)) };
-    if (next.name !== values.name) phraseNameRef.current = next.name;
     updateValues(() => next);
     setValidationError(false);
     setBrowsingTypes(false);

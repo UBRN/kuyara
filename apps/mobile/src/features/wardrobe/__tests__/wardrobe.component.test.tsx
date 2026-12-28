@@ -2080,7 +2080,7 @@ test('a womens Closet keeps all six tabs and opens an empty One-piece page', asy
 const PHRASE = 'wardrobe-phrase-input';
 const PHRASE_NOTICE = 'wardrobe-phrase-notice';
 
-test('a phrase fills the type, colour and empty name, says so to VoiceOver and saves nothing', async () => {
+test('a phrase fills the type and colour, leaves the name empty, says so to VoiceOver and saves nothing', async () => {
   const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation(() => undefined);
   announce.mockClear();
   const onCreate = jest.fn(async () => undefined);
@@ -2099,7 +2099,7 @@ test('a phrase fills the type, colour and empty name, says so to VoiceOver and s
   expect(result.getByTestId('wardrobe-color-selected', { includeHiddenElements: true }))
     .toHaveTextContent(copy.colorOptionNames.navy);
   expect(result.getByTestId('wardrobe-color-navy').props.accessibilityState.selected).toBe(true);
-  expect(result.getByTestId('wardrobe-name-input')).toHaveProp('value', 'lacivert keten gömlek');
+  expect(result.getByTestId('wardrobe-name-input')).toHaveProp('value', '');
   expect(result.queryByTestId(PHRASE_NOTICE)).not.toBeOnTheScreen();
   expect(announce).toHaveBeenLastCalledWith(copy.phraseFilled({ type: shirt, color: copy.colorOptionNames.navy }));
   expect(onCreate).not.toHaveBeenCalled();
@@ -2107,7 +2107,7 @@ test('a phrase fills the type, colour and empty name, says so to VoiceOver and s
 
   await fireEvent.press(result.getByTestId(SAVE));
   expect(onCreate).toHaveBeenCalledWith(expect.objectContaining({
-    garmentTypeId: 'shirt', colorChoice: { kind: 'option', id: 'navy' }, name: 'lacivert keten gömlek',
+    garmentTypeId: 'shirt', colorChoice: { kind: 'option', id: 'navy' }, name: '',
   }));
 });
 
@@ -2166,7 +2166,7 @@ test('an ambiguous phrase offers its types as buttons, and a chosen one fills li
   const blazer = catalog['catalog.garment_type.blazer.name'];
   expect(result.getByTestId('wardrobe-type-row-name')).toHaveTextContent(blazer);
   expect(result.getByTestId('wardrobe-color-black').props.accessibilityState.selected).toBe(true);
-  expect(result.getByTestId('wardrobe-name-input')).toHaveProp('value', 'siyah ceket');
+  expect(result.getByTestId('wardrobe-name-input')).toHaveProp('value', '');
   expect(result.queryByTestId(PHRASE_NOTICE)).not.toBeOnTheScreen();
   expect(result.queryByTestId('wardrobe-phrase-choices')).not.toBeOnTheScreen();
   expect(announce).toHaveBeenLastCalledWith(copy.phraseFilled({ type: blazer, color: copy.colorOptionNames.black }));
