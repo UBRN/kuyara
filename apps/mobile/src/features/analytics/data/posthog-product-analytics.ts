@@ -402,21 +402,11 @@ function createSdkClient(
 
 type CreatePostHogClient = (beforeSend: BeforeSendHook, defaultOptIn: boolean) => PostHogClient;
 
-type WaitingEvent = Readonly<{
-  name: AnalyticsEventName;
-  properties: AnalyticsEventProperties<AnalyticsEventName>;
-  options?: AnalyticsCaptureOptions;
-}>;
-
-const waitingEventLimit = 50;
-
 class PostHogProductAnalytics implements ProductAnalytics {
   private client: PostHogClient | null = null;
   private consented: boolean;
   private withdrawing = false;
   private withdrawalFlush: Promise<void> | null = null;
-  // A granted profile's events from before its client has opted in, kept in memory only.
-  private waitingEvents: WaitingEvent[] | null = null;
   private readonly reconciliation: Promise<void>;
   private readonly createClient: CreatePostHogClient;
   private readonly storage: SyncStringStorage;
@@ -447,24 +437,18 @@ class PostHogProductAnalytics implements ProductAnalytics {
       return;
     }
 
-    this.waitingEvents = [];
     const reconcile = async () => {
       const client = this.getOrCreateClient();
       await client.ready();
       if (this.readConsent() !== 'granted') return;
       await client.optIn();
       this.consented = this.readConsent() === 'granted';
-      const waiting = this.waitingEvents ?? [];
-      this.waitingEvents = null;
-      for (const event of waiting) this.capture(event.name, event.properties, event.options);
     };
     const reconciliation = options.launchSeen ? options.launchSeen.then(reconcile) : reconcile();
     // The persisted profile remains authoritative. A provider persistence failure must not
     // crash app startup, and the local gate still prevents capture when consent is absent.
     this.reconciliation = reconciliation.catch(() => {
       this.beforeSendController?.dispose();
-    }).finally(() => {
-      this.waitingEvents = null;
     });
   }
 
@@ -475,15 +459,7 @@ class PostHogProductAnalytics implements ProductAnalytics {
   ): void {
     // `$exception` is outside AnalyticsEventName, so ProductAnalytics cannot receive or buffer
     // one; only the consent-gated SDK autocapture path can produce one.
-    if (this.withdrawing || this.readConsent() !== 'granted') return;
-    if (!this.consented) {
-      // The final withdrawal event never waits; it ends the wait instead.
-      if (name === 'analytics_consent_withdrawn') this.waitingEvents = null;
-      else if (this.waitingEvents && this.waitingEvents.length < waitingEventLimit) {
-        this.waitingEvents.push({ name, properties, options });
-      }
-      return;
-    }
+    if (!this.consented || this.withdrawing || this.readConsent() !== 'granted') return;
     try {
       this.captureProviderEvent(name, properties, options);
     } catch {
@@ -549,7 +525,6 @@ class PostHogProductAnalytics implements ProductAnalytics {
   async withdraw(): Promise<void> {
     this.consented = false;
     this.withdrawing = true;
-    this.waitingEvents = null;
     this.beforeSendController?.dispose();
     this.client?.blockTransport?.();
     await this.reconciliation;
