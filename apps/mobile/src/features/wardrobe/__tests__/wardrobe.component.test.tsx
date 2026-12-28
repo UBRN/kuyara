@@ -2136,6 +2136,36 @@ test('Save applies a phrase never submitted, then saves what it filled', async (
   }));
 });
 
+test.each(['type', 'type and colour'])('Save keeps the %s picked while a phrase is still pending', async (pick) => {
+  const onCreate = jest.fn(async () => undefined);
+  const result = await render(<CreateForm clothingPreference="mens" onCreate={onCreate} />);
+
+  await fireEvent.changeText(result.getByTestId(PHRASE), 'lacivert gömlek');
+  await chooseType(result, 'top', 'sweater');
+  if (pick === 'type and colour') await fireEvent.press(result.getByTestId('wardrobe-color-black'));
+  await fireEvent.press(result.getByTestId(SAVE));
+
+  expect(onCreate).toHaveBeenCalledWith(expect.objectContaining({
+    garmentTypeId: 'sweater',
+    ...(pick === 'type and colour' ? { colorChoice: { kind: 'option', id: 'black' } } : {}),
+  }));
+});
+
+test('a colour pick alone takes precedence over a pending phrase on blur and Save', async () => {
+  const onCreate = jest.fn(async () => undefined);
+  const result = await render(<CreateForm clothingPreference="mens" onCreate={onCreate} />);
+  await chooseType(result, 'top', 'sweater');
+  const field = result.getByTestId(PHRASE);
+  await fireEvent.changeText(field, 'lacivert gömlek');
+  await fireEvent.press(result.getByTestId('wardrobe-color-black'));
+  await fireEvent(field, 'blur');
+  await fireEvent.press(result.getByTestId(SAVE));
+
+  expect(onCreate).toHaveBeenCalledWith(expect.objectContaining({
+    garmentTypeId: 'sweater', colorChoice: { kind: 'option', id: 'black' },
+  }));
+});
+
 test('a phrase already applied is not applied again on Save, so a colour picked after it stays', async () => {
   const onCreate = jest.fn(async () => undefined);
   const result = await render(<CreateForm clothingPreference="mens" onCreate={onCreate} />);

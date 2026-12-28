@@ -235,8 +235,12 @@ export function WardrobeItemFormScreen({
   // Why the phrase filled nothing, with the types to choose from when it named several.
   const [phraseProblem, setPhraseProblem] =
     useState<Extract<WardrobePhraseFill, { kind: 'not-understood' }> | null>(null);
-  // The phrase last applied, so leaving the field or Save applies only a phrase not yet applied.
-  const appliedPhraseRef = useRef<string | null>(null);
+  // A manual pick can supersede the phrase while the keyboard is still open.
+  const settledPhraseRef = useRef<string | null>(null);
+  const keepManualPick = () => {
+    settledPhraseRef.current = phrase;
+    setPhraseProblem(null);
+  };
   // A filled phrase remounts the type picker, so it shows the chosen row like a tile pick.
   const [typePickerKey, setTypePickerKey] = useState(0);
   // A phrase choice chip vanishes once pressed, so the collapsed type row takes VoiceOver's
@@ -296,6 +300,7 @@ export function WardrobeItemFormScreen({
 
   // O8: one palette choice sets the family it belongs to, as the repository derives it.
   const chooseColor = (colorChoice: ClosetColorChoice) => {
+    keepManualPick();
     colorChosenRef.current = true;
     updateValues((current) => ({ ...current, colorChoice, colorFamily: colorChoiceFamily(colorChoice) }));
   };
@@ -354,6 +359,7 @@ export function WardrobeItemFormScreen({
     }
 
     const applySelection = () => {
+      keepManualPick();
       updateValues((current) => {
         const next = selectWardrobeGarmentType(current, typeId);
         return colorChosenRef.current
@@ -384,7 +390,7 @@ export function WardrobeItemFormScreen({
   // Gives the values the phrase filled, or null when it filled nothing.
   const applyPhrase = (chosenTypeId: GarmentTypeId | null, typed = phrase): WardrobeFormValues | null => {
     if (busy) return null;
-    appliedPhraseRef.current = typed;
+    settledPhraseRef.current = typed;
     const fill = fillWardrobeFormFromPhrase(values, typed, clothingPreference, chosenTypeId);
     setPhraseProblem(fill?.kind === 'not-understood' ? fill : null);
     if (fill?.kind !== 'filled') return null;
@@ -407,7 +413,7 @@ export function WardrobeItemFormScreen({
     return next;
   };
   const applyPendingPhrase = () =>
-    mode === 'create' && phrase.trim() !== '' && phrase !== appliedPhraseRef.current ? applyPhrase(null) : null;
+    mode === 'create' && phrase.trim() !== '' && phrase !== settledPhraseRef.current ? applyPhrase(null) : null;
 
   // Each arrival fills the form once, as a submitted field does; while the form is busy only the
   // latest one waits, and it fills the form once the form is free.
