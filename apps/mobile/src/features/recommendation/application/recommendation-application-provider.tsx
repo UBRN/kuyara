@@ -580,7 +580,6 @@ export function RecommendationApplicationProvider({
     skipWait: () => controller.skipWait(),
     dressingDayKey: localDay.key,
     tomorrowPreview,
-    tomorrowDayKey: tomorrowKey,
     tomorrowSetTo,
     dressingDayChoiceReady: choiceReady,
     dressingDayChoiceFailed: choiceFailed,
@@ -653,7 +652,6 @@ export function RecommendationApplicationProvider({
     outfitHistory,
     state,
     tomorrowPreview,
-    tomorrowKey,
     tomorrowSetTo,
   ]);
 

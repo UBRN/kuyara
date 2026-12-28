@@ -724,31 +724,16 @@ export const en = {
           heading: 'Tomorrow',
           stripAccessibilityLabel: ({ outfit, weather }) => `Tomorrow: ${outfit} ${weather}`,
           stripAccessibilityHint: 'Opens tomorrow’s outfit',
-          set: {
-            casual: 'Tomorrow is set as a Casual day. Your outfit will be ready in the morning.',
-            smart: 'Tomorrow is set as a Smart day. Your outfit will be ready in the morning.',
-            formal: 'Tomorrow is set as a Formal day. Your outfit will be ready in the morning.',
-          },
         },
         morning: {
           heading: 'This morning',
           stripAccessibilityLabel: ({ outfit, weather }) => `This morning: ${outfit} ${weather}`,
           stripAccessibilityHint: 'Opens this morning’s outfit',
-          set: {
-            casual: 'This morning’s outfit will be Casual.',
-            smart: 'This morning’s outfit will be Smart.',
-            formal: 'This morning’s outfit will be Formal.',
-          },
         },
         today: {
           heading: 'Today',
           stripAccessibilityLabel: ({ outfit, weather }) => `Today: ${outfit} ${weather}`,
           stripAccessibilityHint: 'Opens today’s outfit',
-          set: {
-            casual: 'Today’s outfit will be Casual.',
-            smart: 'Today’s outfit will be Smart.',
-            formal: 'Today’s outfit will be Formal.',
-          },
         },
       },
       weather: ({ condition, minimum, maximum }) => `${condition}, ${minimum}\u00a0to\u00a0${maximum}`,
@@ -758,6 +743,11 @@ export const en = {
       recapAccessibilityLabel: ({ condition, minimum, maximum, unitName, rainProbability, coverageCaption }) =>
         `${condition}, ${minimum} to ${maximum} ${unitName}, ${rainProbability} percent chance of rain` +
         (coverageCaption ? `. ${coverageCaption}` : ''),
+      set: {
+        casual: 'Tomorrow is set as a Casual day. Your outfit will be ready in the morning.',
+        smart: 'Tomorrow is set as a Smart day. Your outfit will be ready in the morning.',
+        formal: 'Tomorrow is set as a Formal day. Your outfit will be ready in the morning.',
+      },
     },
     piecesHeading: 'Wear',
     finishingTouchesHeading: 'Finishing touches',

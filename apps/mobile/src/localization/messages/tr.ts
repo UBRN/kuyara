@@ -720,31 +720,16 @@ export const tr = {
           heading: 'Yarın',
           stripAccessibilityLabel: ({ outfit, weather }) => `Yarın: ${outfit} ${weather}`,
           stripAccessibilityHint: 'Yarının kombinini açar',
-          set: {
-            casual: 'Yarın Rahat bir gün olarak ayarlandı. Kombinin sabah hazır olacak.',
-            smart: 'Yarın Şık bir gün olarak ayarlandı. Kombinin sabah hazır olacak.',
-            formal: 'Yarın Resmî bir gün olarak ayarlandı. Kombinin sabah hazır olacak.',
-          },
         },
         morning: {
           heading: 'Bu sabah',
           stripAccessibilityLabel: ({ outfit, weather }) => `Bu sabah: ${outfit} ${weather}`,
           stripAccessibilityHint: 'Bu sabahın kombinini açar',
-          set: {
-            casual: 'Bu sabah için Rahat seçildi.',
-            smart: 'Bu sabah için Şık seçildi.',
-            formal: 'Bu sabah için Resmî seçildi.',
-          },
         },
         today: {
           heading: 'Bugün',
           stripAccessibilityLabel: ({ outfit, weather }) => `Bugün: ${outfit} ${weather}`,
           stripAccessibilityHint: 'Bugünün kombinini açar',
-          set: {
-            casual: 'Bugün için Rahat seçildi.',
-            smart: 'Bugün için Şık seçildi.',
-            formal: 'Bugün için Resmî seçildi.',
-          },
         },
       },
       weather: ({ condition, minimum, maximum }) => `${condition}, ${minimum}\u00a0ile\u00a0${maximum}\u00a0arası`,
@@ -754,6 +739,11 @@ export const tr = {
       recapAccessibilityLabel: ({ condition, minimum, maximum, unitName, rainProbability, coverageCaption }) =>
         `${condition}, ${minimum} ile ${maximum} ${unitName} arası, yağmur olasılığı yüzde ${rainProbability}` +
         (coverageCaption ? `. ${coverageCaption}` : ''),
+      set: {
+        casual: 'Yarın Rahat bir gün olarak ayarlandı. Kombinin sabah hazır olacak.',
+        smart: 'Yarın Şık bir gün olarak ayarlandı. Kombinin sabah hazır olacak.',
+        formal: 'Yarın Resmî bir gün olarak ayarlandı. Kombinin sabah hazır olacak.',
+      },
     },
     piecesHeading: 'Parçalar',
     finishingTouchesHeading: 'Son dokunuşlar',

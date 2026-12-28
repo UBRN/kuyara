@@ -147,8 +147,6 @@ export type TodayMessages = Readonly<{
       heading: string;
       stripAccessibilityLabel: (values: { outfit: string; weather: string }) => string;
       stripAccessibilityHint: string;
-      /** The confirmation in place of a preview that does not fit the chosen day type. */
-      set: DayTypeMessages;
     }>>>;
     // One line: the condition, then the day's low-to-high range.
     weather: (values: { condition: string; minimum: string; maximum: string }) => string;
@@ -161,6 +159,8 @@ export type TodayMessages = Readonly<{
       condition: string; minimum: string; maximum: string; unitName: string;
       rainProbability: number; coverageCaption: string | null;
     }) => string;
+    /** In the strip's place, after a re-ask set tomorrow to a day type the preview does not fit. */
+    set: DayTypeMessages;
   }>;
   piecesHeading: string;
   finishingTouchesHeading: string;
