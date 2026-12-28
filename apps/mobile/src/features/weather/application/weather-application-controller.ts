@@ -418,15 +418,31 @@ export class WeatherApplicationController {
     const previousWrite = this.deviceSelection?.write;
     this.deviceSelection = selection;
     this.setReady({ ...this.requireReady(), isSelectingLocation: true, locationFlow: 'idle' });
-    // A write already handed to storage cannot be cancelled. Save the city after it settles.
-    if (previousWrite) await previousWrite.catch(() => null);
+    // Wait for the device transaction to roll back or finish committing before saving the city.
+    const displaced = previousWrite ? await previousWrite.catch(() => null) : null;
+    const repository = this.requireRepository();
     let persisted: ActiveLocation;
     try {
-      const write = this.requireRepository().setActiveLocation(this.localProfileId, location);
+      const write = repository.setActiveLocation(
+        this.localProfileId, location, selection ? () => this.deviceSelection === selection : undefined,
+      );
       if (selection) selection.write = write;
       persisted = await write;
     } catch {
       if (this.deviceSelection !== selection) return;
+      // A tap can arrive after SQLite started committing but before the device write returned.
+      // Undo only an unpublished fix. During the cache read it is already the active location.
+      const { activeLocation, snapshot } = this.requireReady();
+      if (displaced && displaced !== activeLocation) {
+        try {
+          await repository.undoDeviceLocation(this.localProfileId, displaced.locationKey, activeLocation, snapshot);
+        } catch {
+          // Storage could not restore the choice. Require a reload instead of showing a stale one.
+          this.state = { status: 'error' };
+          this.emit();
+          return;
+        }
+      }
       this.deviceSelection = null;
       // Only the fields this selection set are put back: a refresh or permission answer that
       // landed while the save ran is newer than anything from before it.

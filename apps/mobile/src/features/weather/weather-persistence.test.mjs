@@ -6,6 +6,7 @@ import {
   weatherV2SuccessSchema,
 } from '@kuyara/contracts';
 
+import { WeatherApplicationController } from './application/weather-application-controller.ts';
 import { getManualLocation } from './domain/manual-location-catalog.ts';
 import { mapWorkerWeatherToProvidedSnapshot } from './data/worker-weather-mapper.ts';
 import { LocalWeatherRepository } from './data/weather-repository.ts';
@@ -130,6 +131,77 @@ test('migration v4 enforces one active location and maps manual and device varia
     [profileId, '2026-07-30T10:00:00.000Z', '2026-07-30T10:00:00.000Z'],
   ));
 });
+
+for (const [stage, previous] of [
+  ['during the write', getManualLocation('sample.london')],
+  ['after commit', getManualLocation('sample.london')],
+  ['after the first commit', null],
+]) {
+  test(`a failed city pick preserves the previous location on relaunch when it interrupts a device save ${stage}`, async (t) => {
+    const { database, repository } = await setup();
+    t.after(() => database.close());
+    if (previous) {
+      await repository.setActiveLocation(profileId, previous);
+      await repository.saveSnapshot(profileId, provided(previous, '2026-07-30T09:55:00.000Z'));
+      // Switching away would prune London's forecast because another one arrived later.
+      await repository.saveSnapshot(profileId, provided(getManualLocation('sample.ankara'), '2026-07-30T10:00:00.000Z'));
+    }
+    // Before commit, rollback must work even if the store cannot accept any further city write.
+    const reject = stage === 'during the write' ? "NEW.source = 'manual'" : "NEW.manual_catalog_id = 'place.745044'";
+    await database.execAsync(`CREATE TRIGGER reject_city BEFORE INSERT ON active_locations
+      WHEN ${reject} BEGIN SELECT RAISE(ABORT, 'save failed'); END`);
+    const open = () => new WeatherApplicationController(profileId, {
+      loadRepository: async () => repository,
+      now: () => '2026-07-30T10:00:00.000Z',
+      deviceLocation: {
+        getPermissionState: async () => ({ kind: 'granted', accuracy: 'approximate' }),
+        getCurrentLocation: async () => ({
+          kind: 'success',
+          location: {
+            source: 'device', accuracy: 'approximate', locationKey: 'device:4101:2898',
+            coordinates: { latitudeE2: 4101, longitudeE2: 2898 }, timeZone: 'Europe/Istanbul',
+          },
+        }),
+      },
+    });
+    const controller = open();
+    await controller.initialize();
+    const before = controller.getSnapshot();
+    const started = Promise.withResolvers();
+    const resume = Promise.withResolvers();
+    const transaction = database.withExclusiveTransactionAsync.bind(database);
+    database.withExclusiveTransactionAsync = async (task) => {
+      database.withExclusiveTransactionAsync = transaction;
+      if (stage === 'during the write') {
+        return transaction(async (db) => {
+          started.resolve();
+          await resume.promise;
+          await task(db);
+        });
+      }
+      await transaction(task);
+      started.resolve();
+      await resume.promise;
+    };
+    const lookup = controller.beginDeviceLocationSelection();
+    await started.promise;
+    const pick = controller.selectPlaceSearchResult({
+      id: 'place.745044', displayName: 'İstanbul', region: 'Türkiye',
+      latitudeE2: 4101, longitudeE2: 2898, timeZone: 'Europe/Istanbul',
+    });
+    resume.resolve();
+    await Promise.all([lookup, pick]);
+    const state = controller.getSnapshot();
+    assert.equal(state.locationFlow, 'selection-failed');
+    assert.equal(state.isSelectingLocation, false);
+    assert.deepEqual(state.activeLocation, previous);
+    assert.deepEqual(state.snapshot, before.snapshot);
+    const reopened = open();
+    await reopened.initialize();
+    assert.deepEqual(reopened.getSnapshot().activeLocation, previous);
+    assert.deepEqual(reopened.getSnapshot().snapshot, state.snapshot);
+  });
+}
 
 test('the device location carries the geocode locality, persists it, and stays valid without one', async (t) => {
   assert.equal(deviceLocationDisplayName('  Kadıköy  ', 'İstanbul'), 'Kadıköy');

@@ -179,7 +179,7 @@ export class SqliteWeatherLocalDataSource implements WeatherLocalDataSource {
     return readLocation(this.database, localProfileId);
   }
 
-  async setActiveLocation(record: ActiveLocationRecord): Promise<ActiveLocationRecord> {
+  async setActiveLocation(record: ActiveLocationRecord, isCurrent?: () => boolean): Promise<ActiveLocationRecord> {
     let result: ActiveLocationRecord | null = null;
     await this.database.withExclusiveTransactionAsync(async (transaction) => {
       await transaction.runAsync(
@@ -205,9 +205,18 @@ export class SqliteWeatherLocalDataSource implements WeatherLocalDataSource {
       );
       await pruneSnapshots(transaction, record.localProfileId);
       result = await readLocation(transaction, record.localProfileId);
+      // Roll back the selection and its snapshot pruning together if a city took over.
+      if (isCurrent && !isCurrent()) throw new WeatherDataSourceError();
     });
     if (!result) throw new WeatherDataSourceError();
     return result;
+  }
+
+  async clearDeviceLocation(localProfileId: string, locationKey: string): Promise<void> {
+    await this.database.runAsync(
+      "DELETE FROM active_locations WHERE local_profile_id = ? AND source = 'device' AND location_key = ?",
+      [localProfileId, locationKey],
+    );
   }
 
   getSnapshot(localProfileId: string, locationKey: string): Promise<WeatherSnapshotRecord | null> {

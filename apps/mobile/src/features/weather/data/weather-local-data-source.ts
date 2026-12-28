@@ -5,7 +5,8 @@ import type {
 
 export interface WeatherLocalDataSource {
   getActiveLocation(localProfileId: string): Promise<ActiveLocationRecord | null>;
-  setActiveLocation(record: ActiveLocationRecord): Promise<ActiveLocationRecord>;
+  setActiveLocation(record: ActiveLocationRecord, isCurrent?: () => boolean): Promise<ActiveLocationRecord>;
+  clearDeviceLocation(localProfileId: string, locationKey: string): Promise<void>;
   getSnapshot(localProfileId: string, locationKey: string): Promise<WeatherSnapshotRecord | null>;
   replaceSnapshot(record: WeatherSnapshotRecord): Promise<WeatherSnapshotRecord>;
 }
