@@ -4,7 +4,6 @@ import test from 'node:test';
 
 import { archetypeDayFromRequirements, optionIdSchema, outfitArchetypeIds } from '@kuyara/contracts';
 
-import { messages } from '@/localization/messages';
 import {
   assignedOutfitGarments,
   collectValidOutfits,
@@ -314,10 +313,7 @@ test('a continental spring day still composes three outfits from the bundled cat
   }
 });
 
-test('the rationale grid keeps band-neutral reasons across boundary temperatures', () => {
-  const temperatureLowEn = 'The temperature calls for warmth.';
-  const temperatureLowTr = 'Hava soğuk, daha sıcak giyinmek gerekiyor.';
-
+test('outfits keep the expected reason codes across boundary temperatures', () => {
   for (const temperatureCelsius of [12, 13]) {
     const result = recommendOutfits({
       now: observedAt,
@@ -339,14 +335,6 @@ test('the rationale grid keeps band-neutral reasons across boundary temperatures
       'temperature_low',
       'apparent_temperature_low',
     ]);
-    assert.equal(
-      messages.en.today.requirementReasons.temperature_low,
-      temperatureLowEn,
-    );
-    assert.equal(
-      messages.tr.today.requirementReasons.temperature_low,
-      temperatureLowTr,
-    );
   }
 
   const veryColdDay = recommendOutfits({
@@ -366,14 +354,6 @@ test('the rationale grid keeps band-neutral reasons across boundary temperatures
 
   assert.equal(veryColdDay.status, 'recommended');
   assert.ok(veryColdDay.requirements.reasonCodes.includes('temperature_low'));
-  assert.equal(
-    messages.en.today.requirementReasons.temperature_low,
-    temperatureLowEn,
-  );
-  assert.equal(
-    messages.tr.today.requirementReasons.temperature_low,
-    temperatureLowTr,
-  );
 
   const moderateDay = recommendOutfits({
     now: observedAt,
@@ -404,14 +384,6 @@ test('the rationale grid keeps band-neutral reasons across boundary temperatures
     assert.notEqual(outfit.outerLayer, null, outfit.compositionKey);
     assert.equal(outfit.reasonCodes.includes('thermal_over_protection'), false, outfit.compositionKey);
   }
-  assert.equal(
-    messages.en.today.compositionReasons.thermal_over_protection,
-    'This outfit carries more warmth than the day calls for.',
-  );
-  assert.equal(
-    messages.tr.today.compositionReasons.thermal_over_protection,
-    'Bu kombin günün gerektirdiğinden daha sıcak tutuyor.',
-  );
 
   const mildDay = recommendOutfits({
     now: observedAt,
@@ -434,14 +406,6 @@ test('the rationale grid keeps band-neutral reasons across boundary temperatures
   assert.equal(mildDay.outfits.some(({ archetypeId }) => archetypeId === 'wind_guard'), false);
   assert.ok(mildDay.outfits.some(({ reasonCodes }) =>
     reasonCodes.includes('thermal_over_protection')));
-  assert.equal(
-    messages.en.today.compositionReasons.thermal_over_protection,
-    'This outfit carries more warmth than the day calls for.',
-  );
-  assert.equal(
-    messages.tr.today.compositionReasons.thermal_over_protection,
-    'Bu kombin günün gerektirdiğinden daha sıcak tutuyor.',
-  );
 });
 
 test('every cold and heat pairing across the bands composes three outfits', () => {

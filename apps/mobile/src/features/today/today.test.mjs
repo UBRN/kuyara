@@ -16,21 +16,12 @@ import {
 } from './presentation/today-presentation.ts';
 import { previewPeriod, tomorrowForecastDay } from './application/outfit-detail-state.ts';
 import { recommendOutfits } from '../recommendation/application/recommend-outfits.ts';
-import { clothingRequirementReasonCodes } from '../recommendation/domain/weather-to-clothing-requirements.ts';
 import { messages } from '../../localization/messages.ts';
 import { createKuyaraTheme } from '../../theme/theme.ts';
 import { composeGarmentBoard } from '../../garment-art/compose-garment-board.ts';
 import { getDeviceTimeZone } from '../../domain/intl-format.ts';
 import { formatClockTime, formatLastUpdated } from '../../presentation/format-clock-time.ts';
 
-// The fixture's 20 C rain asks for no warmth, so its strong wind is an optional wish: its
-// reason follows the mandatory water ones and claims no requirement.
-const weatherReasons = [
-  'Likely precipitation requires water protection.',
-  'Drizzle calls for light water protection.',
-  'Rain requires water protection.',
-  'Strong wind makes a wind-resistant layer worth wearing.',
-];
 // `pnpm --filter @kuyara/mobile test` pins the device zone to UTC unless TZ names another;
 // the fixture location is Europe/Istanbul. A freshness label is expected in the device zone,
 // read through the formatter with that zone named, so the run holds in any zone and under
@@ -162,6 +153,15 @@ function loadedPresentation(
   return presentation;
 }
 
+test('outfits explain the weather with garment links without a second list of reasons', () => {
+  for (const language of ['en', 'tr']) {
+    for (const suggestion of loadedPresentation(todayScreenState, language).suggestions) {
+      assert.ok(suggestion.weatherLinks.some(({ cause }) => cause === 'rain'));
+      assert.equal('reasons' in suggestion, false);
+    }
+  }
+});
+
 test('Today converts displayed weather and spoken units to Fahrenheit', () => {
   const presentation = loadedPresentation(todayScreenState, 'en', false, fixtureNow, 'fahrenheit');
   assert.equal(presentation.weather.temperature, '68.0°');
@@ -248,12 +248,6 @@ test('loaded mapping uses localized catalog names, slot order, and no emphasis o
     { slot: 'Outer layer', item: 'Rain jacket', category: 'outerwear', garmentTypeId: 'rain_jacket', changed: false },
     { slot: 'Footwear', item: 'Rain boots', category: 'footwear', garmentTypeId: 'rain_boots', changed: false },
   ]);
-  assert.equal(
-    english.suggestions.every(({ reasons }) =>
-      weatherReasons.every((reason, index) => reasons[index] === reason),
-    ),
-    true,
-  );
 });
 
 test('loaded presentation derives the atmosphere from the device clock, not fetch time', () => {
@@ -370,12 +364,10 @@ test('pieces keep mid layer before outer layer even though the board paints oute
   ]);
 });
 
-test('outfits share weather reasons and each board names its own pieces', () => {
+test('each board names its own pieces in both languages', () => {
   const english = loadedPresentation();
   const turkish = loadedPresentation(todayScreenState, 'tr');
 
-  assert.deepEqual(english.suggestions[0].reasons, weatherReasons);
-  assert.deepEqual(english.suggestions[1].reasons, weatherReasons);
   assert.equal(
     english.suggestions[0].boardAccessibilityLabel,
     'Rain Ready. Blouse, Jeans, Rain jacket, Rain boots.',
@@ -386,7 +378,7 @@ test('outfits share weather reasons and each board names its own pieces', () => 
   );
 });
 
-test('a mandatory requirement explains the outfit before an optional one', () => {
+test('rain leads the weather links on a warm wet day', () => {
   // Warm enough to prefer breathability (optional below 28) and wet enough to require water
   // protection. The derivation lists temperature first, which would explain a rain-led
   // outfit by the heat.
@@ -427,81 +419,7 @@ test('a mandatory requirement explains the outfit before an optional one', () =>
     snapshot: { ...todayScreenState.snapshot, weather, recommendation },
   });
 
-  // The mandatory reasons lead; the two optional ones keep the derivation's order behind them
-  // and read as advice.
-  assert.deepEqual(presentation.suggestions[0].reasons.slice(0, 4), [
-    'Likely precipitation requires water protection.',
-    'Rain requires water protection.',
-    'Warmer hours make breathable clothing a good choice.',
-    'It may feel warm enough that breathable clothing is a good choice.',
-  ]);
-});
-
-test('strong wind says it requires wind protection only on a day that makes it mandatory', () => {
-  const windyAt = (temperatureCelsius) => {
-    const measurements = {
-      temperatureCelsius,
-      apparentTemperatureCelsius: temperatureCelsius,
-      condition: 'clear',
-      precipitationProbability: 0,
-      windSpeedMetersPerSecond: 10,
-    };
-    const weather = {
-      ...todayWeatherSnapshot,
-      current: { ...todayWeatherSnapshot.current, ...measurements },
-      minimumTemperatureCelsius: temperatureCelsius - 1,
-      maximumTemperatureCelsius: temperatureCelsius + 1,
-      hourly: [{ ...todayWeatherSnapshot.hourly[0], ...measurements, forecastAt: '2026-08-13T07:00:00.000Z' }],
-    };
-    const recommendation = recommendOutfits({
-      snapshot: weather,
-      now: todayWeatherSnapshot.current.observedAt,
-      clothingPreference: 'womens',
-      dayVariant: 0,
-    });
-    const state = { ...todayScreenState, snapshot: { ...todayScreenState.snapshot, weather, recommendation } };
-    return [loadedPresentation(state), loadedPresentation(state, 'tr')]
-      .map(({ suggestions }) => suggestions[0].reasons);
-  };
-
-  const [coldEn, coldTr] = windyAt(10);
-  assert.ok(coldEn.includes('Strong wind requires wind protection.'), coldEn.join(' | '));
-  assert.ok(coldTr.includes('Rüzgâr kuvvetli, rüzgâr koruması gerekiyor.'), coldTr.join(' | '));
-  const [warmEn, warmTr] = windyAt(22);
-  assert.equal(warmEn[0], 'Strong wind makes a wind-resistant layer worth wearing.');
-  assert.equal(warmTr[0], 'Rüzgâr kuvvetli, rüzgâr geçirmeyen bir katman iyi olur.');
-  assert.equal(warmEn.includes('Strong wind requires wind protection.'), false);
-  assert.equal(warmTr.includes('Rüzgâr kuvvetli, rüzgâr koruması gerekiyor.'), false);
-});
-
-// A reason carried only by optional requirements is advice: whatever the code, its sentence
-// comes from the optional set and never says the outfit requires or needs anything.
-test('every reason claims a requirement only when a mandatory requirement carries it', () => {
-  const requirementWords = { en: /\brequire|\bcalls? for\b|\bneed/i, tr: /gerek/i };
-  const { recommendation, weather } = todayScreenState.snapshot;
-  for (const code of clothingRequirementReasonCodes) {
-    for (const priority of ['mandatory', 'optional']) {
-      const requirements = {
-        requirements: [{ kind: 'thermal', minimum: 'light', priority, reasonCodes: [code] }],
-        reasonCodes: [code],
-      };
-      const state = { ...todayScreenState, snapshot: { ...todayScreenState.snapshot,
-        recommendation: { ...recommendation, requirements } } };
-      for (const language of ['en', 'tr']) {
-        const copy = messages[language].today;
-        const [sentence] = loadedPresentation(state, language).suggestions[0].reasons;
-        const expected = priority === 'mandatory'
-          ? copy.requirementReasons[code]
-          : copy.optionalRequirementReasons?.[code];
-        assert.equal(sentence, expected, `${code} ${priority} ${language}`);
-        if (priority === 'optional') {
-          assert.doesNotMatch(sentence, requirementWords[language], `${code} ${language}`);
-        }
-      }
-    }
-  }
-  assert.ok(weather.maximumTemperatureCelsius - weather.minimumTemperatureCelsius < 8,
-    'the fixture day adds no wide-range reason of its own');
+  assert.equal(presentation.suggestions[0].weatherLinks[0].cause, 'rain');
 });
 
 test('the unavailable branch offers a retry and says when the cause is being offline', () => {
@@ -548,8 +466,6 @@ test('the unavailable branch offers a retry and says when the cause is being off
   assert.equal(noLocation.actionLabel, 'Choose a location');
 });
 
-// A day whose measurements ask for nothing: no clothing requirement is derived, and the
-// rationale falls through to the sentence that says exactly that.
 const mildMeasurements = {
   temperatureCelsius: 20,
   apparentTemperatureCelsius: 20,
@@ -565,7 +481,7 @@ const mildWeather = {
   hourly: [{ ...todayWeatherSnapshot.hourly[0], ...mildMeasurements }],
 };
 
-function mildPresentation(weather, now, language = 'en') {
+function mildPresentation(weather, now) {
   const recommendation = recommendOutfits({
     snapshot: weather,
     now,
@@ -580,13 +496,11 @@ function mildPresentation(weather, now, language = 'en') {
     presentation: loadedPresentation({
       ...todayScreenState,
       snapshot: { ...todayScreenState.snapshot, weather, recommendation },
-    }, language),
+    }),
   };
 }
 
-test('a mild day falls back to the deterministic status sentence', () => {
-  // A mild day derives no requirement and therefore no reason code, so the rationale line
-  // would render empty without the sentence that names the absence.
+test('a mild day links no weather to the outfit', () => {
   const liveForecast = {
     ...mildWeather,
     hourly: [{ ...mildWeather.hourly[0], forecastAt: '2026-08-13T07:00:00.000Z' }],
@@ -597,44 +511,7 @@ test('a mild day falls back to the deterministic status sentence', () => {
   assert.equal(recommendation.outfits[0].penaltyPoints, 0);
   assert.deepEqual(recommendation.requirements.reasonCodes, []);
   assert.deepEqual(recommendation.outfits[0].reasonCodes, []);
-  assert.deepEqual(presentation.suggestions[0].reasons, [
-    'Nothing in the weather ahead asks for special protection.',
-  ]);
-  assert.deepEqual(
-    mildPresentation(liveForecast, now, 'tr').presentation.suggestions[0].reasons,
-    ['Havada özel bir koruma isteyen bir şey yok.'],
-  );
-});
-
-test('a wide day spread shows its reason for a stored or AI-chosen result as it does for a fresh one', () => {
-  // 13 to 24 C spread over a mild 20 C window: no requirement carries `daily_range_wide`,
-  // so a result rebuilt from its requirements (a restart, an AI or on-device answer) has
-  // lost the one code derivation added globally, and the day's own spread must restore it.
-  const wide = {
-    ...mildWeather,
-    minimumTemperatureCelsius: 13,
-    maximumTemperatureCelsius: 24,
-    hourly: [{ ...mildWeather.hourly[0], forecastAt: '2026-08-13T07:00:00.000Z' }],
-  };
-  const now = todayWeatherSnapshot.current.observedAt;
-  const { recommendation, presentation: fresh } = mildPresentation(wide, now);
-  assert.deepEqual(recommendation.requirements.reasonCodes, ['daily_range_wide']);
-  // No requirement carries it, so it is advice.
-  const sentence = 'A wide temperature range makes layers you can adjust worth wearing.';
-  assert.deepEqual(fresh.suggestions[0].reasons, [sentence]);
-
-  const restored = loadedPresentation({
-    ...todayScreenState,
-    snapshot: {
-      ...todayScreenState.snapshot,
-      weather: wide,
-      recommendation: {
-        ...recommendation,
-        requirements: { ...recommendation.requirements, reasonCodes: [] },
-      },
-    },
-  });
-  assert.deepEqual(restored.suggestions[0].reasons, [sentence]);
+  assert.deepEqual(presentation.suggestions[0].weatherLinks, []);
 });
 
 // ADR 0034 section 4: the two AI modes badge themselves, each with its own mode so the

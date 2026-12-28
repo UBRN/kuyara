@@ -414,9 +414,6 @@ describe.each(['en', 'tr'] as const)('%s loaded Today', (language) => {
     expect(within(result.getByTestId('today-top-row')).getByText('Istanbul')).toBeOnTheScreen();
     expect(rowAlignment(within(result.getByTestId('today-top-row')).getByText('Istanbul'))).toBe('flex-start');
     expect(result.queryByTestId('today-rationale')).not.toBeOnTheScreen();
-    for (const reason of primary.reasons) {
-      expect(result.queryByText(reason)).not.toBeOnTheScreen();
-    }
     expect(within(result.getByTestId('today-provenance')).getByTestId('today-freshness'))
       .toHaveTextContent(presentation.header.freshness);
     // ADR 0034 section 4: a settled deterministic result carries no badge at all, and no

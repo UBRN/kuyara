@@ -1,13 +1,11 @@
 import type {
   AccessoryOutfitSlot,
-  OutfitCompositionReasonCode,
   OutfitSlot,
 } from '@/features/recommendation/domain/outfit-composition';
 import type { RemovableSlot, SwappableSlot } from '@/features/recommendation/domain/manual-mix';
 import type { PreviewPeriod } from '@/features/today/application/outfit-detail-state';
 import type { OutfitRatingReason } from '@/features/today/domain/outfit-rating';
 import type { RecommendationPhase } from '@/features/recommendation/application/recommendation-application-controller';
-import type { ClothingRequirementReasonCode } from '@/features/recommendation/domain/weather-to-clothing-requirements';
 import type { WeatherCause } from '@/features/recommendation/domain/weather-causes';
 import type { WeatherAlertOfferReason } from '@/features/notifications/domain/weather-alert-offer';
 import type {
@@ -336,14 +334,6 @@ export type TodayMessages = Readonly<{
   requirementNames: Readonly<Record<TodayRequirementName, string>>;
   requirementRow: (values: { requirement: string; garments: readonly string[] }) => string;
   requirementTradeoffRow: (values: { requirement: string; garments: readonly string[] }) => string;
-  requirementReasons: Readonly<Record<ClothingRequirementReasonCode, string>>;
-  /**
-   * The same reasons when only optional requirements carry them: advice, never a claim that
-   * the outfit requires or needs anything.
-   */
-  optionalRequirementReasons: Readonly<Record<ClothingRequirementReasonCode, string>>;
-  compositionReasons: Readonly<Record<OutfitCompositionReasonCode, string>>;
-  mildWeatherRationale: string;
   /**
    * The one sentence under the rationale saying what the day itself does. The hour-carrying
    * states take an already-formatted time token, never a translated fragment.

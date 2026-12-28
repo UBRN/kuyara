@@ -191,23 +191,6 @@ export function isWideDailyRange(minimumCelsius: number, maximumCelsius: number)
   return maximumCelsius - minimumCelsius >= 8;
 }
 
-/**
- * Derivation adds `daily_range_wide` to the requirements' reason codes even when no single
- * requirement carries it (a mild 20 C window inside a 13 to 24 C day), but a stored or
- * AI-chosen result rebuilds the codes from its requirements alone and loses that one. This
- * restores it from the day's spread, in derivation's own order, and changes nothing when the
- * code is already there.
- */
-export function withDailyRangeReason(
-  reasonCodes: readonly ClothingRequirementReasonCode[],
-  minimumCelsius: number,
-  maximumCelsius: number,
-): readonly ClothingRequirementReasonCode[] {
-  return isWideDailyRange(minimumCelsius, maximumCelsius) && !reasonCodes.includes('daily_range_wide')
-    ? uniqueInRankOrder([...reasonCodes, 'daily_range_wide'], reasonOrder)
-    : reasonCodes;
-}
-
 export function requirementKey(requirement: ClothingRequirement): string {
   return requirement.kind === 'water_protection' ||
       requirement.kind === 'extremity_cover'

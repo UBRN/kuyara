@@ -30,10 +30,6 @@ import {
   type OutfitCoverage,
 } from '@/features/recommendation/domain/outfit-coverage';
 import { weatherCauseLinks, type WeatherCause } from '@/features/recommendation/domain/weather-causes';
-import {
-  withDailyRangeReason,
-  type ClothingRequirements,
-} from '@/features/recommendation/domain/weather-to-clothing-requirements';
 import type {
   GarmentTypeId,
   StructuralCategory,
@@ -145,7 +141,6 @@ export type LoadedOutfitPresentation = Readonly<{
   boardAccessibilityLabel: string;
   accessories: readonly LocalizedOutfitAccessory[];
   accessoriesAccessibilityLabel: string;
-  reasons: readonly string[];
   requirementRows: readonly LocalizedRequirementRow[];
   /** Empty when no weather requirement put a piece in the outfit (mild weather). */
   weatherLinks: readonly LocalizedWeatherLink[];
@@ -497,7 +492,6 @@ export function outfitBoardPieces(outfit: OutfitCandidate): LoadedOutfitPresenta
 
 function localizeOutfit(
   outfit: RecommendedOutfit,
-  weatherReasons: readonly string[],
   language: SupportedLanguage,
   dayKind: DayKind,
   paletteDay: GarmentPaletteDay,
@@ -539,14 +533,6 @@ function localizeOutfit(
   const archetype = archetypeLabel(messages.recommendation, outfit.archetypeId, dayKind);
   const changed = changedSlots.length > 0;
   const title = changed ? copy.manualMix.title : archetype;
-  const composedReasons = [
-    ...weatherReasons,
-    ...outfit.reasonCodes.map((reason) => copy.compositionReasons[reason]),
-  ];
-  // Detail still needs a reason even when mild weather derives no clothing requirement.
-  const reasons = composedReasons.length > 0
-    ? composedReasons
-    : [copy.mildWeatherRationale];
   const pieceNamesByCandidateKey = new Map(
     assigned.map(({ garment }, assignedIndex) => [garment.candidateKey, pieces[assignedIndex].item]),
   );
@@ -617,7 +603,6 @@ function localizeOutfit(
     accessoriesAccessibilityLabel: accessories.length > 0
       ? copy.finishingTouchesAccessibilityLabel(accessories.map(({ item }) => item))
       : '',
-    reasons,
     requirementRows,
     weatherLinks,
   };
@@ -696,26 +681,6 @@ function requirementNameKey(
   return requirement.target === 'body'
     ? 'body_water_protection'
     : 'footwear_water_protection';
-}
-
-// Detail leads with mandatory requirements, then keeps the derivation's own order. A reason
-// no mandatory requirement carries is advice, and its sentence says so.
-function reasonSentencesByPriority(
-  requirements: ClothingRequirements,
-  copy: TodayMessages,
-): readonly string[] {
-  const mandatory = new Set(
-    requirements.requirements
-      .filter(({ priority }) => priority === 'mandatory')
-      .flatMap(({ reasonCodes }) => reasonCodes),
-  );
-
-  return [
-    ...requirements.reasonCodes.filter((code) => mandatory.has(code))
-      .map((code) => copy.requirementReasons[code]),
-    ...requirements.reasonCodes.filter((code) => !mandatory.has(code))
-      .map((code) => copy.optionalRequirementReasons[code]),
-  ];
 }
 
 export type TomorrowPreviewPresentation = Readonly<{
@@ -875,16 +840,6 @@ function createLoadedPresentation(
   const isStale = snapshot.freshness === 'stale';
   const conditionCode = day?.condition ?? current.condition;
   const condition = weatherCopy.conditions[conditionCode];
-  // A stored or AI-chosen result rebuilds its reason codes from the requirements alone, so
-  // the day's own spread supplies the wide-range one that no requirement carries.
-  const weatherReasons = reasonSentencesByPriority({
-    ...snapshot.recommendation.requirements,
-    reasonCodes: withDailyRangeReason(
-      snapshot.recommendation.requirements.reasonCodes,
-      day?.minimumTemperatureCelsius ?? weather.minimumTemperatureCelsius,
-      day?.maximumTemperatureCelsius ?? weather.maximumTemperatureCelsius,
-    ),
-  }, copy);
   const outfits =
     snapshot.recommendation.status === 'recommended'
       ? snapshot.recommendation.outfits
@@ -896,14 +851,14 @@ function createLoadedPresentation(
   const suggestions = outfits.map((outfit) =>
     manual && (manual.changedSlots.length > 0 || manual.original) && outfit.optionId === manual.optionId
       // The changed or composed outfit stands in the opened option's place and keeps its id.
-      ? { ...localizeOutfit(manual.outfit, weatherReasons, language, dayKind, paletteDay,
+      ? { ...localizeOutfit(manual.outfit, language, dayKind, paletteDay,
         { original: manual.original ?? outfit, changedSlots: manual.changedSlots, pieceColors: manual.pieceColors }),
       id: outfit.optionId }
-      : localizeOutfit(outfit, weatherReasons, language, dayKind, paletteDay),
+      : localizeOutfit(outfit, language, dayKind, paletteDay),
   );
   const ideas = snapshot.moreIdeas ?? [];
   const moreIdeas = ideas.map((outfit) =>
-    localizeOutfit(outfit, weatherReasons, language, dayKind, paletteDay));
+    localizeOutfit(outfit, language, dayKind, paletteDay));
   // ADR 0034 section 4: the on-device badge appears only when the stored mode is
   // `on-device-ai`, so the words never advertise a tier that did not produce this result,
   // and a settled deterministic result carries no badge at all, because the absence of the
