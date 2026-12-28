@@ -584,6 +584,7 @@ export function createAccountSessionManager({
         }
         // This exchange stored its own session over any abandoned one.
         orphaned = false;
+        sessionUnread = false;
         identity = session;
         awaitingConsent = provider;
         update({ session: showIdentity(session) });
