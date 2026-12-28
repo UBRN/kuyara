@@ -197,6 +197,14 @@ test('the native permission files read the way the copy rules say, with the same
   assert.equal(offenders('tr', /Gardırop fotoğrafı çek/).filter((hit) => hit.startsWith('tr.json')).length, 1);
 });
 
+// The motion key exists only because the location package links CoreMotion; no code asks for
+// motion data, so the prompt says that rather than claiming a use the app does not make.
+test('the motion permission prompt says kuyara does not use motion data', () => {
+  const prompt = (language) => JSON.parse(readFileSync(NATIVE_FILES[language], 'utf8')).ios.NSMotionUsageDescription;
+  assert.match(prompt('en'), /^kuyara does not use motion data\b/);
+  assert.match(prompt('tr'), /^kuyara hareket verilerini kullanmaz\b/);
+});
+
 // The expo plugins write the English prompt into Info.plist as the base value and the locale
 // files override it per language, so the two must say the same thing.
 test('the app.json permission prompts equal the English native file', () => {
