@@ -223,8 +223,10 @@ istektir, senin hakkında tutulan bir kayıt değildir:
 
 - **kuyara'nın sunucusu.** Sunucu Cloudflare'da (Cloudflare, Inc., ABD) çalışır. Cloudflare,
   uygulamanın sunucuya gönderdiği her isteği IP adresinle birlikte kuyara adına işler. Sunucu
-  IP adresini yalnız bir adresin dakikada kaç istek yapabileceğini sınırlamak, yani kötüye
-  kullanıma karşı korunmak için kullanır ve loglamaz.
+  kötüye kullanımı önlemek için istek sayısını sınırlar. IP adresini yalnızca bu amaçla
+  kullanır ve işlem kayıtlarına yazmaz. Dakikalık sınır tek bir adres için geçerli olabilir.
+  Bazı durumlarda aynı ağdaki birden fazla adres bu sınırı paylaşır. Bir adresten 10 saniyede
+  20'den fazla istek gelirse Cloudflare o adresten gelen istekleri 10 saniye boyunca engelleyebilir.
 - **Hava durumu.** Sunucu, seçtiğin konumu derecenin yüzde birine yuvarlanmış olarak
   (yaklaşık bir kilometre) ve saat dilimiyle birlikte alır, bununla tahmini bir hava
   durumu sağlayıcısından (Apple WeatherKit, Open-Meteo veya OpenWeather) çeker ve geri

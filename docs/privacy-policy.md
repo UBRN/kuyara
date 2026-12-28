@@ -221,8 +221,10 @@ calls weather and AI providers. This is a live request, not a record of you:
 
 - **kuyara's server.** The server runs on Cloudflare (Cloudflare, Inc., USA), which processes
   every request the app sends to it on kuyara's behalf, including your IP address. The server
-  uses the IP address only to limit how many requests one address can make per minute, as
-  protection against abuse, and does not log it.
+  limits requests to prevent abuse. It uses your IP address only for this purpose and does
+  not log it. The limit per minute can apply to a single address. In some cases, several
+  addresses on the same network share that limit. If more than 20 requests come from one
+  address in 10 seconds, Cloudflare can block requests from that address for 10 seconds.
 - **Weather.** The server receives your chosen location rounded to a hundredth of a degree
   (roughly one kilometre) and its time zone, uses them to fetch the forecast from a
   weather provider (Apple WeatherKit, Open-Meteo or OpenWeather), and returns it. The
