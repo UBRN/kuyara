@@ -114,9 +114,6 @@ function createHarness({
       if (key === snapshotReadFailureFor) throw new Error('snapshot read failed');
       return byKey.get(key) ?? null;
     },
-    async getRetainedSnapshot(_profile, activeKey) {
-      return [...byKey.values()].find((snapshot) => snapshot.locationKey !== activeKey) ?? null;
-    },
     async saveSnapshot(_profile, provided) {
       const saved = { ...provided, id: `saved-${calls.provider}`, localProfileId: profileId };
       byKey.set(saved.locationKey, saved);

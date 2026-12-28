@@ -29,7 +29,6 @@ import {
   isSameWeatherLocation,
   manualLocationKey,
   normalizeCoordinates,
-  showsSnapshotForLocation,
   weatherFreshness,
   type ActiveLocation,
   type DeviceActiveLocation,
@@ -277,7 +276,7 @@ export class WeatherApplicationController {
     );
   };
 
-  private revalidated(state: Pick<WeatherReadyState, 'snapshot' | 'activeLocation'>): Readonly<{
+  private revalidated(state: WeatherReadyState): Readonly<{
     snapshot: WeatherSnapshot | null;
     freshness: WeatherFreshness | null;
   }> {
@@ -364,13 +363,11 @@ export class WeatherApplicationController {
         this.repository.getActiveLocation(this.localProfileId),
         this.dependencies.deviceLocation.getPermissionState(),
       ]);
-      let loaded = activeLocation ? await this.loadMatchingSnapshot(activeLocation) : null;
-      if (!loaded && activeLocation?.source === 'device') {
-        const retained = await this.repository.getRetainedSnapshot(this.localProfileId, activeLocation.locationKey)
-          .catch(() => null);
-        if (retained && showsSnapshotForLocation(retained, activeLocation)) loaded = retained;
-      }
-      const { snapshot, freshness } = this.revalidated({ activeLocation, snapshot: loaded });
+      const loadedSnapshot = activeLocation ? await this.loadMatchingSnapshot(activeLocation) : null;
+      const loadedFreshness = loadedSnapshot
+        ? cachedWeatherFreshness(loadedSnapshot.fetchedAt, this.dependencies.now()) : null;
+      const snapshot = loadedFreshness === 'invalid' ? null : loadedSnapshot;
+      const freshness = loadedFreshness === 'invalid' ? null : loadedFreshness;
       this.setReady({
         status: 'ready', activeLocation, snapshot,
         freshness,
@@ -380,7 +377,7 @@ export class WeatherApplicationController {
       if (activeLocation && freshness !== 'fresh') {
         void this.refreshLocation(
           activeLocation,
-          activeLocationSnapshot(snapshot, activeLocation) ? 'automatic_stale' : 'automatic_no_cache',
+          snapshot ? 'automatic_stale' : 'automatic_no_cache',
         );
       }
     } catch {
