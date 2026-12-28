@@ -1,7 +1,7 @@
 {
   "name": "@kuyara/mobile",
   "main": "./index.js",
-  "version": "0.1.20261227",
+  "version": "0.1.20261228",
   "dependencies": {
     "@expo/ui": "~58.2.1",
     "@kuyara/contracts": "workspace:*",
