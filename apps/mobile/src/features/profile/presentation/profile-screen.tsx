@@ -114,6 +114,7 @@ function CategoryCell({
                 garmentTypeId={newest.garmentTypeId}
                 size={CELL_DRAWING_SIZE * scale}
                 testID={`profile-category-${category}-drawing`}
+                wanted={newest.entryState === 'wanted'}
               />
             ) : (
               <GarmentSlotGlyph

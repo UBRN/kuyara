@@ -64,7 +64,8 @@ Top to bottom, the populated screen is:
    appearance a category holding pieces stands on the garment plate instead, while an empty
    or loading one stays on the dark `surfaceMuted` tile, so only the filled categories and
    the rack read as light plates), holding the
-   category's newest owned piece drawn in its colour (the category glyph in
+   category's newest owned piece drawn in its colour (its newest wanted piece, with the
+   wanted dashed edge, when nothing there is owned; the category glyph in
    `textSecondary` when the category is empty) and its count at `title` in tabular
    figures, then the category name at `caption` in `textSecondary`, 4 below. Every
    applicable category shows; counts are owned plus wanted, derived from the records, and a

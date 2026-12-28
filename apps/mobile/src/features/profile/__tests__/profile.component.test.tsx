@@ -568,6 +568,25 @@ test('a cell draws its newest owned piece, and a legacy or empty category its gl
   expect(result.queryByTestId('profile-category-footwear-drawing', hidden)).toBeNull();
 });
 
+// A category holding only wanted pieces draws its newest wanted one with the dashed edge the
+// rack and the Closet tiles give a wanted piece, so it never reads as owned.
+test('a cell drawing a wanted piece draws it with the wanted dashed edge', async () => {
+  const hidden = { includeHiddenElements: true };
+  const dashedEdges = async (entryState: WardrobeItem['entryState']) => {
+    const beanie = itemWithId('accessory', { garmentTypeId: 'beanie', category: 'accessory', entryState });
+    const result = await render(
+      <TestProviders items={[baseItem, beanie]}>
+        <ProfileScreen onAddPiece={() => undefined} onOpenCategory={() => undefined} onOpenHistory={() => undefined} onOpenWardrobe={() => undefined} />
+      </TestProviders>,
+    );
+    const drawing = result.getByTestId('profile-category-accessory-drawing', hidden);
+    const count = drawing.queryAll((node) => node.props.strokeDasharray != null && node.props.d != null).length;
+    await result.unmount();
+    return count;
+  };
+  expect(await dashedEdges('wanted')).toBeGreaterThan(await dashedEdges('owned'));
+});
+
 // Phase 8: Profile offers the tour its Closet heading, rack and History row, unchanged.
 test('Profile registers the Closet heading, the rack and the History row for the tour', async () => {
   const registry = new TourTargetRegistry();

@@ -154,6 +154,7 @@ export function GarmentDrawing({
   roles,
   colorFamily = null,
   colorChoice = null,
+  wanted = false,
   testID,
 }: Readonly<{
   garmentTypeId: GarmentTypeId;
@@ -164,6 +165,8 @@ export function GarmentDrawing({
   colorFamily?: ColorFamily | null;
   /** A Closet piece's own colour choice (O8), for the edit surfaces only. */
   colorChoice?: ClosetColorChoice | null;
+  /** A wanted Closet piece draws its ink edge dashed (O9). */
+  wanted?: boolean;
   testID: string;
 }>) {
   const { colors } = useKuyaraTheme();
@@ -180,6 +183,7 @@ export function GarmentDrawing({
         roles={roles}
         silhouette={silhouettes[silhouetteId]}
         testID={testID}
+        wanted={wanted}
         width={size}
       />
     );
