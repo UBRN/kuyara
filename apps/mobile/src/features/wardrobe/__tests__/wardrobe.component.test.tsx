@@ -2306,6 +2306,16 @@ test('an initial phrase shows in the field and fills the type and colour on arri
   expect(onCreate).not.toHaveBeenCalled();
 });
 
+test('return on an unchanged Siri phrase keeps the colour picked after it arrived', async () => {
+  const result = await render(<CreateForm clothingPreference="mens" initialPhrase="lacivert gömlek" />);
+  expect(result.getByTestId('wardrobe-color-navy').props.accessibilityState.selected).toBe(true);
+
+  await fireEvent.press(result.getByTestId('wardrobe-color-black'));
+  await fireEvent(result.getByTestId(PHRASE), 'submitEditing');
+
+  expect(result.getByTestId('wardrobe-color-black').props.accessibilityState.selected).toBe(true);
+});
+
 test('a new initial phrase replaces the field and fills the form again', async () => {
   jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation(() => undefined);
   const result = await render(<CreateForm clothingPreference="mens" initialPhrase="lacivert keten gömlek" />);

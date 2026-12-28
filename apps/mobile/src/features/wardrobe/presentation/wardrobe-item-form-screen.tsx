@@ -653,7 +653,7 @@ export function WardrobeItemFormScreen({
                   setPhraseProblem(null);
                 }}
                 onBlur={applyPendingPhrase}
-                onSubmitEditing={() => applyPhrase(null)}
+                onSubmitEditing={applyPendingPhrase}
                 placeholder={copy.phrasePlaceholder}
                 placeholderTextColor={theme.colors.textSecondary}
                 returnKeyType="done"
