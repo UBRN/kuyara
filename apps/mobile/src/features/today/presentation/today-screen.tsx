@@ -38,6 +38,7 @@ import {
   tomorrowStrip,
 } from '@/features/today/application/today-surface';
 import type { PaintedColors } from '@/features/today/application/piece-colors';
+import { previewPeriod } from '@/features/today/application/outfit-detail-state';
 import { paletteBasisOf } from '@/features/today/application/today-state';
 import type { TodayScreenState } from '@/features/today/model';
 import { useWornToday } from '@/features/today/application/use-worn-today';
@@ -147,7 +148,7 @@ export function TodayScreen(props: TodayScreenProps) {
   const application = use(RecommendationApplicationContext);
   const weather = useWeatherApplication();
   const { hour12 } = useLocalization();
-  const now = useForegroundClock();
+  const now = useForegroundClock(undefined, application?.tomorrowSetTo);
   const recommendationState = application?.state.status === 'ready' ? application.state : null;
   const runwayActive = recommendationState?.showFirstGenerationOverlay ?? false;
   // The outfit's rise waits until the runway has left the screen, so the arrival is seen.
@@ -515,6 +516,9 @@ function TodayScreenContent({
   const tomorrowRow = tomorrowStrip(tomorrow, onOpenTomorrowDetail);
   // A re-ask already set tomorrow to a day type the preview does not fit: one line says so.
   const tomorrowSetTo = primary && !tomorrowRow ? recommendationApplication?.tomorrowSetTo ?? null : null;
+  const tomorrowDayKey = recommendationApplication?.tomorrowDayKey;
+  const setPeriod = tomorrowSetTo && tomorrowWeather && tomorrowDayKey
+    ? previewPeriod(now, tomorrowWeather.timeZone, tomorrowDayKey) : 'tomorrow';
 
   return (
     <Screen
@@ -661,7 +665,7 @@ function TodayScreenContent({
         ) : tomorrowSetTo ? (
           <AppText colorRole="textSecondary" style={styles.tomorrowSet} testID="today-tomorrow-set"
             variant="caption">
-            {copy.tomorrow.set[tomorrowSetTo]}
+            {copy.tomorrow.labels[setPeriod].set[tomorrowSetTo]}
           </AppText>
         ) : null}
 

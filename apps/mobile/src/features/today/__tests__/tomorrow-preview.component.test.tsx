@@ -79,6 +79,7 @@ function screen(
     state: { status: 'ready', snapshot: null, isRefreshing: false, lastFailure: null, phase: null,
       exhausted: false, showFirstGenerationOverlay: false },
     tomorrowPreview,
+    tomorrowDayKey: tomorrowRow.dateKey,
     tomorrowSetTo,
   } as unknown as RecommendationApplicationValue;
   return (
@@ -144,4 +145,21 @@ test.each([
   expect(result.getByTestId('today-tomorrow-set')).toHaveTextContent(line);
   expect(result.getAllByTestId(/^today-(tomorrow-set|outfit-list|ask-again)$/).map(({ props }) => props.testID))
     .toEqual(['today-outfit-list', 'today-tomorrow-set', 'today-ask-again']);
+});
+
+test.each([
+  ['en', '2026-08-13T21:00:00.000Z', 'This morning’s outfit will be Formal.'],
+  ['tr', '2026-08-14T00:59:00.000Z', 'Bu sabah için Resmî seçildi.'],
+  ['en', '2026-08-14T01:00:00.000Z', 'Today’s outfit will be Formal.'],
+  ['tr', '2026-08-14T01:00:00.000Z', 'Bugün için Resmî seçildi.'],
+] as const)('%s: the confirmation follows the place’s clock at %s even without a forecast row', async (
+  language, instant, line,
+) => {
+  const clock = jest.spyOn(Date, 'now').mockReturnValue(Date.parse(instant));
+  try {
+    const result = await render(screen(language, null, [], jest.fn(), 'formal'));
+    expect(result.getByTestId('today-tomorrow-set')).toHaveTextContent(line);
+  } finally {
+    clock.mockRestore();
+  }
 });
