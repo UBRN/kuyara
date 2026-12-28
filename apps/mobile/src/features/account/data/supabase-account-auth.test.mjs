@@ -176,6 +176,66 @@ test('adding Google links the identity with its ID token and nonce, and an ident
   await assert.rejects(auth.addProvider('google'), (error) => error instanceof AccountProviderError && error.code === 'identityTaken');
 });
 
+async function signOutDuringLink() {
+  const sent = Promise.withResolvers();
+  const reply = Promise.withResolvers();
+  const { auth, store } = googleAuth((request) => {
+    if (!request.body?.link_identity) return { body: tokenResponse() };
+    sent.resolve();
+    return reply.promise;
+  });
+  await auth.signIn('apple');
+  const adding = auth.addProvider('google').catch((error) => error.code);
+  await sent.promise;
+  await auth.signOut();
+  assert.equal(store.has(storageKey), false);
+  return { auth, store, finishLink: () => {
+    reply.resolve({ body: tokenResponse({ providers: ['apple', 'google'], n: 2 }) });
+    return adding;
+  } };
+}
+
+test('a link response after sign-out leaves no session to restore on launch', async () => {
+  const { auth, store, finishLink } = await signOutDuringLink();
+  const outcome = await finishLink();
+  assert.equal(store.has(storageKey), false);
+  assert.equal(await auth.currentSession(), null);
+  assert.equal(outcome, 'cancelled');
+});
+
+test('a link response after sign-out cannot replace the next sign-in to the same account', async () => {
+  const { auth, finishLink } = await signOutDuringLink();
+  const signingIn = auth.signIn('apple');
+  await new Promise((resolve) => setImmediate(resolve));
+  await finishLink();
+  const session = await signingIn;
+  assert.deepEqual(await auth.currentSession(), session);
+});
+
+test('a provider prompt completed after sign-out cannot link to the next session', async () => {
+  const prompt = Promise.withResolvers();
+  const { auth, requests } = googleAuth(() => ({ body: tokenResponse() }), google({ idToken: () => prompt.promise }));
+  await auth.signIn('apple');
+  const adding = auth.addProvider('google');
+  await auth.signOut();
+  await auth.signIn('apple');
+  prompt.resolve({ idToken: googleToken(), accessToken: 'google-access-token' });
+  await assert.rejects(adding, (error) => error.code === 'cancelled');
+  assert.equal(requests.some(({ body }) => body?.link_identity), false);
+});
+
+test('a link started while sign-out is pending cannot restore the ended session', async () => {
+  const prompt = Promise.withResolvers();
+  const { auth, store } = googleAuth(() => ({ body: tokenResponse() }), google({ idToken: () => prompt.promise }));
+  await auth.signIn('apple');
+  const signingOut = auth.signOut();
+  const adding = auth.addProvider('google').catch((error) => error.code);
+  await signingOut;
+  prompt.resolve({ idToken: googleToken(), accessToken: 'google-access-token' });
+  await adding;
+  assert.equal(store.has(storageKey), false);
+});
+
 test('deleting a Google account re-authenticates with Google, sends no Apple code, and a cancel stops it before any token', async () => {
   const session = (n) => tokenResponse({ providers: ['google'], primary: 'google', n });
   const { auth, google: googleFake, requests } = googleAuth((request) => ({ body: session(request.grant === 'refresh_token' ? 7 : 1) }));
