@@ -5,16 +5,28 @@ import { resolveProductAnalyticsConfiguration } from './product-analytics-config
 
 const enabled = {
   apiKey: 'phc_publishable_key',
-  host: 'https://analytics.example.com',
+  host: 'https://eu.i.posthog.com',
   isDevelopment: false,
 };
 
-test('a key and an https origin enable the provider', () => {
+test('a key and the EU ingestion origin enable the provider', () => {
   assert.deepEqual(resolveProductAnalyticsConfiguration(enabled), {
     kind: 'enabled',
     apiKey: 'phc_publishable_key',
-    host: 'https://analytics.example.com',
+    host: 'https://eu.i.posthog.com',
   });
+});
+
+// The privacy policy names PostHog Cloud EU in Frankfurt (ADR 0033 section 5), so a release
+// build pointed at any other origin, the US cloud included, sends nothing.
+test('a release build accepts only the EU ingestion origin', () => {
+  for (const host of ['https://us.i.posthog.com', 'https://analytics.example.com', 'https://eu.posthog.com']) {
+    assert.equal(resolveProductAnalyticsConfiguration({ ...enabled, host }).kind, 'disabled', host);
+  }
+  assert.equal(
+    resolveProductAnalyticsConfiguration({ ...enabled, host: 'https://analytics.example.com', isDevelopment: true }).host,
+    'https://analytics.example.com',
+  );
 });
 
 test('a missing, blank, or hostless key leaves analytics disabled without throwing', () => {

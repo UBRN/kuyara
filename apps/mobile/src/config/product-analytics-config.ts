@@ -14,6 +14,9 @@ type Provider =
 
 export type ProductAnalyticsConfiguration = Provider;
 
+// The one region the privacy policy names (ADR 0033 section 5): PostHog Cloud EU, Frankfurt.
+const EU_INGESTION_ORIGIN = 'https://eu.i.posthog.com';
+
 // Mirrors `resolveWorkerBaseUrl`: an origin, nothing else, and plaintext only in development.
 function resolveHost(configuredHost: string, isDevelopment: boolean): string | null {
   try {
@@ -42,11 +45,11 @@ export function resolveProductAnalyticsConfiguration(
   const configuredHost = options.host?.trim() ?? '';
 
   // The region is a deliberate choice (ADR 0033 section 5), so there is no default host: a
-  // key without one stays disabled rather than silently reaching the wrong PostHog cloud.
+  // key without one stays disabled, and a release build reaches only the EU cloud.
   if (!apiKey || !configuredHost) return { kind: 'disabled' };
 
   const host = resolveHost(configuredHost, options.isDevelopment);
-  if (!host) return { kind: 'disabled' };
+  if (!host || (!options.isDevelopment && host !== EU_INGESTION_ORIGIN)) return { kind: 'disabled' };
 
   return { kind: 'enabled', apiKey, host };
 }
