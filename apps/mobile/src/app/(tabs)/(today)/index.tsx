@@ -133,6 +133,7 @@ export default function TodayRoute() {
       laterReadyLine={showsLaterReadyLine(state, activeDeparture)
         ? eveningLaterReadyLine(activeDeparture ?? null, clock, language, hour12) : null}
       updatingDayType={dayTypeUpdating(recommendationState, resolvedDressStyle)}
+      updatingEvening={currentDressingDayKey !== null && isEveningDressingDayKey(currentDressingDayKey)}
       firstDressingDay={isFirstDressingDay(profile, currentDressingDayKey)}
       awaitingDayQuestion={pendingDayQuestion !== null}
       state={state}

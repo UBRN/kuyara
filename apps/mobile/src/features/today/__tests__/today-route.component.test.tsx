@@ -3329,6 +3329,19 @@ test('a day-type change dims the outfit and says it is updating until the new on
   expect(view.queryByTestId('today-updating-status')).toBeNull();
 });
 
+// The evening answer says so: its updating line names an evening, not a day.
+test('an evening day-type change says it is updating for an evening', async () => {
+  const view = await render(
+    <Providers productAnalytics={createProductAnalytics()} profile={profileValue()}
+      recommendation={recommendationReady({ isRefreshing: true })} resolvedDressStyle="formal"
+      dressingDayKey="2026-08-13:evening" dressingDayChoiceReady
+      wardrobe={wardrobeValue()} weather={weatherValue()}>
+      <TodayRoute />
+    </Providers>,
+  );
+  expect(view.getByTestId('today-updating-status')).toHaveTextContent('Updating for a Formal evening…');
+});
+
 test('Today marks a rendered recommendation for the consent gate once', async () => {
   const markRecommendationShown = jest.fn();
   const props = {

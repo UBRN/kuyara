@@ -133,6 +133,8 @@ type TodayScreenProps = Readonly<{
   laterReadyLine?: string | null;
   /** Set while a day-type answer from the morning or evening sheet is regenerating the outfit. */
   updatingDayType?: DressStyle | null;
+  /** The dressing day on screen is an evening, so that answer is the evening's. */
+  updatingEvening?: boolean;
   /** The first dressing day, the day the profile was set up, takes its own greeting. */
   firstDressingDay?: boolean;
   /** Set while the morning or evening question is unanswered, so the wait is on the person. */
@@ -245,6 +247,7 @@ function TodayScreenContent({
   onAskAgain,
   laterReadyLine = null,
   updatingDayType = null,
+  updatingEvening = false,
   firstDressingDay = false,
   awaitingDayQuestion = false,
 }: TodayScreenProps & Readonly<{
@@ -607,6 +610,7 @@ function TodayScreenContent({
               stageColor={stageColor}
               updating={updating}
               updatingDayType={updatingDayType}
+              updatingEvening={updatingEvening}
             />
           </>
         ) : null}

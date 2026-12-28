@@ -67,6 +67,7 @@ export type TodayMessages = Readonly<{
     formal: string;
     /** The line under the dimmed outfit while a day-type change regenerates it. */
     updating: DayTypeMessages;
+    updatingEvening: DayTypeMessages;
     /** The morning and evening sheets' question, naming the profile's usual day type. */
     usualQuestion: DayTypeMessages;
     usualQuestionEvening: DayTypeMessages;
@@ -77,11 +78,14 @@ export type TodayMessages = Readonly<{
     differentQuestionEvening: string;
     /** Opens the optional styles step. */
     pickStyles: string;
+    pickStylesEvening: string;
     close: string;
     saveError: string;
     /** M18 step 2: the day's styles, for this dressing day only. */
     stylesQuestion: string;
+    stylesQuestionEvening: string;
     stylesNote: string;
+    stylesNoteEvening: string;
   }>;
   greetingNamed: (name: string) => string;
   /** The greeting on the first dressing day, the day the profile was set up. */

@@ -28,6 +28,7 @@ export function TodayOutfitNotes({
   stageColor,
   updating,
   updatingDayType,
+  updatingEvening,
 }: Readonly<{
   copy: TodayCopy;
   presentation: LoadedTodayPresentation;
@@ -35,6 +36,8 @@ export function TodayOutfitNotes({
   stageColor: string;
   updating: boolean;
   updatingDayType: DressStyle | null;
+  /** The answer being applied is the evening's, so the line names an evening. */
+  updatingEvening: boolean;
 }>) {
   const { controlScale } = useTextScaling();
   const theme = useKuyaraTheme();
@@ -88,7 +91,7 @@ export function TodayOutfitNotes({
             style={styles.updatingText}
             testID="today-updating-status"
             variant="caption">
-            {copy.dailyStyle.updating[updatingDayType]}
+            {(updatingEvening ? copy.dailyStyle.updatingEvening : copy.dailyStyle.updating)[updatingDayType]}
           </AppText>
         </View>
       ) : null}

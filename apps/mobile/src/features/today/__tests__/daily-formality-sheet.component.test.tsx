@@ -87,7 +87,6 @@ test.each([
     const tiles = view.getAllByRole('radio');
     expect(tiles.map((tile) => tile.props.accessibilityLabel)).toEqual([copy.casual, copy.formal]);
     expect(tiles.map((tile) => tile.props.accessibilityState.selected)).toEqual([false, false]);
-    expect(view.getByTestId('daily-formality-pick-styles')).toHaveTextContent(copy.pickStyles);
     // Reading order: the question, the usual answer, the other day types, then the styles.
     expect(view.getAllByTestId(/^daily-formality-(usual|different|choices|pick-styles)$/)
       .map((node) => node.props.testID)).toEqual([
@@ -103,6 +102,33 @@ test.each([
     expect(onPickStyles).toHaveBeenCalledTimes(1);
     expect(onChoose).toHaveBeenCalledTimes(2);
   });
+
+// The styles step and its way in name the half the sheet asks about: an evening sheet never
+// says "today".
+test.each([
+  ['morning', 'en', 'Pick styles for today', 'Any styles for today?', 'Only for today. Your settings stay as they are.'],
+  ['evening', 'en', 'Pick styles for this evening', 'Any styles for this evening?',
+    'Only for this evening. Your settings stay as they are.'],
+  ['morning', 'tr', 'Bugün için stil seç', 'Bugün hangi stiller?', 'Yalnızca bugün için. Ayarların olduğu gibi kalır.'],
+  ['evening', 'tr', 'Bu akşam için stil seç', 'Bu akşam hangi stiller?',
+    'Yalnızca bu akşam için. Ayarların olduğu gibi kalır.'],
+] as const)('the %s sheet in %s names its own half on the styles step', async (period, language, pick, question, note) => {
+  const at = (step: 'dayType' | 'styles') => (
+    <SafeAreaProvider initialMetrics={{ frame: { x: 0, y: 0, width: 390, height: 844 },
+      insets: { top: 59, right: 0, bottom: 34, left: 0 } }}>
+      <KuyaraThemeContext.Provider value={lightTheme}>
+        <DailyFormalitySheet confirmLabel="Done" error={false} language={language} onChoose={jest.fn()}
+          onConfirmStyles={jest.fn()} onDismiss={jest.fn()} onPickStyles={jest.fn()} period={period}
+          step={step} usual="smart" visible />
+      </KuyaraThemeContext.Provider>
+    </SafeAreaProvider>
+  );
+  const view = await render(at('dayType'));
+  expect(view.getByTestId('daily-formality-pick-styles')).toHaveTextContent(pick);
+  await view.rerender(at('styles'));
+  expect(view.getByRole('header', { name: question })).toBeOnTheScreen();
+  expect(view.getByTestId('daily-formality-styles-note')).toHaveTextContent(note);
+});
 
 // Law 7: the step change fades the new step in on `normal`; the first step shows at rest.
 test('the styles step fades in once it is opened; the first step stands still', async () => {
