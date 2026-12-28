@@ -1083,6 +1083,7 @@ export const en = {
       worn: {
         title: 'On the day you wear it',
         body: 'When you wear this outfit, tap “Wore this today”. History then lists it under that day. You do not need to tap it now.',
+        bodyWorn: 'You wore this outfit today, so History already lists it under today.',
       },
       back: {
         title: 'Back to Today',
@@ -1091,6 +1092,7 @@ export const en = {
       again: {
         title: 'If your day changes',
         body: 'Each morning and evening, kuyara asks whether your day is casual, smart or formal. If your plans change during the day, tap “Ask the stylist again”.',
+        bodyNoQuestions: 'If your plans change during the day, tap “Ask the stylist again” and choose casual, smart or formal.',
       },
       profileTab: {
         title: 'Your Closet and History',

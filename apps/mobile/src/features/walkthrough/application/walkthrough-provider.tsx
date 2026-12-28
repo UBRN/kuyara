@@ -16,6 +16,7 @@ import { usePresentationHold } from '@/components/ui/presentation-hold';
 import { analyticsConsentWillAsk } from '@/features/analytics/application/analytics-consent-gate';
 import { NotificationApplicationContext } from '@/features/notifications/application/notification-context';
 import { useProfileApplication } from '@/features/profile/application/profile-context';
+import { isMorningSheetEnabled } from '@/features/profile/domain/profile';
 import { TourTargetRegistry } from '@/features/walkthrough/application/tour-target-registry';
 import { WalkthroughController } from '@/features/walkthrough/application/walkthrough-controller';
 import {
@@ -204,6 +205,7 @@ export function WalkthroughProvider({
       <TourTargetsContext value={registry}>
         {children}
         <WalkthroughOverlay
+          dayQuestions={profile ? isMorningSheetEnabled(profile) : true}
           onActivateLive={() => controller.activateLive()}
           onContinue={() => controller.continue()}
           onSkip={() => controller.skip()}

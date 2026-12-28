@@ -105,10 +105,13 @@ function screenRegistry({ badge = true } = {}) {
   return registry;
 }
 
-function Harness({ controller, registry }: Readonly<{ controller: WalkthroughController; registry: TourTargetRegistry }>) {
+function Harness({ controller, dayQuestions, registry }: Readonly<{
+  controller: WalkthroughController; dayQuestions?: boolean; registry: TourTargetRegistry;
+}>) {
   const state = useSyncExternalStore(controller.subscribe, controller.getSnapshot, controller.getSnapshot);
   return (
     <WalkthroughOverlay
+      dayQuestions={dayQuestions}
       onActivateLive={() => controller.activateLive()}
       onContinue={() => controller.continue()}
       onSkip={() => controller.skip()}
@@ -148,10 +151,10 @@ function setup({
   return { controller, registry, writes, language, theme };
 }
 
-async function renderTour(options: Parameters<typeof setup>[0] = {}) {
+async function renderTour(options: Parameters<typeof setup>[0] & Readonly<{ dayQuestions?: boolean }> = {}) {
   const context = setup(options);
   const result = await render(shell(
-    <Harness controller={context.controller} registry={context.registry} />,
+    <Harness controller={context.controller} dayQuestions={options.dayQuestions} registry={context.registry} />,
     context.language,
     context.theme,
   ));
@@ -250,6 +253,32 @@ test('the tour speaks Turkish in Turkish (TR, dark)', async () => {
   expect(textOf(bubble(result).body)).toBe(
     'Her parçanın adı yanında yazar. Tek başına görmek için Sweater parçasına dokun.',
   );
+});
+
+// Step 4 names "Wore this today" only while the detail shows it; an outfit already worn today
+// shows its worn state instead, and the bubble says what that means.
+test.each([
+  ['en', 'You wore this outfit today, so History already lists it under today.'],
+  ['tr', 'Bu kombini bugün giydin, Geçmiş onu şimdiden bugünün altında listeliyor.'],
+] as const)('over an outfit already worn today, step 4 in %s never names the missing button', async (language, body) => {
+  const context = await renderTour({ language });
+  context.registry.register('worn', handle(rect(16, 250, 361, 56), { name: messages[language].today.wornToday }));
+  await act(async () => { context.controller.start('auto'); });
+  await settle(context.result);
+  await walkTo(context, 3);
+  expect(textOf(bubble(context.result).body)).toBe(body);
+});
+
+// Step 6 promises the morning and evening question only while that switch is on.
+test.each([
+  ['en', 'If your plans change during the day, tap “Ask the stylist again” and choose casual, smart or formal.'],
+  ['tr', 'Gün içinde planın değişirse “Stiliste tekrar sor” düğmesine dokun ve rahat, şık ya da resmî seç.'],
+] as const)('with the day questions off, step 6 in %s promises no morning or evening question', async (language, body) => {
+  const context = await renderTour({ dayQuestions: false, language });
+  await act(async () => { context.controller.start('auto'); });
+  await settle(context.result);
+  await walkTo(context, 5);
+  expect(textOf(bubble(context.result).body)).toBe(body);
 });
 
 test('the tour advances on the live control\'s navigation and on Continue, and Done stores the gate once', async () => {

@@ -1079,6 +1079,7 @@ export const tr = {
       worn: {
         title: 'Giydiğin gün',
         body: 'Bu kombini giydiğinde “Bugün bunu giydim” düğmesine dokun. Geçmiş onu o günün altında listeler. Şimdi dokunman gerekmez.',
+        bodyWorn: 'Bu kombini bugün giydin, Geçmiş onu şimdiden bugünün altında listeliyor.',
       },
       back: {
         title: 'Bugün’e dön',
@@ -1087,6 +1088,7 @@ export const tr = {
       again: {
         title: 'Günün değişirse',
         body: 'kuyara her sabah ve akşam gününün rahat mı, şık mı, resmî mi olduğunu sorar. Gün içinde planın değişirse “Stiliste tekrar sor” düğmesine dokun.',
+        bodyNoQuestions: 'Gün içinde planın değişirse “Stiliste tekrar sor” düğmesine dokun ve rahat, şık ya da resmî seç.',
       },
       profileTab: {
         title: 'Gardırop ve Geçmiş',

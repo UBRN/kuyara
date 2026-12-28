@@ -1176,9 +1176,11 @@ export type WalkthroughMessages = Readonly<{
     /** `piece` is the first piece's catalog name, inserted as a whole word. */
     piece: Readonly<{ title: string; body: (piece: string) => string }>;
     sheet: WalkthroughStepCopy;
-    worn: WalkthroughStepCopy;
+    /** `bodyWorn` stands over an outfit already worn today, which shows no "Wore this today". */
+    worn: WalkthroughStepCopy & Readonly<{ bodyWorn: string }>;
     back: WalkthroughStepCopy;
-    again: WalkthroughStepCopy;
+    /** `bodyNoQuestions` stands while the morning and evening questions are switched off. */
+    again: WalkthroughStepCopy & Readonly<{ bodyNoQuestions: string }>;
     profileTab: WalkthroughStepCopy;
     closet: WalkthroughStepCopy;
     /** The title is the shipped History label. */

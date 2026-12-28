@@ -1126,6 +1126,19 @@ describe.each(['en', 'tr'] as const)('%s wore this today', (language) => {
     expect(within(result.getByTestId('outfit-detail-worn-error')).getByRole('alert')).toBeOnTheScreen();
   });
 
+  // The tour's step 4 names the control the detail shows, so it never points at a missing button.
+  test('offers the tour the worn control by the words it shows', async () => {
+    const copy = messages[language].today;
+    const registry = new TourTargetRegistry();
+    const tour = (worn: OutfitWornState) => (
+      <TourTargetsContext value={registry}>{detail({ onWoreThis: jest.fn(), worn })}</TourTargetsContext>
+    );
+    const result = await render(tour('none'));
+    expect(registry.get('worn')?.name()).toBe(copy.wornAction);
+    await result.rerender(tour('this'));
+    expect(registry.get('worn')?.name()).toBe(copy.wornToday);
+  });
+
   // Law 7's second moment and Law 8: recording the outfit settles the board once, with the
   // success notification in place of the press's own impact. A worn record read on opening
   // is not a moment.
