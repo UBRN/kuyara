@@ -2236,6 +2236,23 @@ test.each([
   expect(result.queryByTestId(PHRASE_NOTICE)).not.toBeOnTheScreen();
 });
 
+test.each(['blur', 'Save'])('%s restores the choices after editing an unresolved phrase back to its original text', async (event) => {
+  const result = await render(<CreateForm clothingPreference="mens" />);
+  const field = result.getByTestId(PHRASE);
+  const choice = 'wardrobe-phrase-choice-blazer';
+  await fireEvent.changeText(field, 'Siyah ceket');
+  await fireEvent(field, 'submitEditing');
+  expect(result.getByTestId(choice)).toBeOnTheScreen();
+
+  await fireEvent.changeText(field, 'Siyah ceket ');
+  await fireEvent.changeText(field, 'Siyah ceket');
+  expect(result.queryByTestId(choice)).not.toBeOnTheScreen();
+  if (event === 'blur') await fireEvent(field, 'blur');
+  else await fireEvent.press(result.getByTestId(SAVE));
+
+  expect(result.queryByTestId(choice)).toBeOnTheScreen();
+});
+
 test('an ambiguous phrase offers its types as buttons, and a chosen one fills like a match', async () => {
   const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation(() => undefined);
   announce.mockClear();

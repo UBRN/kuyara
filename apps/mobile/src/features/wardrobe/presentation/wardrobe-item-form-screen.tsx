@@ -390,8 +390,8 @@ export function WardrobeItemFormScreen({
   // Gives the values the phrase filled, or null when it filled nothing.
   const applyPhrase = (chosenTypeId: GarmentTypeId | null, typed = phrase): WardrobeFormValues | null => {
     if (busy) return null;
-    settledPhraseRef.current = typed;
     const fill = fillWardrobeFormFromPhrase(values, typed, clothingPreference, chosenTypeId);
+    settledPhraseRef.current = fill?.kind === 'filled' ? typed : null;
     setPhraseProblem(fill?.kind === 'not-understood' ? fill : null);
     if (fill?.kind !== 'filled') return null;
     // A phrase's colour is the person's choice; without one the piece keeps a picked colour
