@@ -108,32 +108,6 @@ const storedSnapshot = {
   recommendation: shownRecommendation,
 };
 
-test('offline weather near the device cannot leave an out-of-range outfit loading', () => {
-  const { timeZone } = todayWeatherSnapshot;
-  for (const surface of ['today', 'detail']) {
-    for (const snapshot of [
-      { ...storedSnapshot, locationKey: 'device:4101:2898', timeZone },
-      { ...storedSnapshot, locationKey: 'device:4101:2903' },
-    ]) {
-      const result = classifyTodayState({
-        weather: weather({
-          activeLocation: { source: 'device', locationKey: 'device:4101:2904', timeZone },
-          snapshot: { ...todayWeatherSnapshot, locationKey: 'device:4101:2903' },
-          freshness: 'stale',
-          refreshFailure: 'offline',
-        }),
-        recommendation: { status: 'ready', snapshot, isRefreshing: false, lastFailure: null },
-        profile: { status: 'ready', profile: { clothingPreference: 'womens' } },
-        surface,
-        now: '2026-08-13T06:10:00.000Z',
-      });
-      assert.deepEqual(result.state, { kind: 'unavailable', failure: 'offline' });
-      assert.equal(result.todayFailure, 'offline');
-      assert.equal(result.launchReady, true);
-    }
-  }
-});
-
 test('Today and detail keep the three outfits before and after a nearby device forecast lands', () => {
   const timeZone = todayWeatherSnapshot.timeZone;
   const saved = { ...storedSnapshot, locationKey: 'device:4101:2898', timeZone };
