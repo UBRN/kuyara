@@ -362,6 +362,11 @@ export class LocalWeatherRepository implements WeatherRepository {
     });
   }
 
+  async getRetainedSnapshot(localProfileId: string, activeKey: string): Promise<WeatherSnapshot | null> {
+    const key = await this.execute(() => this.dataSource.getRetainedLocationKey(localProfileId, activeKey));
+    return key ? this.getSnapshot(localProfileId, key) : null;
+  }
+
   saveSnapshot(localProfileId: string, snapshot: ProvidedWeatherSnapshot): Promise<WeatherSnapshot> {
     return this.execute(async () => mapSnapshot(await this.dataSource.replaceSnapshot(
       toRecord(this.dependencies.createId(), localProfileId, snapshot),

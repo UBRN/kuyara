@@ -214,6 +214,15 @@ export class SqliteWeatherLocalDataSource implements WeatherLocalDataSource {
     return readSnapshot(this.database, localProfileId, locationKey);
   }
 
+  async getRetainedLocationKey(localProfileId: string, activeKey: string): Promise<string | null> {
+    const row = await this.database.getFirstAsync<{ location_key: string }>(
+      `SELECT location_key FROM weather_snapshots WHERE local_profile_id = ? AND location_key <> ?
+       ORDER BY fetched_at DESC, id ASC LIMIT 1`,
+      [localProfileId, activeKey],
+    );
+    return row?.location_key ?? null;
+  }
+
   async replaceSnapshot(record: WeatherSnapshotRecord): Promise<WeatherSnapshotRecord> {
     let result: WeatherSnapshotRecord | null = null;
     await this.database.withExclusiveTransactionAsync(async (transaction) => {

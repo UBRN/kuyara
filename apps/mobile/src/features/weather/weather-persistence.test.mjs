@@ -6,7 +6,9 @@ import {
   weatherV2SuccessSchema,
 } from '@kuyara/contracts';
 
+import { WeatherApplicationController } from './application/weather-application-controller.ts';
 import { getManualLocation } from './domain/manual-location-catalog.ts';
+import { WeatherProviderError } from './domain/weather-provider-error.ts';
 import { mapWorkerWeatherToProvidedSnapshot } from './data/worker-weather-mapper.ts';
 import { LocalWeatherRepository } from './data/weather-repository.ts';
 import { WeatherRepositoryError } from './domain/weather-repository.ts';
@@ -197,6 +199,33 @@ test('snapshot and hourly data round-trip, remain location-bound, and retain act
   assert.deepEqual(snapshots.map(({ location_key }) => location_key), [
     'manual:sample.istanbul', 'manual:sample.london',
   ]);
+});
+
+test('an offline restart restores only a neighbouring device forecast and still refreshes', async (t) => {
+  const { database, repository } = await setup();
+  t.after(() => database.close());
+  const device = (longitudeE2, timeZone = 'Europe/Istanbul') => ({
+    source: 'device', accuracy: 'approximate', coordinates: { latitudeE2: 4101, longitudeE2 },
+    locationKey: `device:4101:${longitudeE2}`, timeZone,
+  });
+  const original = device(2898);
+  await repository.setActiveLocation(profileId, original);
+  const saved = await repository.saveSnapshot(profileId, provided(original, '2026-07-30T09:55:00.000Z'));
+  for (const active of [device(2903), device(2904), device(2899, 'Europe/Athens'), getManualLocation('sample.istanbul')]) {
+    await repository.setActiveLocation(profileId, active);
+    const controller = new WeatherApplicationController(profileId, {
+      loadRepository: async () => repository,
+      deviceLocation: { getPermissionState: async () => ({ kind: 'granted', accuracy: 'approximate' }) },
+      provider: { fetchSnapshot: async () => { throw new WeatherProviderError('network'); } },
+      now: () => '2026-07-30T10:00:00.000Z',
+    });
+    await controller.initialize();
+    const state = controller.getSnapshot();
+    const nearby = active.locationKey === 'device:4101:2903';
+    assert.equal(state.snapshot?.id ?? null, nearby ? saved.id : null);
+    assert.equal(state.freshness, nearby ? 'stale' : null);
+    assert.equal(state.refreshFailure, 'offline');
+  }
 });
 
 test('switching to a place with no snapshot yet keeps only the newest previous one', async (t) => {

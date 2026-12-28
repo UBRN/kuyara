@@ -6,6 +6,7 @@ export interface WeatherRepository {
   getActiveLocation(localProfileId: string): Promise<ActiveLocation | null>;
   setActiveLocation(localProfileId: string, location: ActiveLocation): Promise<ActiveLocation>;
   getSnapshot(localProfileId: string, locationKey: string): Promise<WeatherSnapshot | null>;
+  getRetainedSnapshot(localProfileId: string, activeKey: string): Promise<WeatherSnapshot | null>;
   saveSnapshot(localProfileId: string, snapshot: ProvidedWeatherSnapshot): Promise<WeatherSnapshot>;
 }
 
