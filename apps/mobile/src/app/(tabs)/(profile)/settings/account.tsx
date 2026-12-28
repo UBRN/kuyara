@@ -13,11 +13,11 @@ export default function AccountRoute() {
 }
 
 function AccountRouteContent() {
-  useScreenViewed('settings_account');
   useAccountHarness();
+  const signedIn = useLeaveEndedAccount();
+  useScreenViewed('settings_account', signedIn);
   const messages = useMessages();
   const push = useSinglePush();
-  useLeaveEndedAccount();
 
   return (
     <>

@@ -17,7 +17,10 @@ jest.mock('@expo/ui/community/bottom-sheet', () => {
   };
 });
 jest.mock('@/navigation/primary-tabs', () => ({ PrimaryTabs: () => null }));
-jest.mock('@/features/analytics/application/use-screen-viewed', () => ({ useScreenViewed: () => {} }));
+const mockAnalytics = { capture: jest.fn() };
+jest.mock('@/features/analytics/application/use-product-analytics', () => ({
+  useProductAnalytics: () => ({ analytics: mockAnalytics }),
+}));
 jest.mock('@/features/profile/application/profile-context', () => ({
   useProfileApplication: () => ({ state: { status: 'ready', profile: {} } }),
 }));
@@ -72,11 +75,21 @@ afterEach(() => {
   mockEnabled = false;
   mockFocused = true;
   jest.mocked(router.dismissTo).mockClear();
+  mockAnalytics.capture.mockClear();
 });
 
 test.each(routes)('while the switch is off, the %s route sends a link back to Settings', async (_name, load) => {
   const screen = await renderRoute(load());
   expect(screen.getByTestId('redirect')).toHaveTextContent('/settings');
+});
+
+test.each(routes)('a signed-out %s link returns to Settings without recording a screen view', async (_name, load) => {
+  mockEnabled = true;
+  const screen = await renderRoute(load());
+  expect(screen.queryByTestId('account-screen')).toBeNull();
+  expect(screen.queryByTestId('delete-account-screen')).toBeNull();
+  expect(router.dismissTo).toHaveBeenCalledWith('/settings');
+  expect(mockAnalytics.capture).not.toHaveBeenCalled();
 });
 
 test('with the switch on, the routes draw their screens', async () => {
@@ -92,6 +105,8 @@ test('with the switch on, the routes draw their screens', async () => {
     ));
     expect(screen.queryByTestId('redirect')).toBeNull();
     expect(screen.queryByTestId('account-screen') ?? screen.queryByTestId('delete-account-screen')).toBeTruthy();
+    expect(mockAnalytics.capture).toHaveBeenCalledTimes(1);
+    mockAnalytics.capture.mockClear();
     await screen.unmount();
   }
 });
@@ -138,12 +153,16 @@ test.each(['upToDate', 'signedOut'] as const)('a deletion link waits for the sto
   });
   const screen = await renderRoute(() => <AccountScreensContext.Provider value={port}><Route /></AccountScreensContext.Provider>);
   expect(router.dismissTo).not.toHaveBeenCalled();
+  expect(mockAnalytics.capture).not.toHaveBeenCalled();
   await act(async () => port.load(accountScenarios[scenario]));
   if (scenario === 'upToDate') {
     expect(screen.getByTestId('delete-account-screen')).toBeTruthy();
+    expect(mockAnalytics.capture).toHaveBeenCalledTimes(1);
+    expect(mockAnalytics.capture).toHaveBeenCalledWith('screen_viewed', expect.objectContaining({ screen_name: 'settings_delete_account' }));
     expect(router.dismissTo).not.toHaveBeenCalled();
   } else {
     expect(router.dismissTo).toHaveBeenCalledWith('/settings');
+    expect(mockAnalytics.capture).not.toHaveBeenCalled();
   }
 });
 

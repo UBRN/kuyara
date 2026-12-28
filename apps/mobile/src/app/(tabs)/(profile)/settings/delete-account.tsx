@@ -13,9 +13,9 @@ export default function DeleteAccountRoute() {
 
 // Deletion finishes with this page focused, so it returns to Settings itself.
 function DeleteAccountRouteContent() {
-  useScreenViewed('settings_delete_account');
   useAccountHarness();
-  useLeaveEndedAccount();
+  const signedIn = useLeaveEndedAccount();
+  useScreenViewed('settings_delete_account', signedIn);
   const messages = useMessages();
   return (
     <>
