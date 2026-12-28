@@ -41,7 +41,7 @@ export const signedOut: AccountScreensSnapshot = {
   consent: noConsentPrompt,
 };
 
-/** Account routes wait for the first session read to settle before leaving for Settings. */
+/** Account routes wait for a definitive session read before leaving for Settings. */
 export const restoringSession: AccountScreensSnapshot = {
   ...signedOut,
   session: { kind: 'signedOut', notice: null, restoring: true },
@@ -769,9 +769,6 @@ export function createAccountSessionManager({
         // The stored session could not be read at all: shown signed out, but nothing is ended,
         // and the next foreground reads it again.
         sessionUnread = true;
-        if (snapshot.session.kind === 'signedOut' && snapshot.session.restoring) {
-          update({ session: signedOut.session });
-        }
         return;
       }
       if (session && await endIfAppleRevoked(session)) return;
