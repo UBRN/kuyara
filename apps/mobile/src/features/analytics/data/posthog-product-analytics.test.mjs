@@ -156,9 +156,70 @@ test('a granted profile builds no client until the launch is seen', async () => 
   markSeen();
   await analytics.whenReady();
   assert.equal(createCount, 1);
-  assert.deepEqual(client.operations, ['optIn']);
-  assert.deepEqual(client.captures, []);
+  assert.deepEqual(client.operations, ['optIn', 'capture:notification_opened']);
   assert.equal(analytics.isApplied(), true);
+});
+
+// A granted profile's events from before the client is ready wait in memory and go, in order,
+// once it has opted in; there is a cap, and a withdrawal discards them unsent.
+test('a granted profile sends the events recorded before the client was ready, up to fifty', async () => {
+  const client = new FakeClient();
+  let markSeen;
+  const analytics = createPostHogProductAnalytics({
+    ...options('granted'),
+    launchSeen: new Promise((resolve) => { markSeen = resolve; }),
+  }, () => client);
+
+  analytics.capture('screen_viewed', { schema_version: 6, screen_name: 'today' });
+  for (let index = 0; index < 60; index += 1) {
+    analytics.capture('notification_opened', { schema_version: 6, kind: 'weather_alert' });
+  }
+  markSeen();
+  await analytics.whenReady();
+
+  assert.equal(client.operations[0], 'optIn');
+  assert.equal(client.captures.length, 50);
+  assert.deepEqual(client.captures[0], {
+    name: 'screen_viewed',
+    properties: { schema_version: 6, screen_name: 'today' },
+    options: undefined,
+  });
+});
+
+test('a withdrawal before the client is ready discards the waiting events unsent', async () => {
+  const client = new FakeClient();
+  let markSeen;
+  const analytics = createPostHogProductAnalytics({
+    ...options('granted'),
+    launchSeen: new Promise((resolve) => { markSeen = resolve; }),
+  }, () => client);
+
+  analytics.capture('screen_viewed', { schema_version: 6, screen_name: 'today' });
+  const withdrawal = analytics.withdraw();
+  markSeen();
+  await withdrawal;
+  await analytics.whenReady();
+
+  assert.deepEqual(client.captures, []);
+});
+
+test('nothing waits for a profile whose answer is not granted', async () => {
+  let answer = 'granted';
+  const client = new FakeClient();
+  let markSeen;
+  const analytics = createPostHogProductAnalytics({
+    ...options('granted'),
+    readConsent: () => answer,
+    launchSeen: new Promise((resolve) => { markSeen = resolve; }),
+  }, () => client);
+
+  answer = 'undecided';
+  analytics.capture('screen_viewed', { schema_version: 6, screen_name: 'today' });
+  answer = 'granted';
+  markSeen();
+  await analytics.whenReady();
+
+  assert.deepEqual(client.captures, []);
 });
 
 test('failed granted startup reconciliation stays unapplied and blocks later autocapture', async () => {
