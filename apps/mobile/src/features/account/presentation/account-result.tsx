@@ -45,7 +45,10 @@ export function AccountResultContent({ onDone, result }: Readonly<{ result: Sing
   let body: ReactNode;
   let action: string;
   switch (result.kind) {
-    case 'signedIn':
+    case 'signedIn': {
+      // A phone that added no piece and no day is told so without a count of none.
+      const line = result.added === 'records' ? copy.welcome.empty
+        : result.added === 'profile' ? copy.welcome.withoutRecords : copy.welcome.notYet;
       title = copy.welcome.title;
       action = copy.welcome.done;
       body = (
@@ -55,13 +58,14 @@ export function AccountResultContent({ onDone, result }: Readonly<{ result: Sing
             <AppText colorRole="textSecondary" variant="caption">{copy.method[result.provider]}</AppText>
           </ResultRow>
           <ResultRow icon="hanger">
-            {result.added === 'records'
+            {result.added === 'records' && result.pieces + result.days > 0
               ? <AppText tabularNumbers>{copy.welcome.summary(result.pieces, result.days)}</AppText>
-              : <AppText>{result.added === 'profile' ? copy.welcome.withoutRecords : copy.welcome.notYet}</AppText>}
+              : <AppText>{line}</AppText>}
           </ResultRow>
         </>
       );
       break;
+    }
     case 'restored':
       title = copy.restore.doneTitle;
       action = copy.restore.done;

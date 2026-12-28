@@ -839,16 +839,17 @@ test('the result after sign-in follows the first link: welcome, restore or merge
   }
 });
 
-test('adding a method another account holds reports identityTaken; any other failure stays silent', async () => {
+test('adding a method another account holds reports identityTaken, a cancel changes nothing, any other failure fails', async () => {
   const { AccountProviderError } = await import('./account-session.ts');
   const outcomes = [];
-  for (const error of [new AccountProviderError('identityTaken'), new AccountProviderError('failed'), new Error('offline')]) {
+  for (const error of [new AccountProviderError('identityTaken'), new AccountProviderError('cancelled'),
+    new AccountProviderError('failed'), new Error('offline')]) {
     const { manager } = setup({ current: identity, auth: { addProvider: async () => { throw error; } } });
     await manager.start();
     outcomes.push(await manager.addProvider('google'));
     assert.deepEqual(manager.getSnapshot().session.providers, ['apple']);
   }
-  assert.deepEqual(outcomes, ['identityTaken', 'unchanged', 'unchanged']);
+  assert.deepEqual(outcomes, ['identityTaken', 'unchanged', 'failed', 'failed']);
   const linked = setup({ current: identity });
   await linked.manager.start();
   assert.equal(await linked.manager.addProvider('google'), 'linked');

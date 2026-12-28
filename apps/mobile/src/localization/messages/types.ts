@@ -1039,6 +1039,8 @@ export type AccountMessages = Readonly<{
     withoutRecords: string;
     /** After sign-in whose first sync failed or did not run: nothing reached the account yet. */
     notYet: string;
+    /** The sign-in added records but the phone held none: no count of none. */
+    empty: string;
     done: string;
   }>;
   /** "Using Sign in with Apple": the account's sign-in method under its address. */
@@ -1082,6 +1084,8 @@ export type AccountMessages = Readonly<{
     connected: string;
     add: ByProvider;
     methodsFooter: string;
+    /** The methods footer after a link that did not complete. */
+    addFailed: ByProvider;
     signOut: string;
     delete: string;
     deleteFooter: string;

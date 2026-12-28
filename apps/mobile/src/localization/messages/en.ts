@@ -1179,6 +1179,7 @@ export const en = {
         `${enPieces(pieces)} from your Closet and ${enDays(days)} of History are now in your account.`,
       withoutRecords: 'Your name and gender are now in your account. You can sync your Closet and History later in Settings > Account.',
       notYet: 'Your account is ready. Your details will be added to it at the next sync.',
+      empty: 'Your account is ready. What you add to your Closet and History from now on is added to it too.',
       done: 'Done',
     },
     method: { apple: 'Using Sign in with Apple', google: 'Using Sign in with Google' },
@@ -1226,6 +1227,10 @@ export const en = {
       connected: 'Connected',
       add: { apple: 'Add Apple', google: 'Add Google' },
       methodsFooter: 'Add a second way to sign in to the same account.',
+      addFailed: {
+        apple: 'kuyara could not add Apple. Nothing changed. Try again in a moment.',
+        google: 'kuyara could not add Google. Nothing changed. Try again in a moment.',
+      },
       signOut: 'Sign out',
       delete: 'Delete account',
       deleteFooter: 'Deletes your account and everything saved to it.',
@@ -1254,7 +1259,7 @@ export const en = {
       },
       action: 'Delete account',
       deleting: 'Deleting your account. This can take up to a minute.',
-      failed: 'kuyara could not delete your account. Nothing was deleted. Try again.',
+      failed: 'kuyara could not confirm that your account was deleted. Check your connection and try again.',
       offline: 'You are offline. You can delete your account once you are connected.',
     },
     deleteAlert: {

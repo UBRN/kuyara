@@ -81,7 +81,8 @@ export type ConsentStatus = Readonly<{
  */
 export type AccountSheetHost = 'profile' | 'settings' | 'detail' | 'app';
 
-export type AddProviderOutcome = 'linked' | 'identityTaken' | 'unchanged';
+/** `unchanged`: already linked, or the person cancelled; `failed`: the link did not complete. */
+export type AddProviderOutcome = 'linked' | 'identityTaken' | 'unchanged' | 'failed';
 
 export type AccountScreensSnapshot = Readonly<{
   online: boolean;
@@ -106,7 +107,7 @@ export type AccountScreensPort = Readonly<{
   closeSheet: () => void;
   signIn: (provider: AccountProvider) => void;
   syncNow: () => void;
-  /** Links a second sign-in method; `identityTaken` means another account already holds it. */
+  /** Links a second sign-in method; `identityTaken` means another account already holds it, `failed` that the link did not complete. */
   addProvider: (provider: AccountProvider) => Promise<AddProviderOutcome>;
   signOut: () => void;
   deleteAccount: () => void;

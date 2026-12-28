@@ -679,9 +679,10 @@ export function createAccountSessionManager({
         if (provider === 'apple') await markApple(identity.userId);
         return 'linked';
       } catch (error) {
-        // ADR 0041 section 1: an identity another account owns gets the system alert; any other
-        // failure leaves the current session unchanged without a word.
-        return error instanceof AccountProviderError && error.code === 'identityTaken' ? 'identityTaken' : 'unchanged';
+        // ADR 0041 section 1: an identity another account owns gets the system alert, a cancel
+        // changes nothing, and any other failure leaves the session as it was with a failure line.
+        if (!(error instanceof AccountProviderError)) return 'failed';
+        return error.code === 'identityTaken' ? 'identityTaken' : error.code === 'cancelled' ? 'unchanged' : 'failed';
       }
     },
     async signOut() {

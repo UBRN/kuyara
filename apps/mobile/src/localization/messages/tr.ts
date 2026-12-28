@@ -1175,6 +1175,7 @@ export const tr = {
         `Gardırobundaki ${pieces} parça ve Geçmişindeki ${days} gün hesabına eklendi.`,
       withoutRecords: 'Adın ve cinsiyetin hesabına eklendi. Gardırobunu ve Geçmişini sonra Ayarlar > Hesap’tan eşitleyebilirsin.',
       notYet: 'Hesabın hazır. Bilgilerin bir sonraki eşitlemede hesabına eklenecek.',
+      empty: 'Hesabın hazır. Bundan sonra Gardırobuna ve Geçmişine eklediklerin hesabına da eklenecek.',
       done: 'Bitti',
     },
     method: { apple: 'Apple ile giriş kullanılıyor', google: 'Google ile giriş kullanılıyor' },
@@ -1222,6 +1223,10 @@ export const tr = {
       connected: 'Bağlı',
       add: { apple: 'Apple ekle', google: 'Google ekle' },
       methodsFooter: 'Aynı hesaba ikinci bir giriş yolu ekle.',
+      addFailed: {
+        apple: 'kuyara Apple’ı ekleyemedi. Hiçbir şey değişmedi. Biraz sonra yeniden dene.',
+        google: 'kuyara Google’ı ekleyemedi. Hiçbir şey değişmedi. Biraz sonra yeniden dene.',
+      },
       signOut: 'Çıkış yap',
       delete: 'Hesabı sil',
       deleteFooter: 'Hesabını ve hesabına kaydedilen her şeyi siler.',
@@ -1250,7 +1255,7 @@ export const tr = {
       },
       action: 'Hesabı sil',
       deleting: 'Hesabın siliniyor. Bu bir dakikayı bulabilir.',
-      failed: 'kuyara hesabını silemedi. Hiçbir şey silinmedi. Yeniden dene.',
+      failed: 'kuyara hesabının silindiğini doğrulayamadı. Bağlantını kontrol edip yeniden dene.',
       offline: 'İnternet bağlantın yok. Bağlandıktan sonra hesabını silebilirsin.',
     },
     deleteAlert: {

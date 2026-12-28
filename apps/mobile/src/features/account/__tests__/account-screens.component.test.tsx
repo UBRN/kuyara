@@ -1,4 +1,4 @@
-import { act, fireEvent } from '@testing-library/react-native';
+import { act, fireEvent, within } from '@testing-library/react-native';
 import type { PropsWithChildren } from 'react';
 import * as WebBrowser from 'expo-web-browser';
 import { AccessibilityInfo, Alert, StyleSheet } from 'react-native';
@@ -7,6 +7,7 @@ import {
   accountScenarios,
   createInMemoryAccountScreens,
   type AccountScenarioName,
+  type AddProviderOutcome,
   type AccountSession,
   type AccountScreensPort,
 } from '@/features/account/application/account-screens';
@@ -19,7 +20,7 @@ import { DeleteAccountScreen } from '@/features/account/presentation/delete-acco
 import { ACCOUNT_TERMS_URL } from '@/features/account/domain/account-terms';
 import { PRIVACY_POLICY_URL } from '@/features/analytics/domain/privacy-policy';
 import { messages } from '@/localization/messages';
-import { layout } from '@/theme/theme';
+import { layout, lightTheme } from '@/theme/theme';
 
 jest.mock('@expo/ui/community/bottom-sheet', () => {
   const React = jest.requireActual('react') as typeof import('react');
@@ -149,6 +150,19 @@ describe('the sign-in page (frames 02, 17, 18, 19, 33)', () => {
     expect(port.getSnapshot()).toMatchObject({ sheet: null, result: null, session: { kind: 'signedIn' } });
   });
 
+  test('a phone with nothing to add is welcomed without a count of none', async () => {
+    const port = createInMemoryAccountScreens({
+      ...accountScenarios.welcome,
+      result: { kind: 'signedIn', provider: 'apple', email: 'q7m2x9kd4v@privaterelay.appleid.com', pieces: 0, days: 0, added: 'records' },
+    });
+    const screen = await renderWith(port, <AccountSheet host="profile" />);
+    expect(screen.getByText(en.welcome.empty)).toBeTruthy();
+    expect(screen.queryByText(en.welcome.summary(0, 0))).toBeNull();
+    await screen.unmount();
+    const turkish = await renderWith(port, <AccountSheet host="profile" />, 'tr');
+    expect(turkish.getByText(tr.welcome.empty)).toBeTruthy();
+  });
+
   test('opened from outfit detail, the sheet starts on the compose benefit page', async () => {
     const port = portFor('signedOut');
     port.openSignIn('detail');
@@ -222,9 +236,9 @@ describe('the result sheets (frames 04, 14, 15, 26)', () => {
     expect(mockPush).toHaveBeenCalledWith('/wardrobe');
   });
 
-  test('adding a method another account holds shows the system alert; other failures say nothing', async () => {
+  test('adding a method another account holds shows the system alert; a cancel says nothing', async () => {
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
-    for (const outcome of ['identityTaken', 'unchanged', 'linked'] as const) {
+    for (const outcome of ['identityTaken', 'unchanged', 'linked', 'failed'] as const) {
       alert.mockClear();
       const base = portFor('upToDate');
       const port: AccountScreensPort = { ...base, addProvider: jest.fn(async () => outcome) };
@@ -355,6 +369,29 @@ describe('the Account screen (frames 07-10, 21, 22, 34, 35)', () => {
     expect(port.getSnapshot().session).toMatchObject({ pendingChanges: 0, lastSyncedAt: '2026-10-02T07:05:00.000Z' });
   });
 
+  test('while a method is added its rows take no second press; a failure says so in the footer, a cancel does not', async () => {
+    const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation(() => undefined);
+    let finish: (outcome: AddProviderOutcome) => void = () => undefined;
+    const base = portFor('upToDate');
+    const addProvider = jest.fn(() => new Promise<AddProviderOutcome>((resolve) => { finish = resolve; }));
+    const port: AccountScreensPort = { ...base, addProvider };
+    const screen = await renderWith(port, <AccountScreen onOpenDelete={jest.fn()} />);
+    await fireEvent.press(screen.getByTestId('account-add-google-row'));
+    await fireEvent.press(screen.getByTestId('account-add-google-row'));
+    expect(addProvider).toHaveBeenCalledTimes(1);
+    await act(async () => finish('unchanged'));
+    expect(screen.getByText(en.account.methodsFooter)).toBeTruthy();
+    expect(screen.queryByTestId('account-methods-group-footer')).toBeNull();
+    await fireEvent.press(screen.getByTestId('account-add-google-row'));
+    expect(addProvider).toHaveBeenCalledTimes(2);
+    await act(async () => finish('failed'));
+    expect(screen.getByTestId('account-methods-group-footer')).toHaveTextContent(en.account.addFailed.google);
+    expect(announce).toHaveBeenCalledWith(en.account.addFailed.google);
+    const group = screen.getByTestId('account-methods-group');
+    expect(within(group).getAllByTestId('expo-ui-icon').some((icon) => icon.props.accessibilityLabel === 'exclamationmark.triangle.fill'
+      && StyleSheet.flatten(icon.props.style).backgroundColor === lightTheme.colors.dangerInk)).toBe(true);
+  });
+
   test('Add Google links a second method', async () => {
     const screen = await renderWith(portFor('upToDate'), <AccountScreen onOpenDelete={jest.fn()} />);
     await fireEvent.press(screen.getByText(en.account.add.google));
@@ -432,6 +469,18 @@ describe('the deletion page (frames 11, 12, 25, 37, 38)', () => {
     expect(screen.getByTestId('delete-account-button')).not.toBeDisabled();
     expect(screen.getByTestId('delete-account-status')).toHaveTextContent(en.deletion.failed);
     expect(announce).toHaveBeenCalledWith(en.deletion.failed);
+  });
+
+  test('a failure claims nothing about what was deleted', () => {
+    expect(en.deletion.failed).not.toMatch(/nothing was deleted/iu);
+    expect(tr.deletion.failed).not.toMatch(/hiçbir şey silinmedi/iu);
+  });
+
+  test('offline after a failure, the offline warning stands in the error line\'s place', async () => {
+    const port = createInMemoryAccountScreens({ ...accountScenarios.deleteFailed, online: false });
+    const screen = await renderWith(port, <DeleteAccountScreen />);
+    expect(screen.getByTestId('delete-account-button')).toBeDisabled();
+    expect(screen.getByTestId('delete-account-status')).toHaveTextContent(en.deletion.offline);
   });
 
   test('offline, deletion cannot start', async () => {

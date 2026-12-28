@@ -114,14 +114,17 @@ export function useConsentTextToggle(asking: boolean) {
   return { open: asking && open, toggle: () => setOpen((value) => !value) };
 }
 
-/** The same question asked later from the Account screen, on that screen's own sheet. */
+/**
+ * The same question asked later from the Account screen, on that screen's own sheet. While its
+ * answer is saved a swipe cannot close it, so a failed save stays on screen to answer again.
+ */
 export function AccountConsentSheet() {
   const { port, snapshot } = useAccountScreens();
   const visible = snapshot.consent.prompt === 'account';
   const text = useConsentTextToggle(visible);
   return (
     <NativeSheet
-      dismissible={!text.open}
+      dismissible={!text.open && snapshot.consent.status !== 'saving'}
       onDismiss={port.closeConsent}
       size="large"
       testID="account-consent-sheet"

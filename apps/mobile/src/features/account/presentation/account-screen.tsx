@@ -1,9 +1,10 @@
+import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { AppText, Icon, ListRowTile, NativeList, NativeListContentRow, NativeListRow, NativeListSection } from '@/components/ui';
 import { showAlert } from '@/components/ui/system-presentation';
 import { useErrorAnnouncement } from '@/components/ui/use-error-announcement';
-import { accountProviders } from '@/features/account/application/account-screens';
+import { accountProviders, type AccountProvider } from '@/features/account/application/account-screens';
 import { useAccountScreens } from '@/features/account/application/account-screens-context';
 import { AccountConsentSheet } from '@/features/account/presentation/account-consent';
 import { showIdentityTakenAlert } from '@/features/account/presentation/account-identity-taken-alert';
@@ -32,6 +33,11 @@ export function AccountScreen({ onOpenDelete }: Readonly<{ onOpenDelete: () => v
   // VoiceOver hears it the moment it appears.
   const recordsFailed = snapshot.consent.status === 'failed' && snapshot.consent.prompt === null;
   useErrorAnnouncement(recordsFailed ? copy.records.failed : null);
+  // Adding a method runs one at a time; a link that did not complete says so under the methods.
+  const [adding, setAdding] = useState<AccountProvider | null>(null);
+  const [addFailed, setAddFailed] = useState<AccountProvider | null>(null);
+  const addFailedText = addFailed === null ? null : copy.account.addFailed[addFailed];
+  useErrorAnnouncement(addFailedText);
   if (session.kind !== 'signedIn') return null;
   const recordsOn = session.syncConsent === 'given';
   // While the consent is not known yet (offline, or no answer since launch) the rows below say
@@ -51,6 +57,15 @@ export function AccountScreen({ onOpenDelete }: Readonly<{ onOpenDelete: () => v
     { onPress: port.withdrawConsent, style: 'destructive', text: copy.withdrawAlert.confirm },
   ]);
   const recordsFooter = recordsFailed ? copy.records.failed : recordsOn ? copy.records.onFooter : copy.records.offFooter;
+  const addProvider = (provider: AccountProvider) => {
+    setAdding(provider);
+    setAddFailed(null);
+    void port.addProvider(provider).then((outcome) => {
+      setAdding(null);
+      if (outcome === 'identityTaken') showIdentityTakenAlert(copy, provider);
+      if (outcome === 'failed') setAddFailed(provider);
+    });
+  };
 
   return (
     <>
@@ -125,7 +140,11 @@ export function AccountScreen({ onOpenDelete }: Readonly<{ onOpenDelete: () => v
           </NativeListSection>
         )}
 
-        <NativeListSection footer={copy.account.methodsFooter} heading={copy.account.methodsHeading} testID="account-methods-group">
+        <NativeListSection
+          footer={addFailedText ?? copy.account.methodsFooter}
+          footerSymbol={addFailedText === null ? undefined : { name: 'warning', color: theme.colors.dangerInk }}
+          heading={copy.account.methodsHeading}
+          testID="account-methods-group">
           {accountProviders.map((provider) => (session.providers.includes(provider) ? (
             <NativeListRow
               glyph={({ color, size }) => <Icon color={color} name={provider === 'apple' ? 'appleLogo' : 'personCircle'} size={size} />}
@@ -139,11 +158,10 @@ export function AccountScreen({ onOpenDelete }: Readonly<{ onOpenDelete: () => v
               glyph={({ color, size }) => <Icon color={color} name="plusCircle" size={size} />}
               key={provider}
               label={copy.account.add[provider]}
-              onPress={() => void port.addProvider(provider).then((outcome) => {
-                if (outcome === 'identityTaken') showIdentityTakenAlert(copy, provider);
-              })}
+              onPress={adding === null ? () => addProvider(provider) : undefined}
+              secondary={adding !== null}
               testID={`account-add-${provider}-row`}
-              tinted
+              tinted={adding === null}
             />
           )))}
         </NativeListSection>

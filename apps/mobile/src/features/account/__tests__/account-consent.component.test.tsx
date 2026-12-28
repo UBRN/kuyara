@@ -280,6 +280,15 @@ describe('the Account screen records group (ADR 0041 section 10)', () => {
     expect(port.getSnapshot().session).toMatchObject({ syncConsent: 'none' });
   });
 
+  test('while its answer is saved the sheet cannot be swiped away, so a failure stays in reach', async () => {
+    const port = createInMemoryAccountScreens({ ...accountScenarios.consentFromAccount, consent: { prompt: 'account', status: 'saving' } });
+    const screen = await renderWith(port, <AccountScreen onOpenDelete={jest.fn()} />);
+    expect(screen.getByTestId('sheet-host').props.enablePanDownToClose).toBe(false);
+    await act(async () => port.load({ ...accountScenarios.consentFromAccount, consent: { prompt: 'account', status: 'failed' } }));
+    expect(screen.getByTestId('sheet-host').props.enablePanDownToClose).toBe(true);
+    expect(screen.getByTestId('account-consent-failed')).toHaveTextContent(en.consent.failed);
+  });
+
   test('ticking the box there gives the consent', async () => {
     const port = portFor('recordsWithdrawn');
     const screen = await renderWith(port, <AccountScreen onOpenDelete={jest.fn()} />);

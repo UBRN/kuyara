@@ -127,6 +127,18 @@ describe('the Account route after the account ends', () => {
   });
 });
 
+test('the deletion page, focused when the account ends, returns to Settings rather than staying blank', async () => {
+  mockEnabled = true;
+  const { AccountScreensContext } = jest.requireActual('@/features/account/application/account-screens-context');
+  const { accountScenarios, createInMemoryAccountScreens } = jest.requireActual('@/features/account/application/account-screens');
+  const Route = routes[1][1]();
+  const port = createInMemoryAccountScreens(accountScenarios.upToDate);
+  await renderRoute(() => <AccountScreensContext.Provider value={port}><Route /></AccountScreensContext.Provider>);
+  expect(router.dismissTo).not.toHaveBeenCalled();
+  await act(async () => { await port.signOut(); });
+  expect(router.dismissTo).toHaveBeenCalledWith('/settings');
+});
+
 describe('the tab layout', () => {
   const load = () => jest.requireActual('@/app/(tabs)/_layout').default;
 
