@@ -209,13 +209,9 @@ let mockMorningPreview: RecommendationSnapshot | null = null;
 let mockRecommendationReadError: Error | null = null;
 const mockRecommendationSave = jest.fn();
 let mockLocalDayKey: string | null = '2026-09-24';
-const mockWriteListeners = new Set<() => void>();
 jest.mock('@/infrastructure/sqlite/expo-sqlite-database', () => ({
   openKuyaraDatabase: async () => ({}),
-  subscribeDatabaseWrites: (listener: () => void) => {
-    mockWriteListeners.add(listener);
-    return () => { mockWriteListeners.delete(listener); };
-  },
+  subscribeDatabaseWrites: () => () => undefined,
 }));
 jest.mock('@/infrastructure/sqlite/migrations', () => ({ migrateDatabase: async () => undefined }));
 jest.mock('@/features/recommendation/data/sqlite-dressing-day-choice-repository', () => ({
@@ -5031,21 +5027,6 @@ describe('tomorrow’s saved answer', () => {
     await fireEvent.press(view.getByTestId('set-morning'));
     expect(mockChoiceUpsert).toHaveBeenCalledWith('profile-one', morning, 'formal', 'chip');
     expect(view.getByTestId('morning')).toHaveTextContent('formal');
-  });
-
-  test('a synced answer replaces the preview and a synced deletion reveals it again', async () => {
-    mockAccountsOpen = true;
-    mockMorningPreview = { ...snapshot, localDayKey: morning };
-    const view = await render(screen());
-    await waitFor(() => expect(view.getByTestId('morning')).toHaveTextContent('preview'));
-    const notify = () => act(async () => { mockWriteListeners.forEach((listener) => listener()); });
-    mockChoiceGet.mockImplementation(async (_profile, key) => key === morning ? answer : null);
-    await notify();
-    expect(view.getByTestId('morning')).toHaveTextContent('formal');
-    mockChoiceGet.mockResolvedValue(null);
-    await notify();
-    expect(view.getByTestId('morning')).toHaveTextContent('preview');
-    expect(mockChoiceUpsert).not.toHaveBeenCalled();
   });
 });
 

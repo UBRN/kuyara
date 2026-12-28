@@ -500,26 +500,19 @@ export function RecommendationApplicationProvider({
   const settledRecommendation = state.status === 'ready' && !state.isRefreshing &&
     state.snapshot?.localDayKey === localDay.key &&
     state.snapshot?.recommendation.status === 'recommended' ? state.snapshot.recommendation : null;
-  // A re-ask here or a sync pull can change tomorrow's answer while this evening stays open.
+  // Tomorrow's own stored answer, which a re-ask for a departure tomorrow writes; read again
+  // after every re-ask.
   const [tomorrowAnswerRead, setTomorrowAnswerRead] = useState(0);
   const [tomorrowAnswer, setTomorrowAnswer] = useState<DayChoiceRead | null>(null);
   useEffect(() => {
     if (!tomorrowKey) return;
-    let latest = 0;
-    const read = () => {
-      const attempt = ++latest;
-      void loadChoiceRepository().then((repository) => repository.get(localProfileId, tomorrowKey))
-        .then((choice) => {
-          if (attempt === latest) setTomorrowAnswer(dayChoiceRead(localProfileId, tomorrowKey, choice));
-        })
-        .catch(() => {
-          if (attempt !== latest) return;
-          setTomorrowAnswer((previous) => failedDayChoiceRead(previous, localProfileId, tomorrowKey));
-        });
-    };
-    const stop = followWritesWhileAccountsOpen(read);
-    if (latest === 0) read(); // With accounts closed the subscription makes no initial read.
-    return () => { latest++; stop(); };
+    let live = true;
+    void loadChoiceRepository().then((repository) => repository.get(localProfileId, tomorrowKey))
+      .then((choice) => { if (live) setTomorrowAnswer(dayChoiceRead(localProfileId, tomorrowKey, choice)); })
+      .catch(() => {
+        if (live) setTomorrowAnswer((previous) => failedDayChoiceRead(previous, localProfileId, tomorrowKey));
+      });
+    return () => { live = false; };
   }, [localProfileId, tomorrowAnswerRead, tomorrowKey]);
   const tomorrowRead = tomorrowKey ? currentDayChoiceRead(tomorrowAnswer, localProfileId, tomorrowKey) : null;
   const tomorrowChoice = answeredChoice(tomorrowRead);
