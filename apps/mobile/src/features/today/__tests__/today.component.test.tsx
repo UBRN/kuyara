@@ -1037,6 +1037,30 @@ test('outfit detail renders the board, its name buttons, piece rows by O7, trade
     .toMatchObject({ backgroundColor: lightTheme.atmosphere[loadedPresentation().atmosphere] });
 });
 
+test('a similar piece with a wanted record in its own colour opens that record, so no second one is added', async () => {
+  const { similarPiece, similarFamily, items } = closetFor();
+  const wanted: WardrobeItem = { ...items[1], id: 'wanted-same-colour', entryState: 'wanted', colorFamily: similarFamily };
+  const onEditPiece = jest.fn();
+  const result = await render(providers(
+    <OutfitDetailScreen
+      language="en"
+      onEditPiece={onEditPiece}
+      state={todayScreenState}
+      suggestionId={todayOutfitId(1)}
+      wardrobeItems={[...items, wanted]}
+    />,
+  ));
+  await fireEvent(result.getByTestId('outfit-detail-content'), 'layout', {
+    nativeEvent: { layout: { width: 358, height: 1000, x: 0, y: 0 } },
+  });
+
+  // The row still says the person has a similar one; the sheet edits the wanted record.
+  expect(result.getByTestId(`outfit-detail-piece-yours-${similarPiece.garmentTypeId}`, { includeHiddenElements: true }))
+    .toBeTruthy();
+  await fireEvent.press(result.getByTestId(`outfit-detail-piece-${similarPiece.garmentTypeId}`));
+  expect(onEditPiece.mock.calls[0][0]).toMatchObject({ match: { kind: 'wanted', item: wanted } });
+});
+
 // O8: the similar row's "Yours" draws the user's own piece in its saved pattern and names it
 // by its palette option, in words and in the row's spoken label; a family-only record keeps
 // its family dot and name (the test above).
