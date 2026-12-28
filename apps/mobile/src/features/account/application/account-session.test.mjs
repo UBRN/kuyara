@@ -839,6 +839,25 @@ test('the result after sign-in follows the first link: welcome, restore or merge
   }
 });
 
+test('returning to Account cannot start a second link, and a failed link can be retried', async () => {
+  const pending = held();
+  let attempts = 0;
+  const { manager } = setup({ current: identity, auth: { addProvider: async () => {
+    attempts += 1;
+    if (attempts === 1) return pending.promise;
+    return { ...identity, providers: ['apple', 'google'] };
+  } } });
+  await manager.start();
+  const first = manager.addProvider('google');
+  const second = manager.addProvider('google');
+  assert.equal(attempts, 1);
+  assert.equal(await second, 'unchanged');
+  pending.reject(new Error('offline'));
+  assert.equal(await first, 'failed');
+  assert.equal(await manager.addProvider('google'), 'linked');
+  assert.equal(attempts, 2);
+});
+
 test('adding a method another account holds reports identityTaken, a cancel changes nothing, any other failure fails', async () => {
   const { AccountProviderError } = await import('./account-session.ts');
   const outcomes = [];

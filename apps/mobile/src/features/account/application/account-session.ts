@@ -34,6 +34,7 @@ export const signedOut: AccountScreensSnapshot = {
   cardDismissed: false,
   session: { kind: 'signedOut', notice: null },
   signIn: { kind: 'idle' },
+  addingProvider: false,
   deletion: 'idle',
   sheet: null,
   result: null,
@@ -672,7 +673,8 @@ export function createAccountSessionManager({
     },
     syncNow: () => { void runSync('manual'); },
     async addProvider(provider) {
-      if (!identity || identity.providers.includes(provider)) return 'unchanged';
+      if (!identity || snapshot.addingProvider || identity.providers.includes(provider)) return 'unchanged';
+      update({ addingProvider: true });
       try {
         identity = await auth.addProvider(provider);
         updateSession({ providers: identity.providers });
@@ -683,6 +685,8 @@ export function createAccountSessionManager({
         // changes nothing, and any other failure leaves the session as it was with a failure line.
         if (!(error instanceof AccountProviderError)) return 'failed';
         return error.code === 'identityTaken' ? 'identityTaken' : error.code === 'cancelled' ? 'unchanged' : 'failed';
+      } finally {
+        update({ addingProvider: false });
       }
     },
     async signOut() {

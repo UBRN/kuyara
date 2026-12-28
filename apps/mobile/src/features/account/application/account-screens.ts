@@ -81,7 +81,7 @@ export type ConsentStatus = Readonly<{
  */
 export type AccountSheetHost = 'profile' | 'settings' | 'detail' | 'app';
 
-/** `unchanged`: already linked, or the person cancelled; `failed`: the link did not complete. */
+/** `unchanged`: already linked, another link is in progress, or the person cancelled. */
 export type AddProviderOutcome = 'linked' | 'identityTaken' | 'unchanged' | 'failed';
 
 export type AccountScreensSnapshot = Readonly<{
@@ -89,6 +89,7 @@ export type AccountScreensSnapshot = Readonly<{
   cardDismissed: boolean;
   session: AccountSession;
   signIn: SignInStatus;
+  addingProvider: boolean;
   deletion: 'idle' | 'deleting' | 'failed';
   sheet: AccountSheetHost | null;
   result: AccountResult | null;

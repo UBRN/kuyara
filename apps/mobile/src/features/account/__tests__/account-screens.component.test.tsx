@@ -373,10 +373,18 @@ describe('the Account screen (frames 07-10, 21, 22, 34, 35)', () => {
     const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation(() => undefined);
     let finish: (outcome: AddProviderOutcome) => void = () => undefined;
     const base = portFor('upToDate');
-    const addProvider = jest.fn(() => new Promise<AddProviderOutcome>((resolve) => { finish = resolve; }));
+    const addProvider = jest.fn(() => new Promise<AddProviderOutcome>((resolve) => {
+      base.load({ ...base.getSnapshot(), addingProvider: true });
+      finish = (outcome) => {
+        base.load({ ...base.getSnapshot(), addingProvider: false });
+        resolve(outcome);
+      };
+    }));
     const port: AccountScreensPort = { ...base, addProvider };
+    const first = await renderWith(port, <AccountScreen onOpenDelete={jest.fn()} />);
+    await fireEvent.press(first.getByTestId('account-add-google-row'));
+    await first.unmount();
     const screen = await renderWith(port, <AccountScreen onOpenDelete={jest.fn()} />);
-    await fireEvent.press(screen.getByTestId('account-add-google-row'));
     await fireEvent.press(screen.getByTestId('account-add-google-row'));
     expect(addProvider).toHaveBeenCalledTimes(1);
     await act(async () => finish('unchanged'));

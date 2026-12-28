@@ -34,7 +34,6 @@ export function AccountScreen({ onOpenDelete }: Readonly<{ onOpenDelete: () => v
   const recordsFailed = snapshot.consent.status === 'failed' && snapshot.consent.prompt === null;
   useErrorAnnouncement(recordsFailed ? copy.records.failed : null);
   // Adding a method runs one at a time; a link that did not complete says so under the methods.
-  const [adding, setAdding] = useState<AccountProvider | null>(null);
   const [addFailed, setAddFailed] = useState<AccountProvider | null>(null);
   const addFailedText = addFailed === null ? null : copy.account.addFailed[addFailed];
   useErrorAnnouncement(addFailedText);
@@ -58,10 +57,8 @@ export function AccountScreen({ onOpenDelete }: Readonly<{ onOpenDelete: () => v
   ]);
   const recordsFooter = recordsFailed ? copy.records.failed : recordsOn ? copy.records.onFooter : copy.records.offFooter;
   const addProvider = (provider: AccountProvider) => {
-    setAdding(provider);
     setAddFailed(null);
     void port.addProvider(provider).then((outcome) => {
-      setAdding(null);
       if (outcome === 'identityTaken') showIdentityTakenAlert(copy, provider);
       if (outcome === 'failed') setAddFailed(provider);
     });
@@ -158,10 +155,10 @@ export function AccountScreen({ onOpenDelete }: Readonly<{ onOpenDelete: () => v
               glyph={({ color, size }) => <Icon color={color} name="plusCircle" size={size} />}
               key={provider}
               label={copy.account.add[provider]}
-              onPress={adding === null ? () => addProvider(provider) : undefined}
-              secondary={adding !== null}
+              onPress={snapshot.addingProvider ? undefined : () => addProvider(provider)}
+              secondary={snapshot.addingProvider}
               testID={`account-add-${provider}-row`}
-              tinted={adding === null}
+              tinted={!snapshot.addingProvider}
             />
           )))}
         </NativeListSection>
