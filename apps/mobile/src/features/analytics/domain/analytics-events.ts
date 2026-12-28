@@ -90,8 +90,7 @@ export type ErrorSurface =
   | 'today'
   | 'weather'
   | 'recommendation'
-  | 'closet'
-  | 'settings';
+  | 'closet';
 
 // Taxonomy 5.6: where the worn outfit came from, and the closed slot ids of its pieces.
 export type WornSourceProperty = 'recommended' | 'edited' | 'composed';

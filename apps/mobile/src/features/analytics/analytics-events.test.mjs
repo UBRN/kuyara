@@ -108,3 +108,14 @@ test('History, Account, Delete account, Feedback and Easier to see record their 
     assert.deepEqual(screenViewedCalls(readSource(route)), [screenName], route);
   }
 });
+
+// docs/analytics-taxonomy.md section 5.10: every documented failure surface has a screen that
+// reports it, and no screen reports one the taxonomy does not name.
+test('the taxonomy error surfaces are exactly the surfaces the screens report', () => {
+  const taxonomy = readFileSync(new URL('../../../docs/analytics-taxonomy.md', sourceRoot), 'utf8');
+  const row = taxonomy.split('\n').find((line) => line.startsWith('| `error_shown` |'));
+  const documented = row.match(/`surface` \(([^)]*)\)/)[1].match(/[a-z_]+/g);
+  const reported = [...sourceFiles('app'), ...sourceFiles('features')].flatMap((file) =>
+    [...readSource(file).matchAll(/useFocusedErrorEpisode\(\s*'([a-z_]+)'/g)].map((match) => match[1]));
+  assert.deepEqual([...new Set(reported)].sort(), [...documented].sort());
+});

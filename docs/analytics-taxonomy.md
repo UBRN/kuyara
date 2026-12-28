@@ -111,7 +111,7 @@ another system, and the exclusion list in section 4 is unchanged. No other profi
 | Property | Allowed values | Derivation rule |
 | --- | --- | --- |
 | `dress_style` | `casual`, `smart`, `formal` | The dressing day's resolved formality, falling back to the profile default; a null stored default reads as `smart`. It stays one scalar. Style aesthetics are not measured. |
-| `age_bucket` | `under_18`, `18_24`, `25_34`, `35_44`, `45_54`, `55_64`, `65_plus`, `unknown` | Computed at emit time from the birth year only, never sent as a date or year. `unknown` means no birth date on file and nothing else. |
+| `age_bucket` | `under_18`, `18_24`, `25_34`, `35_44`, `45_54`, `55_64`, `65_plus`, `unknown` | Computed at emit time from the full birth date, as the age in whole years on that day, never sent as a date or year. `unknown` means no readable birth date on file, or one after today. |
 
 **`under_18` is a distinct bucket.** ADR 0031's standard buckets start
 at 18 to 24, and onboarding enforces no minimum date (the birth-date step caps the picker
@@ -555,7 +555,7 @@ case visible instead of collapsing it into a generic failure.
 
 | Event | Trigger | Properties | Sampling / aggregation |
 | --- | --- | --- | --- |
-| `error_shown` | A user-facing failure state renders on a surface, for the first time in this session for that `(surface, failure_category)` pair. | `surface` (`today`\|`weather`\|`recommendation`\|`closet`\|`settings`), `failure_category` (below), `occurrence_count` (`1`\|`2`\|`3`\|`4`\|`5+`, see the emission rule) | One event per `(surface, failure_category)` per session; see the rule below. |
+| `error_shown` | A user-facing failure state renders on a surface, for the first time in this session for that `(surface, failure_category)` pair. | `surface` (`today`\|`weather`\|`recommendation`\|`closet`), `failure_category` (below), `occurrence_count` (`1`\|`2`\|`3`\|`4`\|`5+`, see the emission rule) | One event per `(surface, failure_category)` per session; see the rule below. |
 | `error_recovered` | A success lands on a surface that emitted `error_shown` earlier in the same session. | `surface` (same enum), `failure_category` (the pair that recovered) | Once per `(surface, failure_category)` per session; a second failure and recovery in the same session does not emit again. |
 
 **Emission rule.** Do not put a `recovered` flag on `error_shown`: a captured event is
@@ -719,12 +719,14 @@ captures nothing at all.**
 
 | Event | Trigger | Properties |
 | --- | --- | --- |
-| `analytics_consent_granted` | Immediately after `optIn()` succeeds. It is the first event sent on the identity, and recording starts from it. | `surface` (`onboarding`\|`today_sheet`\|`settings_privacy`) |
+| `analytics_consent_granted` | Immediately after `optIn()` succeeds. It is the first custom event on the identity; only the SDK's own lifecycle events (section 5.1), captured as the client is built just before it, come earlier. | `surface` (`onboarding`\|`today_sheet`\|`settings_privacy`) |
 | `analytics_consent_withdrawn` | Immediately before `optOut()`, `reset()`, and the `$device_id` clear. It is the last event on the identity. | none |
 
 `surface` has three values: `onboarding` covers the consent question on onboarding's last
 step, `today_sheet` covers the sheet on Today that asks a profile that finished onboarding
-with the question unanswered, and `settings_privacy` covers a re-consent after a withdrawal.
+with the question unanswered, and `settings_privacy` covers a grant made on the Privacy
+screen, either a re-consent after a withdrawal or a first answer given there before the sheet
+asked.
 
 Declining, or never answering, is not an event and cannot be one: nothing leaves the
 device before `optIn()`, an unanswered sheet records nothing, and guideline 5.1.1 (ii)
