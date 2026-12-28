@@ -43,7 +43,6 @@ const outfitDetailHref = (id: string, fromBand?: boolean, colors?: PaintedColors
 
 export default function TodayRoute() {
   const { language, hour12 } = useLocalization();
-  const clock = useForegroundClock();
   const tap = useSingleTap();
   const push = tap.push;
   const {
@@ -54,6 +53,7 @@ export default function TodayRoute() {
     resolvedDressStyle,
     activeDeparture,
   } = useRecommendationApplication();
+  const clock = useForegroundClock(undefined, activeDeparture?.updatedAt);
   const { state: weatherState } = useWeatherApplication();
   const { state: profileState } = useProfileApplication();
   const namePrompt = useNamePrompt();

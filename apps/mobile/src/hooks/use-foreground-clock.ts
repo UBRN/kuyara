@@ -12,9 +12,8 @@ const MINUTE_MS = 60_000;
  * clock is read again when it arrives.
  *
  * A focus or foreground read inside the minute the clock last moved in keeps the value it
- * has: every consumer draws hours, days or minute-aligned boundaries from it, so a value
- * under a minute old says the same thing, and a new value would only re-render every surface
- * that holds the clock on each tab switch. Interval ticks always move it.
+ * has to avoid re-rendering every surface on each tab switch. Interval ticks and changes
+ * to the data read the exact time, even for a write made within that same minute.
  */
 export function useForegroundClock(tickIntervalMs?: number, rereadWhen?: unknown): number {
   const [now, setNow] = useState(() => Date.now());
@@ -36,7 +35,7 @@ export function useForegroundClock(tickIntervalMs?: number, rereadWhen?: unknown
   const [rereadSeen, setRereadSeen] = useState(rereadWhen);
   if (rereadSeen !== rereadWhen) {
     setRereadSeen(rereadWhen);
-    readClock();
+    tickClock();
   }
   useEffect(() => {
     const subscription = AppState.addEventListener('change', (next) => {

@@ -2904,6 +2904,38 @@ test.each([
   }
 });
 
+test('a usual answer after the hour starts the first outfit at the answer time', async () => {
+  jest.useFakeTimers({ now: new Date('2026-09-24T10:59:00.000Z'),
+    doNotFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'] });
+  const answeredAt = '2026-09-24T11:01:00.000Z';
+  mockChoiceUpsert.mockImplementation(async (localProfileId, dayKey, formality, source) => ({
+    localProfileId, dayKey, formality, source, styleAesthetics: null, updatedAt: answeredAt,
+  }));
+  const history = jest.spyOn(SqliteOutfitHistoryRepository.prototype, 'lastSeven').mockResolvedValue([]);
+  const refresh = jest.spyOn(RecommendationApplicationController.prototype, 'refresh')
+    .mockImplementation(() => new Promise(() => undefined));
+  try {
+    const view = await render(
+      <Providers productAnalytics={createProductAnalytics()}
+        profile={profileValue({ morningSheetEnabled: true, styleAesthetics: ['classic'] })}
+        recommendation={recommendationReady()} liveRecommendationProvider
+        wardrobe={wardrobeValue()} weather={weatherValue()}>
+        <TodayRoute />
+      </Providers>,
+    );
+    const usual = await view.findByTestId('daily-formality-usual');
+    expect(refresh).not.toHaveBeenCalled();
+    jest.setSystemTime(new Date(answeredAt));
+    await fireEvent.press(usual);
+    await waitFor(() => expect(refresh).toHaveBeenCalledTimes(1));
+    expect(refresh.mock.calls[0][1].now).toBe(answeredAt);
+  } finally {
+    history.mockRestore();
+    refresh.mockRestore();
+    jest.useRealTimers();
+  }
+});
+
 test('a morning answer given while the weather refreshes waits for that weather', async () => {
   const saved = recommendationReady();
   if (saved.status !== 'ready' || !saved.snapshot) throw new Error('Expected saved fixture');
@@ -3736,6 +3768,38 @@ test('a Today mounted with the app active evaluates as foreground once at focus'
     view.unmount();
   } finally {
     AppState.currentState = previousState;
+  }
+});
+
+test('a Later choice made seconds after opening Today shows its ready time without refocusing', async () => {
+  const ready = recommendationReady();
+  if (ready.status !== 'ready' || !ready.snapshot) throw new Error('fixture');
+  const updatedAt = '2026-08-13T18:30:20.000Z';
+  const departure = {
+    id: 'departure-one', localProfileId: 'profile-one', dayKey: '2026-08-13:evening',
+    departureAt: '2026-08-13T19:00:00.000Z', timeZone: 'Europe/Istanbul',
+    createdAt: updatedAt, updatedAt, deletedAt: null,
+  };
+  const props = {
+    productAnalytics: createProductAnalytics(), profile: profileValue(),
+    wardrobe: wardrobeValue(), weather: weatherValue(),
+  };
+  jest.useFakeTimers({ now: new Date('2026-08-13T18:30:00.000Z'),
+    doNotFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'] });
+  try {
+    const view = await render(<Providers {...props} recommendation={ready}><TodayRoute /></Providers>);
+    expect(view.queryByTestId('today-later-ready')).toBeNull();
+    jest.setSystemTime(new Date(updatedAt));
+    await view.rerender(
+      <Providers {...props} activeDeparture={departure}
+        recommendation={{ ...ready, snapshot: { ...ready.snapshot, coverageStart: departure.departureAt } }}>
+        <TodayRoute />
+      </Providers>,
+    );
+    expect(view.getByTestId('today-later-ready')).toHaveTextContent(
+      'Your outfit for 22:00 has been ready since 21:30');
+  } finally {
+    jest.useRealTimers();
   }
 });
 

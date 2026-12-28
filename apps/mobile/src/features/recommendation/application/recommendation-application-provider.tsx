@@ -347,9 +347,8 @@ export function RecommendationApplicationProvider({
   useOutfitSummaryFeed({
     state, language, temperatureUnit, timeZone: getDeviceTimeZone(), siriCard, write: writeOutfitSummary,
   });
-  // The clock is re-read whenever the day, the profile or the weather changes, which is every
-  // moment a recommendation is generated.
-  const input = useMemo(() => choiceReady && departureReady ? generationInput({
+  // Read the clock after the answer, even when it leaves the profile's style unchanged.
+  const input = useMemo(() => choiceReady && departureReady && !dayQuestionOpen ? generationInput({
     weather: weatherState,
     clothingPreference: profileState.status === 'ready' ? profileState.profile.clothingPreference : null,
     day: localDay,
@@ -358,7 +357,7 @@ export function RecommendationApplicationProvider({
     styleAesthetics: resolvedStyles,
     locale: language,
     now,
-  }) : null, [activeDeparture, choiceReady, departureReady, language, localDay, profileState,
+  }) : null, [activeDeparture, choiceReady, dayQuestionOpen, departureReady, language, localDay, profileState,
     resolvedDressStyle, resolvedStyles, weatherState]);
   useEffect(() => {
     void controller.initialize(localDay.key);
