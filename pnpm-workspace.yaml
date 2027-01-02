@@ -10,7 +10,8 @@ overrides:
   # Native's own command line plugin wants the version it ships with.
   'react-native-worklets>@react-native/metro-config': 0.88.2
   # Security fixes the parents' own ranges do not reach yet. None of them enters the app bundle:
-  # the app never imports `react-native-svg/css`, and the others serve Jest, Wrangler and the Expo tools.
+  # the app never imports `react-native-svg/css`, and the others serve Jest, ESLint, Wrangler and the
+  # Expo tools.
   'react-native-svg>css-select': 7.0.0
   'jsdom>parse5': 8.1.1
   '@types/jsdom>parse5': 8.1.1
@@ -18,6 +19,11 @@ overrides:
   'test-exclude@7>glob': 15.0.20
   'expo-mcp>glob': 15.0.20
   'glob@13': 15.0.20
+  'minimatch@10': 11.0.31
+  # Only zod 4 has the fix, and the two move together: mcp-tunnel 0.2 turns a zod 4 schema into an
+  # empty one. expo-mcp 0.3 needs neither line, but Expo SDK 58 expects 0.2.
+  'expo-mcp>@expo/mcp-tunnel': 0.3.1
+  'expo-mcp>zod': 4.6.7
 
 # posthog-react-native/expo requires @expo/config-plugins from its own package directory,
 # which pnpm's isolated layout cannot resolve; hoisting it to the root node_modules fixes
