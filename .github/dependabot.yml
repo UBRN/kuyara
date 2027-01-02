@@ -44,6 +44,9 @@ updates:
       # The type package moves with the SDK on majors only.
       - dependency-name: "@types/react"
         update-types: ["version-update:semver-major"]
+      # Version 5 changes what the lifecycle events count and where consent withdrawal must clean up.
+      - dependency-name: "posthog-react-native"
+        update-types: ["version-update:semver-major"]
       # Toolchain majors are separate, documented migrations, not weekly bumps:
       # jest-expo 58 depends on jest 30 internals and @typescript-eslint/parser
       # bounds the TypeScript major.
